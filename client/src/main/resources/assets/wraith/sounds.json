@@ -1,0 +1,227 @@
+{
+  "ui.hover": {
+    "sounds": [
+      {
+        "name": "wraith:ui/hover1"
+      },
+      {
+        "name": "wraith:ui/hover2"
+      },
+      {
+        "name": "wraith:ui/hover3"
+      }
+    ]
+  },
+  "ui.click": {
+    "sounds": [
+      {
+        "name": "wraith:ui/click1"
+      },
+      {
+        "name": "wraith:ui/click2"
+      },
+      {
+        "name": "wraith:ui/click3"
+      },
+      {
+        "name": "wraith:ui/click4"
+      }
+    ]
+  },
+  "ui.toggle_on": {
+    "sounds": [
+      {
+        "name": "wraith:ui/toggle_on"
+      }
+    ]
+  },
+  "ui.toggle_off": {
+    "sounds": [
+      {
+        "name": "wraith:ui/toggle_off"
+      }
+    ]
+  },
+  "ui.module_on": {
+    "sounds": [
+      {
+        "name": "wraith:ui/module_on"
+      }
+    ]
+  },
+  "ui.module_off": {
+    "sounds": [
+      {
+        "name": "wraith:ui/module_off"
+      }
+    ]
+  },
+  "ui.page": {
+    "sounds": [
+      {
+        "name": "wraith:ui/page1"
+      },
+      {
+        "name": "wraith:ui/page2"
+      }
+    ]
+  },
+  "ui.slide": {
+    "sounds": [
+      {
+        "name": "wraith:ui/slide"
+      }
+    ]
+  },
+  "ui.open": {
+    "sounds": [
+      {
+        "name": "wraith:ui/open"
+      }
+    ]
+  },
+  "ui.close": {
+    "sounds": [
+      {
+        "name": "wraith:ui/close"
+      }
+    ]
+  },
+  "ui.notify_info": {
+    "sounds": [
+      {
+        "name": "wraith:ui/notify_info"
+      }
+    ]
+  },
+  "ui.notify_success": {
+    "sounds": [
+      {
+        "name": "wraith:ui/notify_success"
+      }
+    ]
+  },
+  "ui.notify_warn": {
+    "sounds": [
+      {
+        "name": "wraith:ui/notify_warn"
+      }
+    ]
+  },
+  "ui.notify_error": {
+    "sounds": [
+      {
+        "name": "wraith:ui/notify_error"
+      }
+    ]
+  },
+  "ui.type": {
+    "sounds": [
+      {
+        "name": "wraith:ui/type1"
+      },
+      {
+        "name": "wraith:ui/type2"
+      },
+      {
+        "name": "wraith:ui/type3"
+      }
+    ]
+  },
+  "ui.bind": {
+    "sounds": [
+      {
+        "name": "wraith:ui/bind"
+      }
+    ]
+  },
+  "ui.model_nexus": {
+    "sounds": [
+      "wraith:ui/model_nexus"
+    ]
+  },
+  "ui.model_sentinel": {
+    "sounds": [
+      "wraith:ui/model_sentinel"
+    ]
+  },
+  "ui.model_revenant": {
+    "sounds": [
+      "wraith:ui/model_revenant"
+    ]
+  },
+  "ui.model_oblivion": {
+    "sounds": [
+      "wraith:ui/model_oblivion"
+    ]
+  },
+  "ui.zap": {
+    "sounds": [
+      {
+        "name": "wraith:ui/zap1"
+      },
+      {
+        "name": "wraith:ui/zap2"
+      },
+      {
+        "name": "wraith:ui/zap3"
+      }
+    ]
+  },
+  "ui.rise_nexus": {
+    "sounds": [
+      {
+        "name": "wraith:ui/rise_nexus"
+      }
+    ]
+  },
+  "ui.blast_nexus": {
+    "sounds": [
+      {
+        "name": "wraith:ui/blast_nexus"
+      }
+    ]
+  },
+  "ui.rise_sentinel": {
+    "sounds": [
+      {
+        "name": "wraith:ui/rise_sentinel"
+      }
+    ]
+  },
+  "ui.blast_sentinel": {
+    "sounds": [
+      {
+        "name": "wraith:ui/blast_sentinel"
+      }
+    ]
+  },
+  "ui.rise_revenant": {
+    "sounds": [
+      {
+        "name": "wraith:ui/rise_revenant"
+      }
+    ]
+  },
+  "ui.blast_revenant": {
+    "sounds": [
+      {
+        "name": "wraith:ui/blast_revenant"
+      }
+    ]
+  },
+  "ui.rise_oblivion": {
+    "sounds": [
+      {
+        "name": "wraith:ui/rise_oblivion"
+      }
+    ]
+  },
+  "ui.blast_oblivion": {
+    "sounds": [
+      {
+        "name": "wraith:ui/blast_oblivion"
+      }
+    ]
+  }
+}

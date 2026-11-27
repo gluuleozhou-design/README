@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "wraith_reflect",
+	"version": "${version}",
+	"name": "Wraith (Reflect Edition)",
+	"description": "Mixin-free Wraith: Fabric events, MethodHandles, GLFW and Netty hooks, with a small instrumentation agent for render-pipeline features.",
+	"authors": [
+		"Bluegluu"
+	],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/wraith/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.wraith.WraithClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.9",
+		"minecraft": "~1.21.4",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"custom": {
+		"wraith:agent": "dev.wraith.hook.agent.WraithAgent"
+	}
+}

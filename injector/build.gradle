@@ -1,0 +1,33 @@
+// :injector — the injection engine + CLI.
+//
+// Pure JDK: the only "dependency" is the platform's own jdk.attach module (the Java Attach API),
+// which is why the whole thing builds and runs with nothing to download but the test framework.
+
+plugins {
+    id 'application'
+}
+
+description = 'Wraith injection engine and CLI'
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:${junitVersion}"
+    testRuntimeOnly   'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'dev.wraith.injector.cli.WraithInjectorCli'
+    // The Attach API lives in the jdk.attach module; make sure it is resolved for a classpath app.
+    applicationDefaultJvmArgs = ['--add-modules', 'jdk.attach']
+}
+
+// jdk.attach is a JDK module; ensure javac can see com.sun.tools.attach on every JDK layout.
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['--add-modules', 'jdk.attach']
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgs '--add-modules', 'jdk.attach'
+    // Let cross-process attach tests find the freshly built agent jar.
+    systemProperty 'wraith.agent.jar.dir', project(':agent').layout.buildDirectory.dir('libs').get().asFile.absolutePath
+    dependsOn ':agent:jar'
+}

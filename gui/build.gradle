@@ -1,0 +1,110 @@
+// :gui — the JavaFX launcher front-end.
+//
+// JavaFX is not part of the JDK, so it is pulled from Maven Central with the right per-OS native
+// classifier. The app is launched through a plain Main (not the Application subclass) so it runs
+// from the classpath without the "JavaFX runtime components are missing" module-path check.
+
+plugins {
+    id 'application'
+}
+
+description = 'Wraith launcher (JavaFX GUI)'
+
+def jfxClassifier = {
+    def os = org.gradle.internal.os.OperatingSystem.current()
+    def arch = System.getProperty('os.arch', '').toLowerCase()
+    boolean aarch64 = arch.contains('aarch64') || arch.contains('arm64')
+    if (os.windows) {
+        return aarch64 ? 'win-aarch64' : 'win'
+    }
+    if (os.macOsX) {
+        return aarch64 ? 'mac-aarch64' : 'mac'
+    }
+    return aarch64 ? 'linux-aarch64' : 'linux'
+}()
+
+dependencies {
+    implementation project(':injector')
+    // 'web' pulls in WebView (and transitively media) — the launcher UI is an HTML page in a WebView.
+    for (String m : ['base', 'graphics', 'controls', 'media', 'web']) {
+        implementation "org.openjfx:javafx-${m}:${javafxVersion}:${jfxClassifier}"
+    }
+    testImplementation "org.junit.jupiter:junit-jupiter:${junitVersion}"
+    testRuntimeOnly   'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'dev.wraith.gui.Main'
+    applicationDefaultJvmArgs = ['--add-modules', 'jdk.attach']
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['--add-modules', 'jdk.attach']
+}
+
+// jpackage's generated launcher puts only --main-jar on the classpath, so the GUI jar's manifest
+// has to list every runtime dependency jar by name (they all sit beside the main jar in the
+// installed app/ directory). This is also harmless for installDist / the start script.
+jar {
+    manifest {
+        attributes(
+            'Class-Path': provider {
+                configurations.runtimeClasspath.collect { it.name }.join(' ')
+            }
+        )
+    }
+}
+
+// Build a native Windows installer (.exe) with a bundled Java runtime.
+// Run this task on Windows with JDK 21 and WiX Toolset 3.x installed.
+tasks.register('packageWindowsExe') {
+    group = 'distribution'
+    description = 'Creates a standalone Windows installer for Wraith Loader (.exe).'
+    dependsOn tasks.named('installDist'), project(':agent').tasks.named('jar')
+
+    doLast {
+        if (!org.gradle.internal.os.OperatingSystem.current().windows) {
+            throw new GradleException('packageWindowsExe must be run on Windows.')
+        }
+
+        def installLib = layout.buildDirectory.dir('install/gui/lib').get().asFile
+        def agentJar = project(':agent').tasks.named('jar').get().archiveFile.get().asFile
+        copy {
+            from agentJar
+            into installLib
+            rename { 'wraith-agent.jar' }
+        }
+
+        def outputDir = layout.buildDirectory.dir('windows-exe').get().asFile
+        outputDir.mkdirs()
+        def jpackage = new File(System.getProperty('java.home'), 'bin/jpackage.exe')
+        if (!jpackage.isFile()) {
+            throw new GradleException("jpackage.exe was not found in ${jpackage}. Use a full JDK 21 installation.")
+        }
+
+        exec {
+            executable jpackage.absolutePath
+            args '--type', 'exe',
+                 '--name', 'Wraith Loader',
+                 '--app-version', project.version.toString(),
+                 '--vendor', 'Wraith',
+                 '--description', 'Wraith Minecraft Launcher',
+                 '--input', installLib.absolutePath,
+                 '--main-jar', tasks.jar.archiveFileName.get(),
+                 '--main-class', 'dev.wraith.gui.Main',
+                 '--dest', outputDir.absolutePath,
+                 // For a classpath (non-modular) app, jpackage's jlink bundles ONLY java.base plus
+                 // whatever is named here. This set is javafx.web's own module 'requires' (java.desktop,
+                 // java.net.http, jdk.jsobject, jdk.xml.dom, java.xml) plus java.logging/jdk.unsupported
+                 // for the rest of JavaFX and jdk.attach for the injector. Drop any and the installed
+                 // app dies at startup (e.g. NoClassDefFoundError java/net/http/HttpResponse$BodySubscriber).
+                 '--add-modules', 'java.base,java.desktop,java.logging,java.xml,java.net.http,jdk.jsobject,jdk.xml.dom,jdk.unsupported,jdk.attach',
+                 '--java-options', '--add-modules=jdk.attach',
+                 '--win-dir-chooser',
+                 '--win-menu',
+                 '--win-shortcut'
+        }
+
+        logger.lifecycle("Windows installer created in: ${outputDir}")
+    }
+}

@@ -1,0 +1,38 @@
+// :agent — the injected payload.
+//
+// This is a java.lang.instrument agent with NO third-party dependencies. It is loaded into a
+// target Minecraft JVM two ways:
+//   * pre-launch, via  -javaagent:wraith-agent.jar=...   -> premain(...) runs before game classes load
+//   * at runtime,  via the Attach API (VirtualMachine.loadAgent) -> agentmain(...) runs in the live game
+//
+// It knows nothing about Minecraft at compile time; it only reflects into the injected client's
+// published entry point (dev.wraith.agent.InjectedEntry). That keeps the foundation buildable and
+// testable on any JDK, with zero game dependencies.
+
+description = 'Wraith runtime-injection agent'
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:${junitVersion}"
+    testRuntimeOnly   'org.junit.platform:junit-platform-launcher'
+}
+
+jar {
+    archiveBaseName = 'wraith-agent'
+    manifest {
+        attributes(
+            'Premain-Class'              : 'dev.wraith.agent.WraithAgent',
+            'Agent-Class'                : 'dev.wraith.agent.WraithAgent',
+            'Launcher-Agent-Class'       : 'dev.wraith.agent.WraithAgent',
+            'Can-Redefine-Classes'       : 'true',
+            'Can-Retransform-Classes'    : 'true',
+            'Can-Set-Native-Method-Prefix': 'false',
+            'Implementation-Title'       : 'Wraith Agent',
+            'Implementation-Version'     : project.version,
+            'Implementation-Vendor'      : 'dev.wraith'
+        )
+    }
+}
+
+// Convenience: expose the built agent jar path to other modules (the injector bundles it).
+configurations { agentJar }
+artifacts { agentJar(jar) }

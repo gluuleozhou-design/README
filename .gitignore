@@ -1,0 +1,22 @@
+# Build output
+build/
+*/build/
+.gradle/
+out/
+bin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Wraith Loader runtime data (handshakes, logs) if ever created in-tree
+runtime/
+*.log
