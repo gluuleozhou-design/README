@@ -26,11 +26,16 @@ either Fabric *or* runtime injection, and a JavaFX launcher wraps it all in the 
 | **`agent/`** | Java (JDK only) | The injected payload — a `java.lang.instrument` agent (`premain` + `agentmain`) that grafts the client onto the game's own classloader and hands off to it. | ✅ |
 | **`injector/`** | Java (JDK only) | The injection engine + CLI — Attach API, jar validation, instance discovery, install/remove, remove‑after‑close. | ✅ |
 | **`gui/`** | Java + JavaFX | The launcher front‑end, wired to the engine. | ✅ |
-| **`client/`** | Java + Fabric/Loom | Wraith itself, with its init **stubs recoded** so one jar boots under Fabric or injection. | ⚠️ needs Minecraft deps |
+| **`client/`** | Java + Fabric/Loom | **Wraith (Reflect edition)** — the lean, mixin‑free client, with its init **stubs recoded** so one jar boots under Fabric or injection. | ⚠️ needs Minecraft deps |
+| **`client-nitro/`** | Java + Fabric/Loom | **Wraith Nitro (Reflect edition)** — same engine, more modules. Same recoded stubs, so it is injectable exactly like `client/`. | ⚠️ needs Minecraft deps |
 
-Everything except `client/` builds and runs with nothing but a JDK 21. `client/` is an independent
-Fabric/Loom build that needs the Minecraft + Yarn + Fabric dependency graph, so it is built
-separately on a dev machine.
+You pick **which edition** to inject or install right in the launcher (a Reflect / Nitro toggle in
+the *Client build* card), or by pointing `--client` at whichever jar you built. Both are runtime‑
+injectable the same way; they just ship different module sets.
+
+Everything except the client modules builds and runs with nothing but a JDK 21. `client/` and
+`client-nitro/` are independent Fabric/Loom builds that need the Minecraft + Yarn + Fabric dependency
+graph, so they are built separately on a dev machine.
 
 ---
 
@@ -93,12 +98,21 @@ Requirements: **JDK 21**.
 ./gradlew :injector:installDist
 ```
 
-Build the **client** separately (needs internet access to Mojang/Fabric maven):
+Build a **client** separately (needs internet access to Mojang/Fabric maven). Build either edition,
+or both:
 
 ```bash
+# Reflect edition (lean)
 ./gradlew -p client build
-# -> client/build/libs/wraith-1.0.0.jar   (this is the jar you inject)
+# -> client/build/libs/wraith-0.1.0.jar
+
+# Nitro edition (more modules)
+./gradlew -p client-nitro build
+# -> client-nitro/build/libs/wraith-nitro-reflect-0.1.0-nitro-reflect.jar
 ```
+
+Either jar is the file you inject — point the launcher's **Browse** (or `--client`) at it, or use the
+Reflect / Nitro toggle in the launcher's *Client build* card.
 
 ## Build a standalone Windows EXE
 
@@ -169,7 +183,8 @@ wraith-loader/
 ├── agent/        java.lang.instrument agent (premain + agentmain)   [JDK only]
 ├── injector/     Attach API engine + CLI + unit tests               [JDK only]
 ├── gui/          JavaFX launcher                                     [JDK + JavaFX]
-├── client/       Wraith client (Fabric/Loom) with recoded stubs      [needs Minecraft]
+├── client/       Wraith (Reflect edition) — Fabric/Loom, recoded stubs [needs Minecraft]
+├── client-nitro/ Wraith Nitro (Reflect edition) — more modules         [needs Minecraft]
 ├── scripts/      selftest.sh — real end-to-end injection proof
 └── docs/         architecture & capability notes
 ```

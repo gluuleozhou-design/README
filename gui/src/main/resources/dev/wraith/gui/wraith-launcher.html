@@ -561,6 +561,20 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
 .mode-btn:hover i{-webkit-transform:scale(1.15) rotate(-8deg);transform:scale(1.15) rotate(-8deg)}
 .mode-btn.is-active{color:#fff;background:transparent;border-color:transparent}
 .mode-btn.is-active i{color:#fff}
+.ed-seg{display:flex;gap:8px;padding:2px 14px 13px}
+.ed-seg.is-locked{opacity:.6;pointer-events:none}
+.ed-btn{position:relative;flex:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;cursor:pointer;text-align:left;
+  color:rgb(var(--muted));background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
+  transition:color .25s,background .25s,border-color .25s,box-shadow .25s}
+.ed-btn i{font-size:17px;color:rgb(var(--acc-hi));transition:color .25s,-webkit-transform .35s var(--spring),transform .35s var(--spring)}
+.ed-btn .ed-tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.18}
+.ed-btn .ed-tx b{font-size:13.5px;font-weight:600}
+.ed-btn .ed-tx small{font-size:11px;color:rgb(var(--muted))}
+.ed-btn:hover{color:#fff;border-color:rgba(var(--acc-hi),.3)}
+.ed-btn:hover i{-webkit-transform:scale(1.12) rotate(-6deg);transform:scale(1.12) rotate(-6deg)}
+.ed-btn.is-active{color:#fff;background:linear-gradient(180deg,rgba(var(--acc-hi),.5),rgba(var(--acc),.8) 55%,rgba(var(--acc-lo),.88));
+  border-color:rgba(var(--acc-hi),.7);box-shadow:0 0 22px rgba(var(--acc),.4),inset 0 1px 0 rgba(255,255,255,.3)}
+.ed-btn.is-active i,.ed-btn.is-active .ed-tx small{color:#fff}
 .mode-card.is-locked .mode-btn:not(.is-active){opacity:.5;cursor:not-allowed}
 
 #targetCard{margin-top:12px}
@@ -717,6 +731,10 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
            <section class="card" id="clientCard">
              <div class="card-head"><i data-icon="file-code"></i>Client build
                <button class="head-link" id="recentBtn"><i data-icon="history"></i>Recent</button></div>
+             <div class="ed-seg" id="editionSeg" role="tablist" aria-label="Wraith version">
+               <button class="ed-btn is-active" data-edition="reflect" role="tab"><i data-icon="feather"></i><span class="ed-tx"><b>Reflect</b><small>Lean · mixin-free</small></span></button>
+               <button class="ed-btn" data-edition="nitro" role="tab"><i data-icon="rocket"></i><span class="ed-tx"><b>Nitro</b><small>Loaded · more modules</small></span></button>
+             </div>
              <div class="rc">
                <div class="tile" id="clientTile"><i data-icon="file-code"></i></div>
                <div class="rc-body">
@@ -940,7 +958,7 @@ function lotusSVG(id, stops) {
 /* ════════════════════════ state ════════════════════════ */
 var S = {
   page: 'install', mode: 'attach',
-  client: null, recent: [],
+  client: null, recent: [], edition: 'reflect',
   targets: { attach: [], install: [] }, sel: { attach: null, install: null },
   autoRemove: { attach: true, install: false },
   ph: { attach: 'idle', install: 'idle' },
@@ -988,7 +1006,7 @@ function anyWorking() { return S.ph.attach === 'working' || S.ph.install === 'wo
 /* ════════════════════════ render: install page ════════════════════════ */
 var el = {};
 function cacheEls() {
-  ['win','frame','frameGlow','nav','navInd','ssTitle','ssSub','sideStatus','modeCard','modeThumb','targetHead','targetCount','targetBadgeIc','profileBtn','profileName','profileMenu','sideVer','clientCard','clientTile','clientTitle','clientSub','clientChips','recentBtn','browseBtn','recentMenu',
+  ['win','frame','frameGlow','nav','navInd','ssTitle','ssSub','sideStatus','modeCard','modeThumb','targetHead','targetCount','targetBadgeIc','profileBtn','profileName','profileMenu','sideVer','clientCard','editionSeg','clientTile','clientTitle','clientSub','clientChips','recentBtn','browseBtn','recentMenu',
    'targetCard','targetTile','targetTitle','targetBadge','targetSub','targetChips','refreshBtn','chooseBtn','chooseLabel','targetMenu','autoRemove','autoRemoveLabel','modeHint',
    'primaryWrap','primaryBtn','primaryIcon','primaryLabel','bpFill','secondaryBtn','secondaryIcon','secondaryLabel','orb','statusCard','stIcon','stTitle','stMsg','stBar','stLogBtn',
    'scrim','drawer','logBody','logCount','toasts','tip','settingsBody','themeGrid','appearanceCard','infoGrid','aboutChips','updatesBtn','uiVersion'
@@ -998,7 +1016,7 @@ function cacheEls() {
 function render() {
   var m = S.mode, ph = S.ph[m];
   el.win.setAttribute('data-phase', ph);
-  renderMode(); renderClient(); renderTarget(); renderActions(); renderStatus(); renderSide(); renderProfile();
+  renderMode(); renderEdition(); renderClient(); renderTarget(); renderActions(); renderStatus(); renderSide(); renderProfile();
 }
 
 function renderMode() {
@@ -1021,6 +1039,16 @@ function moveThumb(seg) {
   if (!a || !t) return;
   t.style.width = a.offsetWidth + 'px';
   t.style.webkitTransform = t.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+}
+
+function renderEdition() {
+  if (!el.editionSeg) return;
+  $$('.ed-btn', el.editionSeg).forEach(function (b) {
+    var on = b.getAttribute('data-edition') === S.edition;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  el.editionSeg.classList.toggle('is-locked', anyWorking());
 }
 
 function renderClient() {
@@ -1522,6 +1550,11 @@ function isDragRegion(x, y) {
 function bind() {
   $$('.nav-item').forEach(function (n) { n.addEventListener('click', function () { showPage(n.getAttribute('data-page'), true); }); });
   $$('.mode-btn', el.modeCard).forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode'), true); }); });
+  el.editionSeg && el.editionSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.ed-btn'); if (!b || anyWorking()) return;
+    var ed = b.getAttribute('data-edition'); if (ed === S.edition) return;
+    send('selectEdition', { edition: ed });
+  });
   el.profileBtn.addEventListener('click', function (e) { e.stopPropagation(); openMenu('profileMenu', buildProfileMenu(), el.profileBtn); });
   el.profileMenu.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -1684,9 +1717,10 @@ var Demo = {
   later: function (ms, fn) { var t = setTimeout(fn, ms); this.timers.push(t); return t; },
   stop: function () { this.on = false; this.timers.forEach(clearTimeout); this.timers = []; },
   builds: [
-    { name: 'Wraith', version: '1.0.0', file: 'wraith-1.0.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-1.0.0.jar', size: '9 KB', mc: '1.21.4+', loader: 'Fabric', sha: '7c61fb48', verified: true, injectable: true },
-    { name: 'Wraith', version: '1.1.0-beta', file: 'wraith-1.1.0-beta.jar', path: 'C:\\Users\\you\\Desktop\\builds\\wraith-1.1.0-beta.jar', size: '11 KB', mc: '1.21.4+', loader: 'Fabric', sha: 'a93e0c21', verified: true, injectable: true }
+    { edition: 'reflect', name: 'Wraith', version: 'Reflect · 0.1.0', file: 'wraith-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-0.1.0.jar', size: '2.4 MB', mc: '1.21.4+', loader: 'Fabric', sha: '7c61fb48', verified: true, injectable: true },
+    { edition: 'nitro', name: 'Wraith Nitro', version: '0.1.0', file: 'wraith-nitro-reflect-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-nitro-reflect-0.1.0.jar', size: '3.1 MB', mc: '1.21.4+', loader: 'Fabric', sha: 'b1f6199c', verified: true, injectable: true }
   ],
+  editionBuild: function (ed) { return this.builds.filter(function (b) { return b.edition === ed; })[0] || this.builds[0]; },
   games: [
     { id: 'pid-18244', name: 'Minecraft 1.21.4', sub: 'PID 18244 · javaw.exe · Prism Launcher', launcher: 'Prism Launcher', version: '1.21.4', loader: 'Fabric', compatible: true },
     { id: 'pid-20512', name: 'Minecraft 1.20.1', sub: 'PID 20512 · javaw.exe · Official launcher', launcher: 'Official', version: '1.20.1', loader: 'Vanilla', compatible: false, reason: 'Needs 1.21.4+' }
@@ -1713,7 +1747,8 @@ var Demo = {
     API.setTargets('attach', [this.games[0]]);
     API.setTargets('install', this.instances, 'prism-pvp');
     addLog('info', 'Wraith Launcher ' + UI_VERSION + ' started (preview mode — actions are simulated)');
-    addLog('ok', 'Loaded wraith-1.0.0.jar · verified Wraith build');
+    addLog('ok', 'Loaded ' + this.builds[0].file + ' · Reflect edition · verified Wraith build');
+    addLog('info', '2 editions available: Reflect (lean) and Nitro (more modules)');
     addLog('info', 'Found 1 running game and 4 instances');
   },
   run: function (m, steps, done) {
@@ -1734,7 +1769,14 @@ var Demo = {
         break;
       case 'selectClient':
         var b = this.builds.filter(function (x) { return x.path === p.path; })[0];
-        if (b) { API.setClient(b); toast('Loaded ' + b.file, 'ok'); addLog('ok', 'Loaded ' + b.file); }
+        if (b) { if (b.edition) S.edition = b.edition; API.setClient(b); toast('Loaded ' + b.file, 'ok'); addLog('ok', 'Loaded ' + b.file); }
+        break;
+      case 'selectEdition':
+        var eb = this.editionBuild(p.edition);
+        S.edition = p.edition;
+        API.setClient(eb);
+        toast('Wraith ' + (p.edition === 'nitro' ? 'Nitro' : 'Reflect') + ' edition selected', 'ok');
+        addLog('ok', 'Selected Wraith ' + (p.edition === 'nitro' ? 'Nitro' : 'Reflect') + ' edition · ' + eb.file);
         break;
       case 'refreshTargets':
         this.later(900, function () {

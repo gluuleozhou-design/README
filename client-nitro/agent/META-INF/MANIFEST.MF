@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Premain-Class: dev.wraith.hook.agent.WraithAgent
+Agent-Class: dev.wraith.hook.agent.WraithAgent
+Can-Retransform-Classes: true
+Can-Redefine-Classes: true
