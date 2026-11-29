@@ -223,5 +223,13 @@
         "name": "wraith:ui/blast_oblivion"
       }
     ]
+  },
+  "ui.nitro_ignite": {
+    "sounds": [
+      {
+        "name": "wraith:ui/nitro_ignite",
+        "stream": false
+      }
+    ]
   }
 }

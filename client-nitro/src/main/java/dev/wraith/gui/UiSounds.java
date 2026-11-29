@@ -43,6 +43,7 @@ public final class UiSounds {
     private static final SoundEvent[] RISE = {ev("ui.rise_nexus"), ev("ui.rise_sentinel"), ev("ui.rise_revenant"), ev("ui.rise_oblivion")};
     private static final SoundEvent[] BLAST = {ev("ui.blast_nexus"), ev("ui.blast_sentinel"), ev("ui.blast_revenant"), ev("ui.blast_oblivion")};
     private static final SoundEvent ZAP = ev("ui.zap");
+    private static final SoundEvent NITRO = ev("ui.nitro_ignite");
 
     private static float volume() {
         ClientSettings s = WraithClient.settingsOrNull();
@@ -130,6 +131,9 @@ public final class UiSounds {
     }
 
     public static void close() { play(CLOSE, 1.0f, 0.4f); }
+
+    /** Wraith Nitro: the tag lighting up, a riser into a power chord and a shimmer sweeping left to right. */
+    public static void nitro() { play(NITRO, 1.0f, 0.7f); }
 
     /** A toast appeared: 0 info, 1 success, 2 warning, 3 error (each at most every 250 ms). */
     public static void notify(int kind) {

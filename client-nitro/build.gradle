@@ -49,7 +49,7 @@ jar {
 		attributes(
 			'Wraith-Runtime-Injectable': 'true',
 			'Wraith-Inject-Entry'      : 'dev.wraith.agent.InjectedEntry',
-			'Implementation-Title'     : 'Wraith Nitro',
+			'Implementation-Title'     : 'Wraith Nitro (Reflect)',
 			'Implementation-Version'   : project.version
 		)
 	}

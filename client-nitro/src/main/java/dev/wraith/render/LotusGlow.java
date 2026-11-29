@@ -44,7 +44,9 @@ public final class LotusGlow {
      */
     public static void draw(DrawContext ctx, Lotus.Form f, float cx, float baseY, float k, float[] open, float[] grow,
                             float[] sway, float rot, Ink ink, float burn) {
+        petalSeq = 0;
         Render2D.batch(ctx, () -> {
+            if (nitro()) heart(ctx, cx, baseY, k, ink);
             // soft bloom behind the whole flower
             Render2D.glowDot(ctx, cx, baseY - k * 0.45f, k * 0.08f, k * 1.05f, ColorUtil.withAlpha(ink.bloom(), 0.16f + 0.25f * burn));
             Render2D.glowDot(ctx, cx, baseY - k * 0.12f, k * 0.04f, k * 0.45f, ColorUtil.withAlpha(ink.hot(), 0.22f + 0.3f * burn));
@@ -102,6 +104,70 @@ public final class LotusGlow {
         }
         // a hot point at the tip
         if (g > 0.3f) Render2D.glowDot(ctx, pts[n * 2], pts[n * 2 + 1], Math.max(0.35f, k * 0.012f), k * 0.075f, ColorUtil.withAlpha(ink.hot(), 0.55f * g));
+        if (nitro() && g > 0.5f) energy(ctx, pts, n, m, k, ink, g);
+    }
+
+    // ------------------------------------------------------------------ Nitro: light that lives in the flower
+
+    private static int petalSeq;
+
+    private static boolean nitro() {
+        var s = dev.wraith.WraithClient.settingsOrNull();
+        return s == null || s.nitroFlowers.get();
+    }
+
+    private static float now() { return (System.currentTimeMillis() % 1_000_000L) / 1000f; }
+
+    /**
+     * Light running up the petal: a bright pulse climbs both edges from the base to the tip, each
+     * petal a little after the one before, so the flower ripples outward; the tip twinkles as the
+     * pulse arrives.
+     */
+    private static void energy(DrawContext ctx, float[] pts, int n, int m, float k, Ink ink, float g) {
+        int seq = petalSeq++;
+        float time = now();
+        float period = 2.8f;
+        float u = ((time + seq * 0.23f) % period) / period * 1.35f; // 0..1 climbing, then a rest
+        if (u <= 1f) {
+            float pos = u * n;
+            int i0 = Math.min(n - 1, (int) pos);
+            float f = pos - i0;
+            float w = Math.max(0.7f, k * 0.022f);
+            for (int side = 0; side < 2; side++) {
+                int a = side == 0 ? i0 : m - i0, b = side == 0 ? i0 + 1 : m - i0 - 1;
+                a = ((a % m) + m) % m;
+                b = ((b % m) + m) % m;
+                float x = pts[a * 2] + (pts[b * 2] - pts[a * 2]) * f, y = pts[a * 2 + 1] + (pts[b * 2 + 1] - pts[a * 2 + 1]) * f;
+                float fade = (float) Math.sin(Math.PI * u) * g;
+                Render2D.glowDot(ctx, x, y, w * 0.6f, k * 0.09f, ColorUtil.withAlpha(ink.hot(), 0.75f * fade));
+                // the trail behind it
+                for (int t = 1; t <= 3; t++) {
+                    int ta = side == 0 ? i0 - t : m - i0 + t;
+                    if (side == 0 && ta < 0) break;
+                    if (side == 1 && ta > m) break;
+                    ta = ((ta % m) + m) % m;
+                    Render2D.glowDot(ctx, pts[ta * 2], pts[ta * 2 + 1], w * 0.35f, k * 0.05f, ColorUtil.withAlpha(ink.edge(), 0.4f * fade * (1f - t / 4f)));
+                }
+            }
+        }
+        // the tip twinkles as the pulse lands
+        float land = 1f - Math.abs(u - 1f) / 0.18f;
+        if (land > 0f) {
+            float tx = pts[n * 2], ty = pts[n * 2 + 1], r = k * (0.05f + 0.06f * land);
+            Render2D.star(ctx, tx, ty, r, r * 0.18f, 4, 45f * land, ColorUtil.withAlpha(0xFFFFFFFF, 0.85f * land * g));
+            Render2D.glowDot(ctx, tx, ty, k * 0.015f, k * 0.12f, ColorUtil.withAlpha(ink.hot(), 0.6f * land * g));
+        }
+    }
+
+    /** Nitro: the flower's heart beating slowly, a ring of light leaving it on each beat. */
+    private static void heart(DrawContext ctx, float cx, float baseY, float k, Ink ink) {
+        float time = now();
+        float beat = (time % 2.2f) / 2.2f;
+        float pulse = (float) Math.exp(-beat * 6f);
+        Render2D.glowDot(ctx, cx, baseY - k * 0.16f, k * (0.03f + 0.02f * pulse), k * (0.35f + 0.2f * pulse),
+                ColorUtil.withAlpha(ink.hot(), 0.18f + 0.3f * pulse));
+        float rr = k * (0.12f + beat * 0.9f);
+        Render2D.ring(ctx, cx, baseY - k * 0.16f, rr, Math.max(0.4f, k * 0.012f * (1f - beat)), ColorUtil.withAlpha(ink.bloom(), 0.35f * (1f - beat)));
     }
 
     /** The nested inner outline of a centre petal. */

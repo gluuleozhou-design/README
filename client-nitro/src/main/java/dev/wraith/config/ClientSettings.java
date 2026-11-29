@@ -71,8 +71,11 @@ public final class ClientSettings {
 
     // Nitro
     public final BooleanSetting nitroTag = new BooleanSetting("Nitro tag", "The burning NITRO tag under the wordmark", true);
+    public final BooleanSetting nitroSound = new BooleanSetting("Nitro sound", "A rock stinger as the Nitro tag lights up when the menu opens", true);
     public final BooleanSetting nitroMarks = new BooleanSetting("Nitro marks", "A small flame next to every module and setting Wraith Nitro added or rebuilt", true);
     public final BooleanSetting nitroEmbers = new BooleanSetting("Nitro embers", "Embers rising behind the menu and a flame-lit edge on the sidebar", true);
+    public final BooleanSetting nitroFlowers = new BooleanSetting("Nitro flowers",
+            "The model flowers come alive: light climbing the petals, twinkling tips, a beating heart, and a stronger signature for each model", true);
     public final BooleanSetting nitroWatermark = new BooleanSetting("Nitro watermark", "The NITRO tag under the HUD watermark", true);
 
     // Combat
@@ -85,7 +88,7 @@ public final class ClientSettings {
     private final List<Group> groups = new ArrayList<>();
 
     public ClientSettings() {
-        groups.add(new Group("Appearance", "Nitro", List.of(nitroTag, nitroMarks, nitroEmbers, nitroWatermark)));
+        groups.add(new Group("Appearance", "Nitro", List.of(nitroTag, nitroSound, nitroMarks, nitroEmbers, nitroFlowers, nitroWatermark)));
         groups.add(new Group("Appearance", "Colour and light", List.of(customAccent, accentColor, logoColor, iconStyle, glowEffects, glowStrength)));
         groups.add(new Group("Appearance", "Surfaces", List.of(panelOpacity, roundness, wraithFonts)));
         groups.add(new Group("Interface", "Layout", List.of(uiScale, rememberPage, searchOnType)));

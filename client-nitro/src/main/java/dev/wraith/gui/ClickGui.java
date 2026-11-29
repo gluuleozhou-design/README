@@ -185,6 +185,8 @@ public final class ClickGui extends WraithScreen {
         }
     }
 
+    private static boolean nitroSounded = true;
+
     @Override
     protected void init() {
         if (!soundedOpen) {
@@ -196,6 +198,7 @@ public final class ClickGui extends WraithScreen {
                 blastPlayed = false;
                 UiSounds.introRise(dev.wraith.model.Models.current()); // the charge; the blast plays on the explosion
             } else UiSounds.open();
+            nitroSounded = false; // the Nitro tag's stinger plays once per open, as it lights up
         }
         if (initW == width && initH == height) {
             // Coming back from the HUD editor: replay the entrance.
@@ -585,6 +588,10 @@ public final class ClickGui extends WraithScreen {
             float tagY = FontStyle.wordmark(t) == FontStyle.DECO ? 18f : 25f; // Cinzel capitals sit higher than the script
             if (WraithClient.get().settings().nitroTag.get())
             dev.wraith.render.NitroBadge.draw(ctx, cx, wy + WORD_Y + tagY + 4f, t, openT - wordAt - 0.12f, time, 1f);
+        if (!nitroSounded && openT - wordAt - 0.12f >= -0.04f && WraithClient.get().settings().nitroTag.get()) {
+            nitroSounded = true; // its hit (0.26 s in) lands on the tag's burst
+            if (WraithClient.get().settings().nitroSound.get()) UiSounds.nitro();
+        }
         }
 
         // items: rows shrink a little when the Combat sections are open on a short window

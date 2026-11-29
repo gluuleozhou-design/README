@@ -71,8 +71,11 @@ public final class Hooks {
     private static void setRange(EntityAttributeInstance inst, Identifier id, double want) {
         if (inst == null) return;
         inst.removeModifier(id);
-        if (want > inst.getBaseValue()) {
-            inst.addTemporaryModifier(new EntityAttributeModifier(id, want - inst.getBaseValue(), EntityAttributeModifier.Operation.ADD_VALUE));
+        // the mixin returned max(vanilla's range, ours): so lift only past the value every other
+        // modifier already gives (creative's extra reach included), never on top of it
+        double now = inst.getValue();
+        if (want > now) {
+            inst.addTemporaryModifier(new EntityAttributeModifier(id, want - now, EntityAttributeModifier.Operation.ADD_VALUE));
         }
     }
 }

@@ -60,6 +60,21 @@ exist only to hide activity from a server/anticheat, which is out of scope for W
 in the single-player / private / permitted use this client is for. Removing them also leaves a
 cleaner build with no desync surface.
 
+## Parity hooks (`hook/ParityHooks.java`)
+
+A bug check against the mixin build found four mixin hooks this edition had no equivalent for.
+They're now done without mixins, so behaviour matches the mixin build:
+
+| Mixin | What it did | Reflect equivalent |
+|---|---|---|
+| `ClientPlayerEntityMixin` | Around `sendMovementPackets`: the sprint state the server was told, then a fresh attack/switch window | End of the client tick, before any module, when the player ticked and isn't riding (no Wraith code runs between the packet and there) |
+| `KeyBindingMixin`, `GameOptionsMixin.write` | Re-read your keybinds the moment one changes | Every tick, the bound key of each binding Wraith uses is compared; a change re-reads at once (before: only on the 1 s poll) |
+| `PlayerListHudMixin` | The Wraith mark before Wraith users' tab names | Each tick the entry's tab name is set to the marked name (team colours and prefix kept); a server rename is picked up and re-marked; unmarking restores the server's name |
+| `ClientChunkManagerMixin` | Chunk map at least Freelook's memory radius | `updateLoadDistance` sizes the map to the memory radius; redone when the server changes the view distance |
+
+Reach also now lifts only past what every other modifier already gives (the mixin's `max`), not on
+top of it.
+
 ## Known limitations of this edition
 
 - **Production (remapped) jars:** every Minecraft name lives in two files — `hook/Names.java` (mod)
@@ -67,9 +82,6 @@ cleaner build with no desync surface.
   is correct as-is in a dev runtime. A shipped jar is remapped to intermediary names; fill the
   intermediary name beside each one (e.g. `attackCooldown` → `field_####`) for a production build.
   This is the one manual step Mixin's refmap did automatically.
-- **Tab-list mark** (`WraithTag`) and the **chunk-memory *radius*** sizing aren't hooked here (they
-  needed a return-value rewrite the agent intentionally avoids). "Remember chunks" still keeps loaded
-  chunks (the unload packet is dropped); it just won't store beyond your render distance.
 - The ESP **Box** style is fully native (drawn in a world-render event) and needs no agent; only the
   **Outline** style does.
 

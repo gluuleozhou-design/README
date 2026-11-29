@@ -122,6 +122,8 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
   -webkit-filter:drop-shadow(0 0 14px rgba(var(--acc),.55));filter:drop-shadow(0 0 14px rgba(var(--acc),.55))}
 .logo-spark{top:2px;right:-6px;width:16px;height:16px;animation-duration:3.2s}
 .brand-sub{margin-top:6px;font-size:13px;font-weight:500;letter-spacing:.56em;padding-left:.56em;color:rgba(var(--acc-hi),.9)}
+.nitro-tag-wrap{margin:16px auto 0;width:152px;flex:none;filter:drop-shadow(0 4px 16px rgba(var(--acc),.32))}
+.nitro-tag-frame{display:block;width:100%;height:44px;border:0;background:transparent;overflow:hidden}
 .rule{position:relative;height:1px;margin:22px 4px 26px;background:linear-gradient(90deg,transparent,rgba(var(--acc-hi),.35) 30%,rgba(var(--acc-hi),.35) 70%,transparent)}
 .rule .rule-star{position:absolute;top:-6px;left:50%;margin-left:-6px;width:12px;height:12px;color:rgb(var(--acc-hi));-webkit-filter:drop-shadow(0 0 6px rgba(var(--acc),.9));filter:drop-shadow(0 0 6px rgba(var(--acc),.9))}
 .rule .rule-star svg{width:100%;height:100%;display:block}
@@ -561,9 +563,9 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
 .mode-btn:hover i{-webkit-transform:scale(1.15) rotate(-8deg);transform:scale(1.15) rotate(-8deg)}
 .mode-btn.is-active{color:#fff;background:transparent;border-color:transparent}
 .mode-btn.is-active i{color:#fff}
-.ed-seg{display:flex;gap:8px;padding:2px 14px 13px}
+.ed-seg{display:flex;gap:8px;padding:0 14px 9px}
 .ed-seg.is-locked{opacity:.6;pointer-events:none}
-.ed-btn{position:relative;flex:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;cursor:pointer;text-align:left;
+.ed-btn{position:relative;flex:1;display:flex;align-items:center;gap:10px;padding:7px 11px;border-radius:12px;cursor:pointer;text-align:left;
   color:rgb(var(--muted));background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
   transition:color .25s,background .25s,border-color .25s,box-shadow .25s}
 .ed-btn i{font-size:17px;color:rgb(var(--acc-hi));transition:color .25s,-webkit-transform .35s var(--spring),transform .35s var(--spring)}
@@ -631,9 +633,9 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
   -webkit-filter:drop-shadow(0 0 40px rgba(var(--acc),.28));filter:drop-shadow(0 0 40px rgba(var(--acc),.28));animation:lotus-float 9s ease-in-out infinite}
 .lotus-bg svg{display:block;width:100%;height:100%}
 .calm .lotus-bg{animation:none}
-.lhero{height:96px;justify-content:center;align-items:flex-end;padding-left:0}
+.lhero{height:72px;justify-content:center;align-items:flex-end;padding-left:0}
 .lhero::before{left:50%;margin-left:-300px;width:600px}
-.lh-tagrow{position:relative;z-index:1;display:flex;align-items:center;margin-bottom:12px}
+.lh-tagrow{position:relative;z-index:1;display:flex;align-items:center;margin-bottom:6px}
 .lh-tagrow .lh-tag{margin:0 22px;padding-left:.42em;align-self:auto}
 .lh-rule{width:96px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--acc-hi),.55))}
 .lh-rule.r{background:linear-gradient(270deg,transparent,rgba(var(--acc-hi),.55))}
@@ -703,6 +705,11 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
        <button class="nav-item" data-page="about"><i data-icon="info"></i>About</button>
      </nav>
 
+     <!-- Wraith Nitro tag (self-contained animated SVG badge, isolated in its own frame) -->
+     <div class="nitro-tag-wrap" data-tip="Wraith Nitro">
+       <iframe class="nitro-tag-frame" src="wraith-nitro-tag.html?bg=0&sound=0&theme=Void" title="Wraith Nitro" scrolling="no" tabindex="-1"></iframe>
+     </div>
+
      <button class="side-status" id="sideStatus" data-tip="Open activity log">
        <span class="ss-dot"></span>
        <span><div class="ss-title" id="ssTitle">Not ready</div><div class="ss-sub" id="ssSub">Pick a client</div></span>
@@ -732,8 +739,8 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
              <div class="card-head"><i data-icon="file-code"></i>Client build
                <button class="head-link" id="recentBtn"><i data-icon="history"></i>Recent</button></div>
              <div class="ed-seg" id="editionSeg" role="tablist" aria-label="Wraith version">
-               <button class="ed-btn is-active" data-edition="reflect" role="tab"><i data-icon="feather"></i><span class="ed-tx"><b>Reflect</b><small>Lean · mixin-free</small></span></button>
-               <button class="ed-btn" data-edition="nitro" role="tab"><i data-icon="rocket"></i><span class="ed-tx"><b>Nitro</b><small>Loaded · more modules</small></span></button>
+               <button class="ed-btn is-active" data-edition="nitro" role="tab"><i data-icon="rocket"></i><span class="ed-tx"><b>Nitro</b><small>Newest · more modules</small></span></button>
+               <button class="ed-btn" data-edition="reflect" role="tab"><i data-icon="feather"></i><span class="ed-tx"><b>Reflect</b><small>Lean · mixin-free</small></span></button>
              </div>
              <div class="rc">
                <div class="tile" id="clientTile"><i data-icon="file-code"></i></div>
@@ -958,7 +965,7 @@ function lotusSVG(id, stops) {
 /* ════════════════════════ state ════════════════════════ */
 var S = {
   page: 'install', mode: 'attach',
-  client: null, recent: [], edition: 'reflect',
+  client: null, recent: [], edition: 'nitro',
   targets: { attach: [], install: [] }, sel: { attach: null, install: null },
   autoRemove: { attach: true, install: false },
   ph: { attach: 'idle', install: 'idle' },
@@ -1060,6 +1067,7 @@ function renderClient() {
   if (c) {
     chips += c.verified === false ? chip('warn', 'triangle-alert', 'Unverified build') : chip('ok', 'check', 'Wraith build');
     if (c.injectable) chips += chip('acc', 'plug-zap', 'Runtime-injectable');
+    if (c.badge) chips += chip('acc', 'layers', c.badge);
     if (c.mc) chips += chip('', 'box', 'Minecraft ' + c.mc);
     if (c.loader) chips += chip('', null, c.loader);
     if (c.size) chips += chip('', null, c.size);
@@ -1247,7 +1255,14 @@ function setMode(m, user) {
   if (m !== 'attach' && m !== 'install') return;
   if (user && anyWorking()) { shake(el.modeCard); toast('Wait for the current job to finish', 'warn'); return; }
   if (S.mode === m) return;
-  S.mode = m; closeMenus(); render();
+  S.mode = m; closeMenus();
+  // Nitro is mode-aware: Attach uses the reflect build, Install uses the mixin build. (Preview; the
+  // real launcher picks the matching jar on the Java side.)
+  if (!IS_FX && typeof Demo !== 'undefined' && S.edition === 'nitro' && Demo.editionBuild) {
+    var nb = Demo.editionBuild('nitro', m);
+    if (nb) { S.client = nb; S.about.client = nb.version || nb.file; }
+  }
+  render();
   [el.targetTile].forEach(function (t) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); });
   if (user) send('setMode', { mode: m });
 }
@@ -1717,10 +1732,19 @@ var Demo = {
   later: function (ms, fn) { var t = setTimeout(fn, ms); this.timers.push(t); return t; },
   stop: function () { this.on = false; this.timers.forEach(clearTimeout); this.timers = []; },
   builds: [
-    { edition: 'reflect', name: 'Wraith', version: 'Reflect · 0.1.0', file: 'wraith-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-0.1.0.jar', size: '2.4 MB', mc: '1.21.4+', loader: 'Fabric', sha: '7c61fb48', verified: true, injectable: true },
-    { edition: 'nitro', name: 'Wraith Nitro', version: '0.1.0', file: 'wraith-nitro-reflect-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-nitro-reflect-0.1.0.jar', size: '3.1 MB', mc: '1.21.4+', loader: 'Fabric', sha: 'b1f6199c', verified: true, injectable: true }
+    { edition: 'reflect', variant: 'reflect', name: 'Wraith', version: 'Reflect · 0.1.0', file: 'wraith-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-0.1.0.jar', size: '2.4 MB', mc: '1.21.4+', loader: 'Fabric', sha: '7c61fb48', verified: true, injectable: true, badge: 'Mixin-free' },
+    { edition: 'nitro', variant: 'reflect', name: 'Wraith Nitro', version: 'Reflect · 0.1.0', file: 'wraith-nitro-reflect-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-nitro-reflect-0.1.0.jar', size: '3.1 MB', mc: '1.21.4+', loader: 'Fabric', sha: 'b1f6199c', verified: true, injectable: true, badge: 'Reflect · for Attach' },
+    { edition: 'nitro', variant: 'mixin', name: 'Wraith Nitro', version: '0.1.0', file: 'wraith-nitro-0.1.0.jar', path: 'C:\\Users\\you\\Downloads\\wraith-nitro-0.1.0.jar', size: '3.4 MB', mc: '1.21.4+', loader: 'Fabric', sha: 'c7d1a0e4', verified: true, injectable: true, badge: 'Mixins · for Install' }
   ],
-  editionBuild: function (ed) { return this.builds.filter(function (b) { return b.edition === ed; })[0] || this.builds[0]; },
+  // Nitro ships two builds: the mixin build is for pre-launch Install, the reflect build for live
+  // Attach. Pick the right one for the current mode; other editions have a single build.
+  editionBuild: function (ed, mode) {
+    if (ed === 'nitro') {
+      var want = (mode === 'install') ? 'mixin' : 'reflect';
+      return this.builds.filter(function (b) { return b.edition === 'nitro' && b.variant === want; })[0];
+    }
+    return this.builds.filter(function (b) { return b.edition === ed; })[0] || this.builds[0];
+  },
   games: [
     { id: 'pid-18244', name: 'Minecraft 1.21.4', sub: 'PID 18244 · javaw.exe · Prism Launcher', launcher: 'Prism Launcher', version: '1.21.4', loader: 'Fabric', compatible: true },
     { id: 'pid-20512', name: 'Minecraft 1.20.1', sub: 'PID 20512 · javaw.exe · Official launcher', launcher: 'Official', version: '1.20.1', loader: 'Vanilla', compatible: false, reason: 'Needs 1.21.4+' }
@@ -1734,8 +1758,9 @@ var Demo = {
   seed: function () {
     API.setAbout({ launcher: '1.0.0', client: '1.0.0', java: 'Java 21 · Temurin', platform: 'Windows 11 x64' });
     API.setRecentClients([
-      { file: this.builds[0].file, path: this.builds[0].path, when: 'Just now' },
-      { file: this.builds[1].file, path: this.builds[1].path, when: '3 days ago' }
+      { file: this.builds[1].file, path: this.builds[1].path, when: 'Just now' },
+      { file: this.builds[2].file, path: this.builds[2].path, when: 'Just now' },
+      { file: this.builds[0].file, path: this.builds[0].path, when: '3 days ago' }
     ]);
     API.setProfiles([
       { id: 'default', name: 'Default', desc: 'Your everyday setup', icon: 'sliders-horizontal' },
@@ -1743,12 +1768,12 @@ var Demo = {
       { id: 'sword', name: 'Sword & Mace', desc: 'Melee-focused keybinds', icon: 'swords' },
       { id: 'tourney', name: 'Tournament', desc: 'Only the modules your server allows', icon: 'trophy' }
     ], 'default');
-    API.setClient(this.builds[0]);
+    API.setClient(this.editionBuild('nitro', 'attach'));
     API.setTargets('attach', [this.games[0]]);
     API.setTargets('install', this.instances, 'prism-pvp');
     addLog('info', 'Wraith Launcher ' + UI_VERSION + ' started (preview mode — actions are simulated)');
-    addLog('ok', 'Loaded ' + this.builds[0].file + ' · Reflect edition · verified Wraith build');
-    addLog('info', '2 editions available: Reflect (lean) and Nitro (more modules)');
+    addLog('ok', 'Loaded ' + this.editionBuild('nitro', 'attach').file + ' · Nitro edition · verified Wraith build');
+    addLog('info', 'Editions: Nitro (default) — mixin build for Install, reflect build for Attach — plus Reflect (lean)');
     addLog('info', 'Found 1 running game and 4 instances');
   },
   run: function (m, steps, done) {
@@ -1765,18 +1790,20 @@ var Demo = {
     var self = this, m = p.mode || S.mode, t = curTarget(m);
     switch (a) {
       case 'browseClient':
-        this.later(350, function () { var b = self.builds[self.buildIx = (self.buildIx + 1) % self.builds.length]; API.setClient(b); toast('Loaded ' + b.file, 'ok'); addLog('ok', 'Loaded ' + b.file); });
+        this.later(350, function () { var b = self.builds[self.buildIx = (self.buildIx + 1) % self.builds.length]; if (b.edition) S.edition = b.edition; API.setClient(b); toast('Loaded ' + b.file, 'ok'); addLog('ok', 'Loaded ' + b.file); });
         break;
       case 'selectClient':
         var b = this.builds.filter(function (x) { return x.path === p.path; })[0];
         if (b) { if (b.edition) S.edition = b.edition; API.setClient(b); toast('Loaded ' + b.file, 'ok'); addLog('ok', 'Loaded ' + b.file); }
         break;
       case 'selectEdition':
-        var eb = this.editionBuild(p.edition);
         S.edition = p.edition;
+        var eb = this.editionBuild(p.edition, S.mode);
         API.setClient(eb);
-        toast('Wraith ' + (p.edition === 'nitro' ? 'Nitro' : 'Reflect') + ' edition selected', 'ok');
-        addLog('ok', 'Selected Wraith ' + (p.edition === 'nitro' ? 'Nitro' : 'Reflect') + ' edition · ' + eb.file);
+        var edName = p.edition === 'nitro' ? 'Nitro' : 'Reflect';
+        toast('Wraith ' + edName + ' edition selected', 'ok');
+        addLog('ok', 'Selected Wraith ' + edName + ' edition · ' + eb.file);
+        if (p.edition === 'nitro') addLog('info', 'Nitro uses the mixin build for Install and the reflect build for Attach');
         break;
       case 'refreshTargets':
         this.later(900, function () {

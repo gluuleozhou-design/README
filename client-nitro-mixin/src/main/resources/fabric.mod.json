@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "wraith_nitro_mixin",
+	"version": "${version}",
+	"name": "Wraith Nitro",
+	"description": "Wraith, elevated: every module rebuilt to its best, inside the same vanilla-possible limits.",
+	"authors": [
+		"Bluegluu"
+	],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/wraith/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.wraith.WraithClient"
+		]
+	},
+	"mixins": [
+		"wraith.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.9",
+		"minecraft": "~1.21.4",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,41 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.wraith.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractBlockStateMixin",
+		"BakedGlyphAccessor",
+		"BlockRenderManagerMixin",
+		"CameraMixin",
+		"ClientChunkManagerMixin",
+		"ClientPlayerEntityMixin",
+		"ClientPlayerInteractionManagerMixin",
+		"ClientPlayNetworkHandlerMixin",
+		"EntityMixin",
+		"EntityRenderDispatcherMixin",
+		"FontStorageInvoker",
+		"GameOptionsAccessor",
+		"GameOptionsMixin",
+		"GameRendererMixin",
+		"HandledScreenAccessor",
+		"InputAccessor",
+		"KeyBindingAccessor",
+		"KeyBindingMixin",
+		"KeyboardInputMixin",
+		"KeyboardInvoker",
+		"KeyboardMixin",
+		"MinecraftClientAccessor",
+		"MinecraftClientMixin",
+		"MouseAccessor",
+		"MouseMixin",
+		"PlayerEntityMixin",
+		"PlayerListHudMixin",
+		"SimpleOptionAccessor",
+		"TextRendererInvoker",
+		"WorldRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

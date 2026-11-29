@@ -145,7 +145,9 @@ public final class WraithClient implements ClientModInitializer {
 
     private void onPreTick(MinecraftClient client) {
         try {
+            dev.wraith.hook.ParityHooks.watchKeys(client); // a binding moved: re-read this tick (was KeyBindingMixin)
             dev.wraith.combat.Keys.tick(); // your keybinds: re-read whenever one changes
+            dev.wraith.hook.ParityHooks.chunkRadius(client); // room for remembered chunks (was ClientChunkManagerMixin)
             dev.wraith.combat.Input.tickStart(); // clicks a frame has shown come up before vanilla reads the keys
             dev.wraith.combat.KeyPlans.tick(); // the anchor / totem key sequences: told when they change
             dev.wraith.module.impl.render.Freelook.chunkMemoryTick(); // Remember chunks: room for them
@@ -198,9 +200,11 @@ public final class WraithClient implements ClientModInitializer {
 
     private void onTick(MinecraftClient client) {
         try {
+            dev.wraith.hook.ParityHooks.afterPlayerTick(client); // movement packets went out: sprint state, new window (was ClientPlayerEntityMixin)
             modules.tick();
             hud.tick();
             config.tick();
+            dev.wraith.hook.ParityHooks.tabMarks(client); // the Wraith mark in the tab list (was PlayerListHudMixin)
         } catch (Throwable t) {
             Log.error("Tick failed", t);
         }

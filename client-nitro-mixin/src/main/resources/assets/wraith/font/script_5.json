@@ -1,0 +1,15 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "wraith:greatvibes.ttf",
+      "size": 23.0,
+      "oversample": 5.0,
+      "shift": [
+        0.0,
+        0.0
+      ],
+      "skip": ""
+    }
+  ]
+}

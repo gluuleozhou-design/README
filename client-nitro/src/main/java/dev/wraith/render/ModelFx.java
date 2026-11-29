@@ -215,7 +215,110 @@ public final class ModelFx {
                     }
                 }
             }
+            var st = dev.wraith.WraithClient.settingsOrNull();
+            if (st == null || st.nitroFlowers.get()) nitroAura(ctx, m, cx, oy, k, time, ink, amount);
         });
+    }
+
+    // ------------------------------------------------------------------ Nitro: each model's signature, louder
+
+    /** A comet: a bright head and a fading tail along an ellipse (rx, ry) tilted by {@code tilt}. */
+    private static void comet(DrawContext ctx, float cx, float cy, float rx, float ry, float tilt, float ang, float k, int head, int tail, float a) {
+        double ct = Math.cos(tilt), stl = Math.sin(tilt);
+        for (int t = 9; t >= 0; t--) {
+            double q = ang - t * 0.07;
+            float ex = (float) Math.cos(q) * rx, ey = (float) Math.sin(q) * ry;
+            float x = cx + (float) (ex * ct - ey * stl), y = cy + (float) (ex * stl + ey * ct);
+            float f = 1f - t / 10f;
+            if (t == 0) Render2D.glowDot(ctx, x, y, k * 0.03f, k * 0.16f, ColorUtil.withAlpha(head, a));
+            else Render2D.glowDot(ctx, x, y, k * 0.014f * f, k * 0.06f * f, ColorUtil.withAlpha(tail, 0.55f * f * a));
+        }
+    }
+
+    /** A faint ellipse (rx, ry) tilted by {@code tilt}: a ring of short soft strokes. */
+    private static void orbit(DrawContext ctx, float cx, float cy, float rx, float ry, float tilt, float w, int color) {
+        double ct = Math.cos(tilt), stl = Math.sin(tilt);
+        float px = 0, py = 0;
+        for (int i = 0; i <= 48; i++) {
+            double q = i * Math.PI * 2 / 48;
+            float ex = (float) Math.cos(q) * rx, ey = (float) Math.sin(q) * ry;
+            float x = cx + (float) (ex * ct - ey * stl), y = cy + (float) (ex * stl + ey * ct);
+            if (i > 0) LotusGlow.soft(ctx, px, py, x, y, w, color);
+            px = x;
+            py = y;
+        }
+    }
+
+    private static void nitroAura(DrawContext ctx, Model m, float cx, float oy, float k, float time, LotusGlow.Ink ink, float amount) {
+        switch (m) {
+            case NEXUS -> {
+                // two tilted orbits, a comet on each, and the motes leave trails
+                orbit(ctx, cx, oy, k * 1.55f, k * 0.42f, 0.35f, k * 0.03f, ColorUtil.withAlpha(ink.bloom(), 0.18f * amount));
+                orbit(ctx, cx, oy, k * 1.4f, k * 0.36f, -0.42f, k * 0.03f, ColorUtil.withAlpha(ink.bloom(), 0.14f * amount));
+                comet(ctx, cx, oy, k * 1.55f, k * 0.42f, 0.35f, time * 1.3f, k, ink.hot(), ink.edge(), amount);
+                comet(ctx, cx, oy, k * 1.4f, k * 0.36f, -0.42f, -time * 1.05f + 2f, k, ink.hot(), ink.edge(), amount * 0.85f);
+                float beat = (time % 3f) / 3f;
+                Render2D.ring(ctx, cx, oy, k * (0.6f + beat * 1.3f), Math.max(0.4f, k * 0.014f * (1f - beat)), ColorUtil.withAlpha(ink.edge(), 0.3f * (1f - beat) * amount));
+            }
+            case SENTINEL -> {
+                // a scan line sweeping the shield, and cells flashing as it passes
+                float r = k * 1.42f;
+                float sweep = ((time % 2.4f) / 2.4f) * 2f - 1f; // -1 .. 1 across, top to bottom
+                float sy = oy + sweep * r * 0.86f;
+                float half = (float) Math.sqrt(Math.max(0f, 1f - sweep * sweep)) * r * 0.86f;
+                if (half > 1f) {
+                    LotusGlow.soft(ctx, cx - half, sy, cx + half, sy, k * 0.1f, ColorUtil.withAlpha(ink.bloom(), 0.22f * amount));
+                    Render2D.line(ctx, cx - half, sy, cx + half, sy, Math.max(0.4f, k * 0.01f), ColorUtil.withAlpha(ink.edge(), 0.55f * amount), true);
+                }
+                for (int i = 0; i < 12; i++) {
+                    double a = Math.toRadians(i * 30 + time * 4.5);
+                    float x = cx + (float) Math.cos(a) * k * 1.18f, y = oy + (float) Math.sin(a) * k * 1.18f;
+                    float near = 1f - Math.min(1f, Math.abs(y - sy) / (k * 0.25f));
+                    if (near > 0f) hex(ctx, x, y, k * 0.14f, time * 9f, Math.max(0.5f, k * 0.012f), ColorUtil.withAlpha(0xFFFFFFFF, 0.7f * near * amount),
+                            ColorUtil.withAlpha(ink.bloom(), 0.25f * near * amount));
+                }
+            }
+            case REVENANT -> {
+                // sparks thrown off the blades' tips, and a slow crescent turning against them
+                for (int i = 0; i < 3; i++) {
+                    float a0 = time * 1.9f + i * 2.094f;
+                    float tx = cx + (float) Math.cos(a0) * k * 1.3f, ty = oy + (float) Math.sin(a0) * k * 0.95f;
+                    for (int s2 = 0; s2 < 4; s2++) {
+                        float life = ((time * 2.2f + s2 * 0.25f + i * 0.13f) % 1f);
+                        double out = a0 + 1.2 + hash(s2 + i * 7 + (long) (time * 2.2f), 41) * 0.8;
+                        float x = tx + (float) Math.cos(out) * life * k * 0.45f, y = ty + (float) Math.sin(out) * life * k * 0.45f + life * life * k * 0.2f;
+                        Render2D.glowDot(ctx, x, y, k * 0.01f, k * 0.05f, ColorUtil.withAlpha(ink.hot(), 0.8f * (1f - life) * amount));
+                    }
+                }
+                for (int c = 0; c < 2; c++) {
+                    float st = -time * 0.8f + c * (float) Math.PI;
+                    for (int j = 0; j < 14; j++) {
+                        float a1 = st + j * 0.09f, a2 = a1 + 0.09f;
+                        float f = (float) Math.sin(Math.PI * j / 14f);
+                        LotusGlow.soft(ctx, cx + (float) Math.cos(a1) * k * 1.7f, oy + (float) Math.sin(a1) * k * 1.2f,
+                                cx + (float) Math.cos(a2) * k * 1.7f, oy + (float) Math.sin(a2) * k * 1.2f, k * 0.05f * f,
+                                ColorUtil.withAlpha(ink.bloom(), 0.45f * f * amount));
+                    }
+                }
+            }
+            case OBLIVION -> {
+                // charge spiralling into the heart, and a broken ring of void turning slowly
+                for (int i = 0; i < 14; i++) {
+                    float life = ((time * 0.6f + hash(i, 70)) % 1f);
+                    double a = hash(i, 71) * Math.PI * 2 + life * 3.2;
+                    float r = k * (2.1f - 1.9f * life);
+                    float x = cx + (float) Math.cos(a) * r, y = oy + (float) Math.sin(a) * r * 0.8f;
+                    Render2D.glowDot(ctx, x, y, k * 0.012f, k * 0.07f, ColorUtil.withAlpha(life > 0.85f ? 0xFFFFFFFF : ink.hot(),
+                            0.75f * (float) Math.sin(Math.PI * life) * amount));
+                }
+                for (int j = 0; j < 9; j++) {
+                    float a1 = time * 0.35f + j * (float) (Math.PI * 2 / 9), a2 = a1 + 0.42f;
+                    LotusGlow.soft(ctx, cx + (float) Math.cos(a1) * k * 1.95f, oy + (float) Math.sin(a1) * k * 1.56f,
+                            cx + (float) Math.cos(a2) * k * 1.95f, oy + (float) Math.sin(a2) * k * 1.56f, k * 0.05f,
+                            ColorUtil.withAlpha(ink.bloom(), 0.3f * amount));
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the intro (menu opening)

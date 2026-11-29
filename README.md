@@ -27,15 +27,25 @@ either Fabric *or* runtime injection, and a JavaFX launcher wraps it all in the 
 | **`injector/`** | Java (JDK only) | The injection engine + CLI — Attach API, jar validation, instance discovery, install/remove, remove‑after‑close. | ✅ |
 | **`gui/`** | Java + JavaFX | The launcher front‑end, wired to the engine. | ✅ |
 | **`client/`** | Java + Fabric/Loom | **Wraith (Reflect edition)** — the lean, mixin‑free client, with its init **stubs recoded** so one jar boots under Fabric or injection. | ⚠️ needs Minecraft deps |
-| **`client-nitro/`** | Java + Fabric/Loom | **Wraith Nitro (Reflect edition)** — same engine, more modules. Same recoded stubs, so it is injectable exactly like `client/`. | ⚠️ needs Minecraft deps |
+| **`client-nitro/`** | Java + Fabric/Loom | **Wraith Nitro (Reflect edition)** — the newest client, more modules, **mixin‑free**. Built for live **Attach**. Same recoded stubs, injectable like `client/`. | ⚠️ needs Minecraft deps |
+| **`client-nitro-mixin/`** | Java + Fabric/Loom | **Wraith Nitro (Mixin edition)** — same Nitro modules, hooked with **Mixin**. Built for pre‑launch **Install**, where Fabric applies every mixin on launch. | ⚠️ needs Minecraft deps |
 
-You pick **which edition** to inject or install right in the launcher (a Reflect / Nitro toggle in
-the *Client build* card), or by pointing `--client` at whichever jar you built. Both are runtime‑
-injectable the same way; they just ship different module sets.
+**Nitro is the default**, and it comes in two builds because the two injection modes want different
+things:
 
-Everything except the client modules builds and runs with nothing but a JDK 21. `client/` and
-`client-nitro/` are independent Fabric/Loom builds that need the Minecraft + Yarn + Fabric dependency
-graph, so they are built separately on a dev machine.
+- **Attach** (live, into a running game) uses the **reflect** build (`client-nitro/`) — mixins can't
+  graft onto classes the game has already loaded, so the mixin‑free hook layer is what works live.
+- **Install** (pre‑launch, into an instance) uses the **mixin** build (`client-nitro-mixin/`) —
+  Fabric applies every mixin on launch, so you get the full hook set.
+
+The launcher handles this for you: with **Nitro** selected, switching Attach/Install picks the
+matching jar automatically (you'll see the build name and an *for Attach* / *for Install* chip
+update). **Reflect** (`client/`) stays available as a lean option. You can always override with
+**Browse** / `--client`. All three are runtime‑injectable the same way.
+
+Everything except the client modules builds and runs with nothing but a JDK 21. `client/`,
+`client-nitro/` and `client-nitro-mixin/` are independent Fabric/Loom builds that need the
+Minecraft + Yarn + Fabric dependency graph, so they are built separately on a dev machine.
 
 ---
 
@@ -102,17 +112,22 @@ Build a **client** separately (needs internet access to Mojang/Fabric maven). Bu
 or both:
 
 ```bash
-# Reflect edition (lean)
+# Reflect edition (lean, mixin-free)
 ./gradlew -p client build
 # -> client/build/libs/wraith-0.1.0.jar
 
-# Nitro edition (more modules)
+# Nitro — reflect build (for Attach)
 ./gradlew -p client-nitro build
 # -> client-nitro/build/libs/wraith-nitro-reflect-0.1.0-nitro-reflect.jar
+
+# Nitro — mixin build (for Install)
+./gradlew -p client-nitro-mixin build
+# -> client-nitro-mixin/build/libs/wraith-nitro-0.1.0-nitro.jar
 ```
 
-Either jar is the file you inject — point the launcher's **Browse** (or `--client`) at it, or use the
-Reflect / Nitro toggle in the launcher's *Client build* card.
+Any of these jars is a file you can inject — point the launcher's **Browse** (or `--client`) at it,
+or use the Reflect / Nitro toggle in the launcher's *Client build* card (Nitro picks its reflect or
+mixin build automatically from the mode).
 
 ## Build a standalone Windows EXE
 
@@ -184,7 +199,8 @@ wraith-loader/
 ├── injector/     Attach API engine + CLI + unit tests               [JDK only]
 ├── gui/          JavaFX launcher                                     [JDK + JavaFX]
 ├── client/       Wraith (Reflect edition) — Fabric/Loom, recoded stubs [needs Minecraft]
-├── client-nitro/ Wraith Nitro (Reflect edition) — more modules         [needs Minecraft]
+├── client-nitro/ Wraith Nitro (Reflect) — more modules, for Attach     [needs Minecraft]
+├── client-nitro-mixin/ Wraith Nitro (Mixin) — for pre-launch Install   [needs Minecraft]
 ├── scripts/      selftest.sh — real end-to-end injection proof
 └── docs/         architecture & capability notes
 ```
