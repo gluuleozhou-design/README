@@ -85,15 +85,20 @@ public class WraithLauncherApp extends Application {
             ui("log", level, s);
         });
 
+        // Opaque dark base. The launcher's own dark background and rounded corners are drawn in the
+        // page; painting the WebView/scene an opaque near-black (instead of transparent) means the
+        // window is always visible, even on Windows configurations that don't composite a
+        // per-pixel-transparent stage (which otherwise leaves a running but invisible window).
+        Color base = Color.web("#080510");
         web = new WebView();
         web.setContextMenuEnabled(false);
-        web.setPageFill(Color.TRANSPARENT);
+        web.setPageFill(base);
         engine = web.getEngine();
 
         StackPane root = new StackPane(web);
-        root.setStyle("-fx-background-color: transparent;");
+        root.setStyle("-fx-background-color: #080510;");
         Scene scene = new Scene(root, 1080, 700);
-        scene.setFill(Color.TRANSPARENT);
+        scene.setFill(base);
         this.recordScene = scene;
         installWindowDrag(scene);
 
@@ -112,7 +117,9 @@ public class WraithLauncherApp extends Application {
             diag.error("wraith-launcher.html not found on the classpath", null);
         }
 
-        stage.initStyle(StageStyle.TRANSPARENT);
+        // UNDECORATED (opaque, no OS title bar) rather than TRANSPARENT: the custom HTML chrome and
+        // drag still work, but the window no longer depends on desktop compositing to be visible.
+        stage.initStyle(StageStyle.UNDECORATED);
         stage.setTitle("Wraith Launcher");
         stage.setScene(scene);
         stage.setMinWidth(900);
