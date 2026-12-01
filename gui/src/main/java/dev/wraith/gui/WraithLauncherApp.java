@@ -118,6 +118,7 @@ public class WraithLauncherApp extends Application {
 
         engine.getLoadWorker().stateProperty().addListener((o, a, s) -> {
             if (s == Worker.State.SUCCEEDED) {
+                diag.info("Launcher page loaded");
                 attachBridge();
             } else if (s == Worker.State.FAILED) {
                 diag.error("WebView failed to load the launcher page", null);
@@ -126,11 +127,20 @@ public class WraithLauncherApp extends Application {
             }
         });
 
-        var page = WraithLauncherApp.class.getResource("wraith-launcher.html");
-        if (page != null) {
-            engine.load(page.toExternalForm());
-        } else {
-            diag.error("wraith-launcher.html not found on the classpath", null);
+        // Load the page from its own bytes rather than via a jar: URL. JavaFX's WebView does not load
+        // jar: URLs reliably on every platform (it can leave the window a blank fill), and the page is
+        // fully self-contained — fonts and icons are inline data: URIs — so loadContent needs no base.
+        try (var in = WraithLauncherApp.class.getResourceAsStream("wraith-launcher.html")) {
+            if (in == null) {
+                throw new IllegalStateException("wraith-launcher.html not found on the classpath");
+            }
+            engine.loadContent(new String(in.readAllBytes(), StandardCharsets.UTF_8), "text/html");
+        } catch (Exception e) {
+            diag.error("Could not load the launcher page", e);
+            writeCrashLog("page-read", e);
+            engine.loadContent("<html><body style='background:#14101e;color:#e8e3f5;font-family:sans-serif;"
+                    + "padding:24px'><h2>Wraith Launcher could not load its UI.</h2><p>" + e + "</p>"
+                    + "<p>See " + Platform.logFile() + "</p></body></html>", "text/html");
         }
 
         // UNDECORATED (opaque, no OS title bar) rather than TRANSPARENT: the custom HTML chrome and
