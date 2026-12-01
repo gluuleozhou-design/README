@@ -389,7 +389,7 @@ public class WraithLauncherApp extends Application {
 
     private void onReady() {
         ui("setAbout", mapOf(
-                "launcher", "1.0.2",
+                "launcher", "1.0.3",
                 "client", clientInfo != null && clientInfo.valid() ? clientLabel() : "—",
                 "java", System.getProperty("java.version", "?"),
                 "platform", System.getProperty("os.name", "?") + " " + System.getProperty("os.arch", "")));

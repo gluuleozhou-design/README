@@ -137,7 +137,7 @@ On Windows, install **JDK 21** and **WiX Toolset 3.x** (with its tools on `PATH`
 build-windows-exe.bat
 ```
 
-The installer is written to `gui\build\windows-exe\Wraith Loader-1.0.2.exe`. It bundles the Java runtime, launcher dependencies, and `wraith-agent.jar`. This task must be run on Windows; it cannot produce a Windows installer from Linux or macOS.
+The installer is written to `gui\build\windows-exe\Wraith Loader-1.0.3.exe`. It bundles the Java runtime, launcher dependencies, and `wraith-agent.jar`. This task must be run on Windows; it cannot produce a Windows installer from Linux or macOS.
 
 > **Reinstalling / upgrading — do a clean install.** Windows Installer treats the *same* app version
 > as "already installed" and quick-exits without replacing anything, and early builds carried
