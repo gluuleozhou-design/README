@@ -101,6 +101,10 @@ tasks.register('packageWindowsExe') {
                  // app dies at startup (e.g. NoClassDefFoundError java/net/http/HttpResponse$BodySubscriber).
                  '--add-modules', 'java.base,java.desktop,java.logging,java.xml,java.net.http,jdk.jsobject,jdk.xml.dom,jdk.unsupported,jdk.attach',
                  '--java-options', '--add-modules=jdk.attach',
+                 // Stable upgrade code: a new (higher) --app-version installs as a major upgrade that
+                 // removes the previous Wraith Loader first, instead of the installer quick-exiting
+                 // into maintenance mode because the same version is already present.
+                 '--win-upgrade-uuid', '3f2a6b14-8c7d-4e59-b0a1-9d5e2c6f7a83',
                  '--win-dir-chooser',
                  '--win-menu',
                  '--win-shortcut'

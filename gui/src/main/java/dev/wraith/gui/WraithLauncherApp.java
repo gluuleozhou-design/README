@@ -26,9 +26,13 @@ import javafx.stage.StageStyle;
 import netscape.javascript.JSObject;
 
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,6 +79,16 @@ public class WraithLauncherApp extends Application {
     @Override
     public void start(Stage stage) {
         this.stage = stage;
+        // Never fail to a silent, invisible crash: if anything below throws (a missing native, a bad
+        // resource, a module problem), show a real error window and write a full report to disk.
+        try {
+            startImpl(stage);
+        } catch (Throwable t) {
+            showFatal(stage, t);
+        }
+    }
+
+    private void startImpl(Stage stage) {
         this.injector = new Injector(diag);
         this.mode = prefs.get("defaultMode", "attach");
 
@@ -107,6 +121,8 @@ public class WraithLauncherApp extends Application {
                 attachBridge();
             } else if (s == Worker.State.FAILED) {
                 diag.error("WebView failed to load the launcher page", null);
+                writeCrashLog("page-load", new IllegalStateException(
+                        "WebView load FAILED for " + engine.getLocation()));
             }
         });
 
@@ -128,6 +144,52 @@ public class WraithLauncherApp extends Application {
         stage.show();
 
         maybeScreenshot(scene);
+    }
+
+    /** A visible, self-contained error window shown when the normal UI cannot come up. */
+    private void showFatal(Stage stage, Throwable t) {
+        try {
+            diag.error("Launcher failed to start", t);
+        } catch (Throwable ignored) {
+        }
+        writeCrashLog("start", t);
+        try {
+            StringWriter sw = new StringWriter();
+            t.printStackTrace(new PrintWriter(sw));
+            String msg = "Wraith Launcher could not start.\n\n"
+                    + t + "\n\n"
+                    + "A full report was saved to:\n  " + crashLogPath() + "\n  " + Platform.logFile()
+                    + "\n\n" + sw;
+            javafx.scene.control.TextArea area = new javafx.scene.control.TextArea(msg);
+            area.setEditable(false);
+            area.setWrapText(true);
+            area.setStyle("-fx-control-inner-background:#14101e;-fx-text-fill:#e8e3f5;-fx-font-size:13px;");
+            StackPane root = new StackPane(area);
+            root.setStyle("-fx-background-color:#14101e;");
+            Stage s = new Stage();
+            s.setTitle("Wraith Launcher — startup error");
+            s.setScene(new Scene(root, 780, 460));
+            s.centerOnScreen();
+            s.show();
+        } catch (Throwable ignored) {
+            // nothing more we can do on the UI side; the crash report is on disk.
+        }
+    }
+
+    private static Path crashLogPath() {
+        return Platform.logFile().getParent().resolve("startup-error.log");
+    }
+
+    private void writeCrashLog(String where, Throwable t) {
+        try {
+            Path p = crashLogPath();
+            Files.createDirectories(p.getParent());
+            StringWriter sw = new StringWriter();
+            t.printStackTrace(new PrintWriter(sw));
+            Files.writeString(p, OffsetDateTime.now() + "  [" + where + "]\n" + sw + "\n",
+                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ------------------------------------------------------------------ bridge attach
@@ -317,7 +379,7 @@ public class WraithLauncherApp extends Application {
 
     private void onReady() {
         ui("setAbout", mapOf(
-                "launcher", "1.0.0",
+                "launcher", "1.0.1",
                 "client", clientInfo != null && clientInfo.valid() ? clientLabel() : "—",
                 "java", System.getProperty("java.version", "?"),
                 "platform", System.getProperty("os.name", "?") + " " + System.getProperty("os.arch", "")));

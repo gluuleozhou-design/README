@@ -1,7 +1,7 @@
 // Root configuration shared by :agent, :injector and :gui.
 allprojects {
     group = 'dev.wraith'
-    version = '1.0.0'
+    version = '1.0.1'
 }
 
 subprojects {
