@@ -92,6 +92,7 @@ tasks.register('packageWindowsExe') {
                  '--input', installLib.absolutePath,
                  '--main-jar', tasks.jar.archiveFileName.get(),
                  '--main-class', 'dev.wraith.gui.Main',
+                 '--icon', file('packaging/wraith.ico').absolutePath,
                  '--dest', outputDir.absolutePath,
                  // For a classpath (non-modular) app, jpackage's jlink bundles ONLY java.base plus
                  // whatever is named here. This set is javafx.web's own module 'requires' (java.desktop,
