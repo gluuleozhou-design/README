@@ -137,14 +137,15 @@ On Windows, install **JDK 21** and **WiX Toolset 3.x** (with its tools on `PATH`
 build-windows-exe.bat
 ```
 
-The installer is written to `gui\build\windows-exe\Wraith Loader-1.0.1.exe`. It bundles the Java runtime, launcher dependencies, and `wraith-agent.jar`. This task must be run on Windows; it cannot produce a Windows installer from Linux or macOS.
+The installer is written to `gui\build\windows-exe\Wraith Loader-1.0.2.exe`. It bundles the Java runtime, launcher dependencies, and `wraith-agent.jar`. This task must be run on Windows; it cannot produce a Windows installer from Linux or macOS.
 
-> **Reinstalling / upgrading.** Windows Installer treats the *same* app version as "already
-> installed" and the installer will appear to flash and exit without replacing anything. If you
-> rebuilt and the app didn't change, **uninstall "Wraith Loader" first** (Settings → Apps), then run
-> the new installer — or bump `version` in the root `build.gradle` so it installs as an upgrade (the
-> build already carries a stable `--win-upgrade-uuid`, so a higher version cleanly replaces the old
-> one).
+> **Reinstalling / upgrading — do a clean install.** Windows Installer treats the *same* app version
+> as "already installed" and quick-exits without replacing anything, and early builds carried
+> different upgrade codes so a new install could sit *alongside* an old one. To be safe: open
+> **Settings → Apps → Installed apps**, search "Wraith", and **uninstall every "Wraith Loader" entry**
+> (there may be more than one), then install the new `.exe`. Open **About** in the launcher to confirm
+> you're on the expected version. From 1.0.1 on the build carries a stable `--win-upgrade-uuid`, so
+> future version bumps upgrade cleanly.
 
 If the launcher ever fails to open, it writes a report to
 `%LOCALAPPDATA%\WraithLoader\logs\wraith-loader.log` and `...\logs\startup-error.log`, and shows the

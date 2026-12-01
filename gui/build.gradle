@@ -101,6 +101,11 @@ tasks.register('packageWindowsExe') {
                  // app dies at startup (e.g. NoClassDefFoundError java/net/http/HttpResponse$BodySubscriber).
                  '--add-modules', 'java.base,java.desktop,java.logging,java.xml,java.net.http,jdk.jsobject,jdk.xml.dom,jdk.unsupported,jdk.attach',
                  '--java-options', '--add-modules=jdk.attach',
+                 // Force JavaFX's software rendering pipeline. On many Windows setups the hardware
+                 // (Direct3D) pipeline runs the WebView's JavaScript but never composites its output,
+                 // leaving the window a solid black fill. Software compositing is always available and
+                 // renders this lightweight UI fine.
+                 '--java-options', '-Dprism.order=sw',
                  // Stable upgrade code: a new (higher) --app-version installs as a major upgrade that
                  // removes the previous Wraith Loader first, instead of the installer quick-exiting
                  // into maintenance mode because the same version is already present.
