@@ -1,0 +1,5 @@
+node_modules/
+dist/
+resources/jre/
+resources/wraith-injector.jar
+resources/wraith-agent.jar

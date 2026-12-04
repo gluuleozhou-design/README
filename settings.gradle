@@ -1,20 +1,20 @@
-// Wraith Loader — root build.
+// Wraith Loader — root build (Gradle part).
 //
-// This build contains the three pure-JVM modules that make up the injector/launcher
-// toolchain and can be built on any machine with a JDK 21:
+// The Java side is two pure-JVM modules that build on any machine with a JDK 21:
 //
 //   :agent     the injected payload (a java.lang.instrument agent, no third-party deps)
-//   :injector  the injection engine + CLI (Java Attach API, jar/instance inspection, install)
-//   :gui       the JavaFX launcher front-end
+//   :injector  the injection engine + CLI + the Electron backend
+//              (dev.wraith.injector.bridge.BridgeServer, a stdio JSON server)
 //
-// The Wraith client itself lives in ./client as an INDEPENDENT Fabric/Loom build, because
-// it needs the Minecraft + Yarn + Fabric dependency graph that only resolves on a dev machine
-// with internet access to the Mojang/Fabric maven repositories. Build it separately with:
+// The desktop app itself lives in ./desktop and is an Electron (Chromium) front-end that renders
+// the HTML UI and drives the Java backend. It is built with npm, not Gradle — see desktop/README.md
+// and the repo README. The old JavaFX launcher has been retired in favour of it.
 //
-//   gradle -p client build          (or ./gradlew -p client build)
+// The Wraith client lives in ./client, ./client-nitro and ./client-nitro-mixin as INDEPENDENT
+// Fabric/Loom builds (they need the Minecraft + Yarn + Fabric dependency graph that only resolves
+// on a dev machine), built separately with e.g.  ./gradlew -p client build
 //
 rootProject.name = 'wraith-loader'
 
 include 'agent'
 include 'injector'
-include 'gui'

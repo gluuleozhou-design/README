@@ -1,4 +1,4 @@
-// Root configuration shared by :agent, :injector and :gui.
+// Root configuration shared by :agent and :injector (the Electron desktop app builds with npm).
 allprojects {
     group = 'dev.wraith'
     version = '1.0.3'

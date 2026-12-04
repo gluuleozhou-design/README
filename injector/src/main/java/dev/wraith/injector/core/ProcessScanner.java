@@ -85,9 +85,50 @@ public final class ProcessScanner {
                 }
             }
         } catch (Throwable ignored) {
-            // not Linux, or no permission — fall back to the descriptor
+            // not Linux, or no permission — fall through to attach
+        }
+        // Everywhere else (Windows in particular): the VM descriptor's display name is often empty or
+        // just a bare main class, so attach and read the target's real command line, JVM args and
+        // classpath. That is what carries the Minecraft/Fabric/launcher markers analyze() looks for.
+        String viaAttach = readViaAttach(pid);
+        if (viaAttach != null && !viaAttach.isBlank()) {
+            return viaAttach;
         }
         return fallback == null ? "" : fallback;
+    }
+
+    /** Attach to a JVM and read the properties that reveal whether it is Minecraft. Best-effort. */
+    private String readViaAttach(String pid) {
+        VirtualMachine vm = null;
+        try {
+            vm = VirtualMachine.attach(pid);
+            java.util.Properties agent = vm.getAgentProperties();
+            java.util.Properties sys = vm.getSystemProperties();
+            StringBuilder sb = new StringBuilder();
+            append(sb, agent.getProperty("sun.java.command"));   // main class + program args
+            append(sb, agent.getProperty("sun.jvm.args"));        // -D..., -javaagent, etc.
+            append(sb, sys.getProperty("java.class.path"));       // minecraft / fabric / forge jars
+            append(sb, sys.getProperty("user.dir"));              // often the .minecraft / instance dir
+            append(sb, sys.getProperty("sun.java.launcher"));
+            return sb.toString().trim();
+        } catch (Throwable t) {
+            diag.warn("Could not read JVM " + pid + " via attach (" + t.getClass().getSimpleName() + ")");
+            return null;
+        } finally {
+            if (vm != null) {
+                try {
+                    vm.detach();
+                } catch (Throwable ignored) {
+                    // nothing to do
+                }
+            }
+        }
+    }
+
+    private static void append(StringBuilder sb, String s) {
+        if (s != null && !s.isBlank()) {
+            sb.append(s).append(' ');
+        }
     }
 
     private static String selfPid() {
@@ -120,7 +161,16 @@ public final class ProcessScanner {
                         || low.contains("minecraft.launcher.brand")
                         || (low.contains("minecraft") && low.contains("--gamedir"))
                         || (low.contains("--version") && low.contains("minecraft"))
-                        || low.contains(".minecraft");
+                        || low.contains(".minecraft")
+                        // classpath / launcher markers (we now read the target's real classpath)
+                        || low.contains("fabric-loader")
+                        || low.contains("fabricmc")
+                        || low.contains("quiltmc")
+                        || low.contains("minecraftforge")
+                        || low.contains("net.neoforged")
+                        || low.contains("versions/") || low.contains("versions\\")
+                        || (low.contains("minecraft") && low.contains(".jar"))
+                        || (low.contains("minecraft") && low.contains("libraries"));
 
         if (!looksMinecraft) {
             return null;

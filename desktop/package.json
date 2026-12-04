@@ -1,0 +1,41 @@
+{
+  "name": "wraith-loader",
+  "version": "2.0.0",
+  "description": "Wraith Loader — a true JVM runtime injector and launcher for the Wraith Minecraft client (Electron + Java).",
+  "author": "Bluegluu",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-resources": "node scripts/prepare-resources.js",
+    "start": "node scripts/prepare-resources.js && electron .",
+    "start:nobuild": "electron .",
+    "dist": "node scripts/prepare-resources.js && electron-builder --win nsis",
+    "dist:dir": "node scripts/prepare-resources.js && electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "dev.wraith.loader",
+    "productName": "Wraith Loader",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "renderer/**/*"],
+    "extraResources": [
+      { "from": "resources", "to": "." }
+    ],
+    "win": {
+      "target": ["nsis"],
+      "icon": "resources/wraith.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Wraith Loader"
+    }
+  }
+}
