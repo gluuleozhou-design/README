@@ -3,9 +3,10 @@
 A **true JVM runtime injector** and launcher for the [Wraith](client/README.md) Minecraft client.
 
 Wraith Loader attaches the Wraith client into a **running** Minecraft JVM using the Java Attach
-API, or installs it into a launcher instance so it loads cleanly on the next launch. The foundation
-is pure JDK (no native code, cross‑platform), the client is recoded so the same jar boots under
-either Fabric *or* runtime injection, and a JavaFX launcher wraps it all in the Wraith look.
+API, or installs it into a launcher instance so it loads cleanly on the next launch. The injection
+engine is pure JDK (no native code, cross‑platform), the client is recoded so the same jar boots
+under either Fabric *or* runtime injection, and an **Electron (Chromium) launcher** wraps it all in
+the Wraith look — the GUI renders in Chromium while Java does the injection.
 
 > **Scope.** This is a mod loader / injector for *your own* client, in the same family as Fabric's
 > own loader or a `-javaagent`. It does not defeat anti‑cheat and contains no detection‑evasion
@@ -15,7 +16,7 @@ either Fabric *or* runtime injection, and a JavaFX launcher wraps it all in the 
 |---|---|
 | ![Attach view](docs/images/launcher-attach.png) | ![Install view](docs/images/launcher-install.png) |
 
-*(Actual renders of the JavaFX launcher. The DIAGNOSTICS console shows live engine output.)*
+*(The launcher's two modes. The DIAGNOSTICS console shows live engine output.)*
 
 ---
 
@@ -24,8 +25,8 @@ either Fabric *or* runtime injection, and a JavaFX launcher wraps it all in the 
 | Module | Language | What it is | Builds here? |
 |---|---|---|---|
 | **`agent/`** | Java (JDK only) | The injected payload — a `java.lang.instrument` agent (`premain` + `agentmain`) that grafts the client onto the game's own classloader and hands off to it. | ✅ |
-| **`injector/`** | Java (JDK only) | The injection engine + CLI — Attach API, jar validation, instance discovery, install/remove, remove‑after‑close. | ✅ |
-| **`gui/`** | Java + JavaFX | The launcher front‑end, wired to the engine. | ✅ |
+| **`injector/`** | Java (JDK only) | The injection engine + CLI + the launcher backend (`bridge.BridgeServer`, a stdio JSON server) — Attach API, jar validation, instance discovery, install/remove, remove‑after‑close. | ✅ |
+| **`desktop/`** | Electron + Node | The launcher front‑end: Chromium renders the HTML UI and drives the Java backend over stdio. Packages to a single Windows `.exe` (bundles Chromium + a minimal JRE + the jars). | ✅ (npm) |
 | **`client/`** | Java + Fabric/Loom | **Wraith (Reflect edition)** — the lean, mixin‑free client, with its init **stubs recoded** so one jar boots under Fabric or injection. | ⚠️ needs Minecraft deps |
 | **`client-nitro/`** | Java + Fabric/Loom | **Wraith Nitro (Reflect edition)** — the newest client, more modules, **mixin‑free**. Built for live **Attach**. Same recoded stubs, injectable like `client/`. | ⚠️ needs Minecraft deps |
 | **`client-nitro-mixin/`** | Java + Fabric/Loom | **Wraith Nitro (Mixin edition)** — same Nitro modules, hooked with **Mixin**. Built for pre‑launch **Install**, where Fabric applies every mixin on launch. | ⚠️ needs Minecraft deps |
@@ -95,14 +96,11 @@ is explicit about it — the capability read‑out after every attach tells you 
 
 ## Build
 
-Requirements: **JDK 21**.
+Requirements: **JDK 21** (the engine) and **Node.js 18+** (the launcher).
 
 ```bash
-# the injector + agent + launcher (everything you run)
+# the Java side — injector engine + backend + agent + CLI
 ./gradlew build
-
-# a runnable launcher under gui/build/install/gui/
-./gradlew :gui:installDist
 
 # a runnable CLI under injector/build/install/injector/
 ./gradlew :injector:installDist
@@ -125,40 +123,31 @@ or both:
 # -> client-nitro-mixin/build/libs/wraith-nitro-0.1.0-nitro.jar
 ```
 
-Any of these jars is a file you can inject — point the launcher's **Browse** (or `--client`) at it,
-or use the Reflect / Nitro toggle in the launcher's *Client build* card (Nitro picks its reflect or
-mixin build automatically from the mode).
+Any of these jars is a file you can inject — point the launcher's **Browse** (or `--client`) at it.
 
-## Build a standalone Windows EXE
+## Build the Windows EXE
 
-On Windows, install **JDK 21** and **WiX Toolset 3.x** (with its tools on `PATH`), then run:
+The launcher is an **Electron** app (`desktop/`), packaged with electron-builder into one NSIS
+installer that bundles Chromium, a minimal JRE and the jars — nothing extra is needed on the target
+machine. Requirements on the build machine: **Node.js 18+** and a **JDK 21** (`JAVA_HOME` set).
 
 ```bat
-build-windows-exe.bat
+build-windows-exe.bat        ::  (or:  cd desktop  &&  npm install  &&  npm run dist)
 ```
 
-The installer is written to `gui\build\windows-exe\Wraith Loader-1.0.3.exe`. It bundles the Java runtime, launcher dependencies, and `wraith-agent.jar`. This task must be run on Windows; it cannot produce a Windows installer from Linux or macOS.
+The installer lands at **`desktop\dist\Wraith Loader Setup <version>.exe`**. `npm run dist` first
+runs `desktop/scripts/prepare-resources.js` (builds the jars with Gradle and `jlink`s the runtime),
+then packages. See [`desktop/README.md`](desktop/README.md) for details and the IPC/stdio protocol.
 
-> **Reinstalling / upgrading — do a clean install.** Windows Installer treats the *same* app version
-> as "already installed" and quick-exits without replacing anything, and early builds carried
-> different upgrade codes so a new install could sit *alongside* an old one. To be safe: open
-> **Settings → Apps → Installed apps**, search "Wraith", and **uninstall every "Wraith Loader" entry**
-> (there may be more than one), then install the new `.exe`. Open **About** in the launcher to confirm
-> you're on the expected version. From 1.0.1 on the build carries a stable `--win-upgrade-uuid`, so
-> future version bumps upgrade cleanly.
-
-If the launcher ever fails to open, it writes a report to
-`%LOCALAPPDATA%\WraithLoader\logs\wraith-loader.log` and `...\logs\startup-error.log`, and shows the
-error in a window instead of exiting silently.
+Because Chromium renders the GUI, there is no black‑box / software‑rendering trade‑off: it is
+GPU‑accelerated, with real transparent rounded corners, on any machine.
 
 ## Run
 
-**Launcher (GUI):**
+**Launcher (GUI), from source:**
 
 ```bash
-./gui/build/install/gui/bin/gui
-# point -Dwraith.agent.jar=... at the agent if it isn't auto-found:
-GUI_OPTS="-Dwraith.agent.jar=$(ls agent/build/libs/wraith-agent-*.jar)" ./gui/build/install/gui/bin/gui
+cd desktop && npm install && npm start      # builds the jars + JRE, then launches Electron
 ```
 
 **CLI:**
@@ -208,8 +197,8 @@ strategy chain, and the handshake protocol.
 ```
 wraith-loader/
 ├── agent/        java.lang.instrument agent (premain + agentmain)   [JDK only]
-├── injector/     Attach API engine + CLI + unit tests               [JDK only]
-├── gui/          JavaFX launcher                                     [JDK + JavaFX]
+├── injector/     Attach API engine + CLI + bridge.BridgeServer       [JDK only]
+├── desktop/      Electron launcher (Chromium UI + Java backend)      [Node + JDK]
 ├── client/       Wraith (Reflect edition) — Fabric/Loom, recoded stubs [needs Minecraft]
 ├── client-nitro/ Wraith Nitro (Reflect) — more modules, for Attach     [needs Minecraft]
 ├── client-nitro-mixin/ Wraith Nitro (Mixin) — for pre-launch Install   [needs Minecraft]
