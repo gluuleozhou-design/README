@@ -99,6 +99,7 @@ public final class WraithAgent {
             if (graft.strategy.equals("failed")) {
                 report.ok = false;
                 report.message = "classpath-augmentation-failed";
+                ENGAGED.set(false); // nothing was loaded — let the user retry
                 finish(report, log, opts);
                 return;
             }
@@ -109,6 +110,12 @@ public final class WraithAgent {
             report.ok = clientStatus != null;
             report.message = clientStatus != null ? "injected" : "client-entry-unavailable";
             log.info("Injection " + (report.ok ? "succeeded" : "incomplete") + ": " + report.message);
+            if (!report.ok) {
+                // The client never actually took control (e.g. the jar is not a runtime-injection
+                // build / publishes no InjectedEntry). Don't mark the JVM "engaged" on a failure that
+                // did nothing — otherwise a retry short-circuits to a misleading "already-engaged".
+                ENGAGED.set(false);
+            }
         } catch (Throwable fatal) {
             report.ok = false;
             report.message = "fatal: " + fatal;
