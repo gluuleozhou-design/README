@@ -55,6 +55,7 @@ public final class PacketHook {
             Log.info("Wraith packet hook installed on the connection");
         } catch (Throwable t) {
             Log.error("Couldn't install the packet hook; Base Finder packet reads are off this session", t);
+            dev.wraith.util.Health.problem("Packet reads (Base Finder)", "the packet hook couldn't join the connection: " + t);
         }
     }
 

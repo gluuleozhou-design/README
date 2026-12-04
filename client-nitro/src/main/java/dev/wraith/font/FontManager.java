@@ -124,6 +124,7 @@ public final class FontManager {
             return new Metrics(top, bottom);
         } catch (Throwable t) {
             Log.error("Could not measure font " + id + ", falling back to the vanilla font", t);
+            dev.wraith.util.Health.problem("Custom font", "couldn't measure " + id + " (" + t + "); the vanilla font is used instead");
             customBroken = true;
             return Metrics.VANILLA;
         }
@@ -131,6 +132,7 @@ public final class FontManager {
 
     private static Metrics fail(String why) {
         if (!customBroken) Log.warn("Custom fonts unavailable ({}), using the vanilla font", why);
+        dev.wraith.util.Health.problem("Custom font", why + "; the vanilla font is used instead");
         customBroken = true;
         clearCaches();
         return Metrics.VANILLA;
@@ -139,6 +141,7 @@ public final class FontManager {
     /** Called when resources reload: glyph atlases are rebuilt, so re-measure everything. */
     public static void reload() {
         customBroken = false;
+        dev.wraith.util.Health.fixed("Custom font"); // measured again on next use
         for (Metrics[] row : METRICS) java.util.Arrays.fill(row, null);
         clearCaches();
     }

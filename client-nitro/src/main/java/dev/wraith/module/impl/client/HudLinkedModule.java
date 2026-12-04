@@ -15,7 +15,10 @@ public abstract class HudLinkedModule extends Module {
     protected HudLinkedModule(String name, String description, HudElement element) {
         super(name, description, Category.CLIENT);
         this.element = element;
-        for (Setting<?> s : element.getSettings()) add(s);
+        for (Setting<?> s : element.getSettings()) {
+            add(s);
+            if (s.isNitro()) markNitro(); // a Nitro setting on the element: the module gets the flame too
+        }
     }
 
     public HudElement getElement() { return element; }

@@ -42,9 +42,8 @@ jar {
 	from("licenses") {
 		into "META-INF/licenses/wraith"
 	}
-	// Mark the jar as a Wraith runtime-injection build. The injector also detects this by the
-	// presence of dev/wraith/agent/InjectedEntry.class, but the manifest makes it explicit and
-	// lets other tooling recognise an injectable build at a glance.
+	// Mark the jar as a Wraith runtime-injection build (the injector also detects
+	// dev/wraith/agent/InjectedEntry.class).
 	manifest {
 		attributes(
 			'Wraith-Runtime-Injectable': 'true',

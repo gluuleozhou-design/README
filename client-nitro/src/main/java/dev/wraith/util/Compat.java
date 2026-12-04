@@ -24,7 +24,13 @@ public final class Compat {
     private static Boolean lunar;
 
     /** Hook counters (how many times each ran). */
-    public static long frameHook, keyHook, mouseHook, moveHook, worldRender, hudRender, framesFromHud, keysFromPolling;
+    public static long frameHook, keyHook, mouseHook, moveHook, worldRender, hudRender, framesFromHud, framesFromWorld, keysFromPolling;
+
+    /**
+     * Whether the render-pipeline hooks are in (always with mixins; in the Reflect edition only with
+     * its agent). Freelook and the ESP Outline style need them; without them they stand down.
+     */
+    public static volatile boolean renderPipeline = true;
 
     /** Whether this is Lunar Client. */
     public static boolean lunar() {
@@ -59,12 +65,17 @@ public final class Compat {
             sb.append("launcher: ").append(launcher()).append('\n');
             sb.append("sodium: ").append(FabricLoader.getInstance().isModLoaded("sodium")).append('\n');
             sb.append("iris: ").append(FabricLoader.getInstance().isModLoaded("iris")).append('\n');
-            sb.append("frame hook: ").append(frameHook).append(" (frames run from the HUD instead: ").append(framesFromHud).append(")\n");
+            sb.append("frame hook: ").append(frameHook).append(" (frames run from the world render instead: ").append(framesFromWorld)
+                    .append(", from the HUD: ").append(framesFromHud).append(")\n");
+            sb.append("render pipeline hooks: ").append(renderPipeline ? "in" : "off (no agent)").append('\n');
             sb.append("key hook: ").append(keyHook).append(" (keybinds read from the keyboard instead: ").append(keysFromPolling).append(")\n");
             sb.append("mouse hook: ").append(mouseHook).append('\n');
             sb.append("movement packet hook: ").append(moveHook).append('\n');
             sb.append("world render event: ").append(worldRender).append('\n');
             sb.append("hud render event: ").append(hudRender).append('\n');
+            var problems = Health.problems();
+            sb.append("problems: ").append(problems.isEmpty() ? "none" : problems.size()).append('\n');
+            problems.forEach((feature, why) -> sb.append("  ").append(feature).append(": ").append(why).append('\n'));
             Path f = FabricLoader.getInstance().getGameDir().resolve("wraith").resolve("compat.txt");
             Files.createDirectories(f.getParent());
             Files.writeString(f, sb.toString(), StandardCharsets.UTF_8);

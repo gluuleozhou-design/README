@@ -102,6 +102,24 @@ public final class Carts {
     }
 
     /** Point on the rail the cart must be clicked onto (its flat top). */
+    /**
+     * What a TNT minecart going off on {@code cell} would take from you, after armour: a cart
+     * sitting still on its rail blows with power 4 at its feet.
+     */
+    public static float selfBlast(BlockPos cell) {
+        var p = mc().player;
+        if (p == null) return 0f;
+        return ExplosionDamage.damage(p, new Vec3d(cell.getX() + 0.5, cell.getY() + 0.0625, cell.getZ() + 0.5), 4f, null);
+    }
+
+    /** A blast there hurts you more than {@code max} HP, or would take all you have. */
+    public static boolean blastTooHard(BlockPos cell, float max) {
+        var p = mc().player;
+        if (p == null) return false;
+        float d = selfBlast(cell);
+        return d > max || d >= p.getHealth() + p.getAbsorptionAmount() - 0.5f;
+    }
+
     public static Vec3d railPoint(BlockPos cell) { return new Vec3d(cell.getX() + 0.5, cell.getY() + 0.06, cell.getZ() + 0.5); }
 
     // ------------------------------------------------------------------ one cart run at a time

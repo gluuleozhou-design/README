@@ -46,6 +46,17 @@ public final class NotificationManager {
         if (s != null && s.silenceAll.get()) return;                       // silenced: nothing on screen
         float dur = s == null ? 2500f : s.duration.getFloat() * 1000f;
         if (kind == Notification.Kind.ERROR) dur = Math.max(dur, 4000f);
+        // Wraith Nitro: the same toast again while it's up counts up on it (no new toast, no sound)
+        if (s != null && s.stackRepeats.get()) {
+            for (Notification n : active) {
+                if (!n.leaving && n.kind == kind && n.title.equals(title) && java.util.Objects.equals(n.message, message)) {
+                    n.count++;
+                    n.age = 0f;
+                    n.bump = 1f;
+                    return;
+                }
+            }
+        }
         // Replace an identical visible toast instead of stacking duplicates.
         for (Notification n : active) {
             if (!n.leaving && n.title.equals(title)) n.leave();
@@ -110,6 +121,7 @@ public final class NotificationManager {
         for (int i = active.size() - 1; i >= 0; i--) {
             Notification n = active.get(i);
             n.age += dt * 1000f;
+            n.bump = Math.max(0f, n.bump - dt * 4f);
             if (!n.leaving && n.age >= n.durationMs) n.leave();
             float h = n.message == null || n.message.isEmpty() ? H_ONE : H_TWO;
             float p = n.presence.get();
@@ -135,7 +147,9 @@ public final class NotificationManager {
     private void draw(DrawContext ctx, Theme t, Notification n, float sw) {
         boolean two = n.message != null && !n.message.isEmpty();
         float h = two ? H_TWO : H_ONE;
-        float textW = Math.max(FontRenderer.width(n.title, FontStyle.BODY), two ? FontRenderer.width(n.message, FontStyle.SMALL) : 0f);
+        String times = n.count > 1 ? "x" + n.count : null;
+        float timesW = times == null ? 0f : FontRenderer.width(times, FontStyle.SMALL) + 6f;
+        float textW = Math.max(FontRenderer.width(n.title, FontStyle.BODY) + timesW, two ? FontRenderer.width(n.message, FontStyle.SMALL) : 0f);
         float wdt = Math.max(118f, Math.min(200f, textW + 36f));
         n.width = wdt;
         float p = n.presence.get();
@@ -160,6 +174,12 @@ public final class NotificationManager {
         if (n.kind == Notification.Kind.ENABLED) GlowRenderer.dot(ctx, x + wdt - 8f, y + 7f, 1.3f, 3.5f, accent);
         IconRenderer.draw(ctx, n.icon, x + 7.5f, y + h / 2f - 4.5f, 9f, accent);
         float tx = x + 24f;
+        if (times != null) { // the repeat count, popping as each one lands
+            float ty = two ? y + 9.5f : y + h / 2f;
+            float tw = FontRenderer.width(n.title, FontStyle.BODY);
+            int tc = ColorUtil.lerp(accent, 0xFFFFFFFF, 0.5f * n.bump);
+            FontRenderer.drawV(ctx, times, tx + tw + 5f, ty - n.bump * 1.5f, tc, FontStyle.SMALL);
+        }
         if (two) {
             FontRenderer.drawV(ctx, n.title, tx, y + 9.5f, t.text, FontStyle.BODY);
             FontRenderer.drawV(ctx, n.message, tx, y + 19.5f, n.kind == Notification.Kind.ENABLED ? ColorUtil.lerp(t.textSecondary, accent, 0.5f) : t.textSecondary, FontStyle.SMALL);

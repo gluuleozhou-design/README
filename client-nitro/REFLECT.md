@@ -77,11 +77,22 @@ top of it.
 
 ## Known limitations of this edition
 
-- **Production (remapped) jars:** every Minecraft name lives in two files — `hook/Names.java` (mod)
-  and `RenderTransformer`/`BUILD.md` (agent) — as the **named** (dev-workspace) names, so the edition
-  is correct as-is in a dev runtime. A shipped jar is remapped to intermediary names; fill the
-  intermediary name beside each one (e.g. `attackCooldown` → `field_####`) for a production build.
-  This is the one manual step Mixin's refmap did automatically.
+- **Frame timing (fixed in Nitro Reflect 0.2.1):** aim, click timing and every module's per-frame step
+  used to run from the HUD as a fallback, once every 150 ms (about 6 times a second) whenever the
+  agent wasn't loaded, which made aiming jerky and broke Trigger Bot, Auto Mace, Safe Anchor and
+  friends. Frames now run every frame from Fabric's world-render start (or the agent's frame hook
+  when it's loaded, or the HUD when no world is drawn). `wraith/compat.txt` shows which source ran.
+- **Without the agent** (no `-javaagent`): Freelook won't turn on (it says why instead of taking
+  your clicks and keys), the ESP Outline style draws boxes instead, and Diagnostics' Health check
+  notes the agent is off. Everything else runs exactly as in the mixin build.
+- **Production names (fixed in Nitro Reflect 0.2.0):** a shipped game runs on
+  intermediary names (`field_1661`, `class_310`), not the named ones. Every name the edition
+  reaches by reflection now carries its 1.21.4 intermediary name (`hook/Names.java`, and
+  `AgentNames.java` for the agent), filled from yarn 1.21.4 and checked against Fabric's published
+  intermediary file by `tools/mappings/`. Before this the slots were empty, which is why modules
+  crashed and the custom font fell back to vanilla's in a real install. A lookup that still misses
+  (a different game build) is logged once and only that feature turns off; nothing throws.
+  Diagnostics' Health check lists anything that's off. The agent only loads at launch.
 - The ESP **Box** style is fully native (drawn in a world-render event) and needs no agent; only the
   **Outline** style does.
 

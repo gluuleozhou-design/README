@@ -432,6 +432,12 @@ public final class Freelook extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null) return;
+        if (!started && !dev.wraith.util.Compat.renderPipeline) {
+            // Reflect without its agent: the camera can't be moved, so don't take your clicks and keys either
+            dev.wraith.WraithClient.get().notifications().warn("Freelook", "Needs the Wraith render agent in this edition (see REFLECT.md)");
+            setEnabled(false, false);
+            return;
+        }
         if (!started) start(mc);
         showPlayers = players.get();
         int sig = settingsSignature();

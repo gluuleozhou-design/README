@@ -24,14 +24,10 @@ public final class WraithAgent {
         start(inst);
     }
 
-    /** If ever attached to a running VM (needs {@code -Djdk.attach.allowAttachSelf=true}); not used by default. */
-    public static void agentmain(String args, Instrumentation inst) {
-        start(inst);
-    }
-
     private static void start(Instrumentation inst) {
         try {
-            inst.addTransformer(new RenderTransformer(), true);
+            inst.addTransformer(new RenderTransformer(), false); // launch only: classes are shaped as they first load
+            System.setProperty("wraith.agent", "true"); // the mod reads this: Freelook and ESP Outline can run
             System.out.println("[Wraith] render-pipeline agent attached");
         } catch (Throwable t) {
             System.err.println("[Wraith] agent failed to attach: " + t);

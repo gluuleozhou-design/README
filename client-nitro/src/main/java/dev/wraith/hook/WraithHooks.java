@@ -32,6 +32,7 @@ public final class WraithHooks {
         WraithClient w = WraithClient.get();
         if (w == null) return;
         Compat.frameHook++;
+        Compat.renderPipeline = true; // only the agent calls this: its hooks are in
         w.onFrame();
     }
 

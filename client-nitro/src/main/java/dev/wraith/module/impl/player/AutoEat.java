@@ -32,6 +32,9 @@ public final class AutoEat extends Module {
     public final NumberSetting hunger = add(new NumberSetting("Hunger threshold", "Eat when hunger drops to this (20 = full)", 14, 1, 19, 1));
     public final ModeSetting prefer = add(new ModeSetting("Prefer", "Which food to pick first", "Saturation", "Saturation", "Hunger", "Any"));
     public final BooleanSetting pauseCombat = add(new BooleanSetting("Pause in combat", "Hold off while you've been hurt or attacked recently", true));
+    public final BooleanSetting topUp = nitro(new BooleanSetting("Top up to heal",
+            "Hurt and out of a fight: eat up to 18 hunger even above the threshold, since health only regenerates from 18 up", true));
+    public final BooleanSetting noWaste = nitro(new BooleanSetting("No waste", "Prefer food that fills what you're missing over a bigger one that would overflow", true));
 
     private int slot = -1, back = -1, ticks, sinceHurt = 100;
     private boolean eating;
@@ -42,9 +45,17 @@ public final class AutoEat extends Module {
         inline(hunger);
     }
 
+    /** Hungry enough to eat now: at the threshold, or (topping up) below 18 while hurt. */
+    private boolean hungry(ClientPlayerEntity p) {
+        int food = p.getHungerManager().getFoodLevel();
+        if (food <= hunger.getInt()) return true;
+        return topUp.get() && food < 18 && p.getHealth() < p.getMaxHealth() && sinceHurt >= 100;
+    }
+
     private int pickFood(ClientPlayerEntity p) {
         int best = -1;
-        float bestScore = -1;
+        float bestScore = -Float.MAX_VALUE;
+        int missing = 20 - p.getHungerManager().getFoodLevel();
         for (int i = 0; i < 9; i++) {
             ItemStack s = p.getInventory().getStack(i);
             if (s.isEmpty() || SKIP.contains(s.getItem())) continue;
@@ -55,6 +66,7 @@ public final class AutoEat extends Module {
                 case "Hunger" -> f.nutrition();
                 default -> 1f;
             };
+            if (noWaste.get() && f.nutrition() > missing + 1) score -= (f.nutrition() - missing) * 0.75f; // overflow is wasted
             if (score > bestScore) {
                 bestScore = score;
                 best = i;
@@ -103,7 +115,7 @@ public final class AutoEat extends Module {
             else dev.wraith.combat.Input.hold(mc.options.useKey, true);
             return;
         }
-        if (p.getHungerManager().getFoodLevel() > hunger.getInt() || p.isUsingItem() || p.isCreative()) return;
+        if (!hungry(p) || p.isUsingItem() || p.isCreative()) return;
         if (pauseCombat.get() && (sinceHurt < 60 || dev.wraith.combat.Keys.held(mc.options.attackKey))) return;
         if (AnchorController.isRunning() || lookingAtSomethingUsable(mc)) return;
         if (dev.wraith.WraithClient.get().modules().get(dev.wraith.module.impl.combat.AutoGapple.class).isEating()) return;

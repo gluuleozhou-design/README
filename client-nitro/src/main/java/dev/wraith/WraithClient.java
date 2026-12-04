@@ -52,12 +52,9 @@ public final class WraithClient implements ClientModInitializer {
     /**
      * Runtime-injection entrypoint. Called on the Minecraft client thread by
      * {@code dev.wraith.agent.InjectedEntry} once the Wraith injector has attached to a running game
-     * and made this jar visible to the game's classloader. It funnels into the same
-     * {@link #onInitializeClient()} path the Fabric entrypoint uses, so Wraith's hooks come up
-     * identically however it was loaded.
-     *
-     * <p>Idempotent: if Wraith is already up (for instance it was installed as an ordinary Fabric
-     * mod and this is a belt-and-braces injection), it does nothing and reports success.</p>
+     * and made this jar visible to the game's classloader. Funnels into the same
+     * {@link #onInitializeClient()} path the Fabric entrypoint uses, so Wraith comes up identically
+     * however it was loaded. Idempotent: a no-op if Wraith is already running.
      *
      * @return {@code true} if Wraith is initialised and live after the call
      */
@@ -100,6 +97,7 @@ public final class WraithClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(this::onPreTick);
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         HudRenderCallback.EVENT.register(this::onHudRender);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(this::onWorldFrame); // frames without the frame hook
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             modules.get(dev.wraith.module.impl.render.Fullbright.class).restore(); // never save boosted gamma
             dev.wraith.module.impl.render.Freelook.abortCapture();
@@ -137,7 +135,10 @@ public final class WraithClient implements ClientModInitializer {
             public void reload(ResourceManager manager) { FontManager.reload(); }
         });
 
-        dev.wraith.hook.Hooks.install(); // input, packets, attacks and reach, the mixin-free way
+        dev.wraith.hook.Hooks.install();
+        // the render agent (-javaagent) says so at launch; without it Freelook and ESP Outline stand down
+        dev.wraith.util.Compat.renderPipeline = Boolean.getBoolean("wraith.agent");
+        if (!dev.wraith.util.Compat.renderPipeline) dev.wraith.util.Health.problem("Render agent", "not loaded (no -javaagent): Freelook and the ESP Outline style are off, everything else works"); // input, packets, attacks and reach, the mixin-free way
         Log.info("Wraith initialized in {} ms", (System.nanoTime() - start) / 1_000_000);
     }
 
@@ -210,10 +211,31 @@ public final class WraithClient implements ClientModInitializer {
         }
     }
 
-    private long lastFrameAt;
+    private long lastFrameAt, lastHookFrameAt, lastWorldFrameAt;
 
-    /** Called at the start of every rendered frame (from a mixin, or from the HUD if that mixin can't run). */
+    /** The frame hook proper, at the start of every rendered frame (the mixin, or Reflect's agent). */
     public void onFrame() {
+        lastHookFrameAt = System.nanoTime();
+        runFrame();
+    }
+
+    /**
+     * The world starting to draw: once a frame in game. Drives the frame when the frame hook isn't
+     * running (Reflect without its agent, or another mod changed that code), right after the camera
+     * is placed, so a turn shows on the next frame. (This used to fall to the HUD alone, and only
+     * once every 150 ms: aim, clicks and every module's frame step ran ~6 times a second.)
+     */
+    private void onWorldFrame(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context) {
+        long now = System.nanoTime();
+        if (now - lastHookFrameAt < 100_000_000L) return; // the frame hook is live: it runs earlier in the frame
+        if (now - lastFrameAt < 1_000_000L) return;       // a second world pass in the same frame
+        lastWorldFrameAt = now;
+        dev.wraith.util.Compat.framesFromWorld++;
+        runFrame();
+    }
+
+    /** One frame's update, from whichever per-frame source is live. */
+    private void runFrame() {
         lastFrameAt = System.nanoTime();
         float dt = frameClock.tick();
         keybinds.poll(); // binds the key hook didn't see (another client took the key first)
@@ -231,10 +253,11 @@ public final class WraithClient implements ClientModInitializer {
     private void onHudRender(DrawContext ctx, RenderTickCounter counter) {
         MinecraftClient mc = MinecraftClient.getInstance();
         dev.wraith.util.Compat.hudRender++;
-        if (System.nanoTime() - lastFrameAt > 150_000_000L) {
-            // the frame hook isn't running here (another client changed that code): run the frame from here
+        long now = System.nanoTime();
+        if (now - lastHookFrameAt > 100_000_000L && now - lastWorldFrameAt > 100_000_000L && now - lastFrameAt > 1_000_000L) {
+            // neither the frame hook nor the world is driving frames (no world drawn): every HUD frame instead
             dev.wraith.util.Compat.framesFromHud++;
-            onFrame();
+            runFrame();
         }
         boolean editorOpen = mc.currentScreen instanceof HudEditorScreen;
         boolean hidden = mc.options.hudHidden

@@ -18,12 +18,10 @@ import java.lang.reflect.Method;
  * uses) and the <b>intermediary</b> name (what a production jar uses), and
  * {@link MappingResolver} turns the intermediary name into whatever the current runtime calls it.
  * <p>
- * The intermediary names below are left as {@code null} because they can't be generated offline
- * (they come from the published 1.21.4 intermediary mapping, {@code field_1766} and the like). With
- * them null, every lookup falls back to the named name, so this edition is correct in a <b>named
- * (dev) runtime</b> as it stands. To run it against a remapped production jar, fill the
- * intermediary name beside each named one (see {@code Names}); nothing else has to change, because
- * every reflective access in the edition goes through here.
+ * Every name in {@code Names} carries its 1.21.4 intermediary name (filled from yarn's 1.21.4
+ * mappings and checked against Fabric's published intermediary file), so lookups resolve in a
+ * shipped game as well as a dev workspace. If a lookup by the runtime name still misses, the named
+ * name is tried as well before giving up.
  *
  * @see Names
  */
@@ -68,10 +66,21 @@ public final class Mapped {
         throw new IllegalStateException("No field " + runtimeName + " on " + owner.getName());
     }
 
+    /** The field by its runtime name, or by its named name if that misses. */
+    private static Field field(Class<?> owner, String interOwner, String intermediary, String named, String desc) {
+        String runtime = fieldName(interOwner, intermediary, named, desc);
+        try {
+            return field(owner, runtime);
+        } catch (IllegalStateException e) {
+            if (runtime.equals(named)) throw e;
+            return field(owner, named);
+        }
+    }
+
     /** A getter handle: {@code (owner) -> value}. */
     public static MethodHandle getter(Class<?> owner, String interOwner, String intermediary, String named, String desc) {
         try {
-            return LOOKUP.unreflectGetter(field(owner, fieldName(interOwner, intermediary, named, desc)));
+            return LOOKUP.unreflectGetter(field(owner, interOwner, intermediary, named, desc));
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
@@ -80,7 +89,7 @@ public final class Mapped {
     /** A setter handle: {@code (owner, value) -> void}. */
     public static MethodHandle setter(Class<?> owner, String interOwner, String intermediary, String named, String desc) {
         try {
-            return LOOKUP.unreflectSetter(field(owner, fieldName(interOwner, intermediary, named, desc)));
+            return LOOKUP.unreflectSetter(field(owner, interOwner, intermediary, named, desc));
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
@@ -89,17 +98,19 @@ public final class Mapped {
     /** A method handle for a (possibly private) method, by its name and parameter types. */
     public static MethodHandle method(Class<?> owner, String interOwner, String intermediary, String named, String desc,
                                       Class<?>... params) {
-        String name = methodName(interOwner, intermediary, named, desc);
-        for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                m.setAccessible(true);
-                return LOOKUP.unreflect(m);
-            } catch (NoSuchMethodException ignored) {
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
+        String runtime = methodName(interOwner, intermediary, named, desc);
+        for (String name : runtime.equals(named) ? new String[]{runtime} : new String[]{runtime, named}) {
+            for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    Method m = c.getDeclaredMethod(name, params);
+                    m.setAccessible(true);
+                    return LOOKUP.unreflect(m);
+                } catch (NoSuchMethodException ignored) {
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
             }
         }
-        throw new IllegalStateException("No method " + name + " on " + owner.getName());
+        throw new IllegalStateException("No method " + runtime + " on " + owner.getName());
     }
 }

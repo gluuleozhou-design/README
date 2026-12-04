@@ -33,6 +33,15 @@ public final class ArrayListElement extends HudElement {
     public final BooleanSetting bar = add(new BooleanSetting("Accent bar", "Thin coloured bar beside each row", true));
     public final BooleanSetting background = add(new BooleanSetting("Background", "Dark backing behind rows", true));
     public final BooleanSetting clientModules = add(new BooleanSetting("Client modules", "Also list Wraith's own modules", false));
+    public final BooleanSetting hideVisuals = add(nitro(new BooleanSetting("Hide visuals", "Leave Render modules (ESP, Fullbright, Freelook...) out of the list", false)));
+    public final ModeSetting sort = add(nitro(new ModeSetting("Sort", "Row order: widest first, by name, or grouped by category", "Width", "Width", "Name", "Category")));
+    public final BooleanSetting flash = add(nitro(new BooleanSetting("Flash on enable", "A row lights up for a moment as its module turns on", true)));
+
+    /** A setting that's new in Wraith Nitro (the menu marks it with a flame). */
+    private static <S extends dev.wraith.setting.Setting<?>> S nitro(S s) {
+        s.markNitro();
+        return s;
+    }
 
     private final Map<Module, Row> rows = new IdentityHashMap<>();
     private final List<Row> order = new ArrayList<>();
@@ -46,6 +55,7 @@ public final class ArrayListElement extends HudElement {
         String label = "";
         String suffix;
         float w;
+        float flash;
 
         Row(Module m) { module = m; }
     }
@@ -58,6 +68,7 @@ public final class ArrayListElement extends HudElement {
 
     private boolean shouldShow(Module m) {
         if (!m.isToggleable() || !m.isEnabled() || !m.showInArrayList.get()) return false;
+        if (hideVisuals.get() && m.getCategory() == Category.RENDER) return false;
         return clientModules.get() || m.getCategory() != Category.CLIENT;
     }
 
@@ -72,6 +83,7 @@ public final class ArrayListElement extends HudElement {
                 rows.put(m, r);
                 order.add(r);
             }
+            if (r != null && show && r.slide.getTarget() == 0f && flash.get()) r.flash = 1f; // turned (back) on
             if (r != null) r.slide.animateTo(show ? 1f : 0f);
         }
         order.removeIf(r -> {
@@ -85,7 +97,11 @@ public final class ArrayListElement extends HudElement {
             r.w = FontRenderer.width(r.label, FontStyle.BODY)
                     + (r.suffix != null ? 4f + FontRenderer.width(r.suffix, FontStyle.SMALL) : 0f) + PAD_X * 2f + (bar.get() ? 2f : 0f);
         }
-        order.sort(Comparator.<Row>comparingDouble(r -> -r.w).thenComparing(r -> r.label));
+        switch (sort.get()) {
+            case "Name" -> order.sort(Comparator.comparing(r -> r.label));
+            case "Category" -> order.sort(Comparator.<Row>comparingInt(r -> r.module.getCategory().ordinal()).thenComparingDouble(r -> -r.w).thenComparing(r -> r.label));
+            default -> order.sort(Comparator.<Row>comparingDouble(r -> -r.w).thenComparing(r -> r.label));
+        }
     }
 
     @Override
@@ -118,6 +134,7 @@ public final class ArrayListElement extends HudElement {
         float target = 0f;
         for (int i = 0; i < order.size(); i++) {
             Row r = order.get(i);
+            r.flash = Math.max(0f, r.flash - dt * 1.6f);
             if (r.y.get() < 0f) r.y.set(target);
             r.y.update(target, dt);
             target += ROW * r.slide.get();
@@ -135,6 +152,10 @@ public final class ArrayListElement extends HudElement {
                 if (background.get()) {
                     Render2D.rect(ctx, x, y, r.w, ROW, ColorUtil.withAlpha(t.background, 0.62f));
                 }
+                if (r.flash > 0.01f) { // lit as it turns on, fading out
+                    float f = r.flash * r.flash;
+                    Render2D.rect(ctx, x, y, r.w, ROW, ColorUtil.withAlpha(t.glow, 0.38f * f));
+                }
                 if (bar.get()) {
                     float bx = alignRight ? x + r.w - 1.5f : x;
                     Render2D.rect(ctx, bx, y, 1.5f, ROW, c);
@@ -149,7 +170,8 @@ public final class ArrayListElement extends HudElement {
             float x = rowX(r, s) + PAD_X + (bar.get() && !alignRight ? 2f : 0f);
             float cy = r.y.get() + ROW / 2f;
             Render2D.pushAlpha(s);
-            float nw = FontRenderer.drawV(ctx, r.label, x, cy, rowColor(t, i), FontStyle.BODY);
+            int tc = r.flash > 0.01f ? ColorUtil.lerp(rowColor(t, i), 0xFFFFFFFF, 0.7f * r.flash) : rowColor(t, i);
+            float nw = FontRenderer.drawV(ctx, r.label, x, cy, tc, FontStyle.BODY);
             if (r.suffix != null) FontRenderer.drawV(ctx, r.suffix, x + nw + 4f, cy, t.textMuted, FontStyle.SMALL);
             Render2D.popAlpha();
         }

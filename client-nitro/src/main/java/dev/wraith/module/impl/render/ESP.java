@@ -136,7 +136,7 @@ public final class ESP extends Module {
     public void collectBoxes(float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!isEnabled() || mc.world == null || mc.player == null) return;
-        boolean box = style.is("Box");
+        boolean box = style.is("Box") || !dev.wraith.util.Compat.renderPipeline; // no outline hook here: boxes
         if (!box && !labels.get()) return;
         double lr2 = labelRange.get() * labelRange.get();
         for (Entity e : mc.world.getEntities()) {
@@ -158,5 +158,5 @@ public final class ESP extends Module {
     }
 
     @Override
-    public String getSuffix() { return style.get(); }
+    public String getSuffix() { return dev.wraith.util.Compat.renderPipeline ? style.get() : "Box"; }
 }

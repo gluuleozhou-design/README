@@ -25,6 +25,9 @@ import java.util.List;
  * aren't being picked as targets. Turn it on, stand near someone, read the notifications.
  */
 public final class Diagnostics extends Module {
+    public final dev.wraith.setting.BooleanSetting healthCheck = nitro(new dev.wraith.setting.BooleanSetting("Health check",
+            "When turned on, also list anything Wraith couldn't set up this session (the custom font, a hook, a game member it reads) and write it all to wraith/compat.txt", true));
+
     private long last;
     private String lastRules = "";
 
@@ -39,6 +42,12 @@ public final class Diagnostics extends Module {
         lastRules = "";
         // the keys Wraith will press for you, as it read them from your controls
         var n = WraithClient.get().notifications();
+        if (healthCheck.get()) {
+            var problems = dev.wraith.util.Health.problems();
+            if (problems.isEmpty()) n.success("Diagnostics", "Health check: everything set up fine");
+            else problems.forEach((feature, why) -> n.warn("Diagnostics", feature + " is off: " + why));
+            dev.wraith.util.Compat.report(); // hooks seen so far + these problems, in wraith/compat.txt
+        }
         n.info("Diagnostics", "Your keys, as Wraith uses them: " + dev.wraith.combat.Keys.summary());
         if (MinecraftClient.getInstance().player != null) {
             n.info("Diagnostics", "Anchor: " + dev.wraith.combat.KeyPlans.anchor(false));

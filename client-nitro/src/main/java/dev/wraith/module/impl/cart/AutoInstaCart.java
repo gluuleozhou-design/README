@@ -50,6 +50,10 @@ public final class AutoInstaCart extends Module {
     public final BooleanSetting keepRails = add(new BooleanSetting("Keep rails in hotbar", "No rails in your hotbar: move some in from your inventory", true));
     public final NumberSetting aimSpeed = add(new NumberSetting("Aim speed", "How fast the camera turns onto the spot when your crosshair isn't on it", 170, 60, 210, 5));
     public final BooleanSetting backToBow = add(new BooleanSetting("Back to your bow", "Switch back to the bow afterwards", true));
+    public final BooleanSetting blastGuard = nitro(new BooleanSetting("Blast guard",
+            "Skip a cart whose blast would hurt you too much where you stand (never one that would kill you)", true));
+    public final NumberSetting maxSelf = nitro(new NumberSetting("Max self damage", "Most a cart's blast may take from you", 8, 1, 20, 1).suffix(" HP")
+            .visibleWhen(blastGuard::get));
 
     private enum Step { IDLE, RAIL, CART }
 
@@ -168,6 +172,12 @@ public final class AutoInstaCart extends Module {
         if (Vec3d.ofCenter(c).distanceTo(p.getPos()) > range.get() || !Carts.railFits(c)) {
             Carts.release(this);
             return; // not a cart shot
+        }
+        if (blastGuard.get() && Carts.blastTooHard(c, maxSelf.getFloat())) {
+            WraithClient.get().notifications().warn("Auto Insta Cart",
+                    String.format(java.util.Locale.ROOT, "Skipped: that cart would take %.1f HP from you", Carts.selfBlast(c)));
+            Carts.release(this);
+            return;
         }
         Placements.Plan plan = Placements.plan(c, Blocks.RAIL, null, false, false);
         int rail = Carts.hotbar(Carts::isRail, railSlot.getInt() - 1), cart = Carts.hotbar(Carts::isCart, cartSlot.getInt() - 1);

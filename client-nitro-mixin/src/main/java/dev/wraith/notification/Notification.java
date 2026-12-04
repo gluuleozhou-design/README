@@ -19,6 +19,9 @@ public final class Notification {
     final Animation presence = new Animation(0f, 380f, Ease.OUT_BACK);
     final Smooth y = new Smooth(Float.NaN, 14f);
     float width;
+    /** Wraith Nitro's Stack repeats: how many times this one has come in while showing, and a pop when it does. */
+    int count = 1;
+    float bump;
 
     Notification(String title, String message, Icon icon, Kind kind, float durationMs) {
         this.title = title;

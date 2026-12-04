@@ -28,9 +28,10 @@ import java.util.function.Consumer;
  * ({@code if (WraithHooks.x(..)) return <const>;}) and a <b>tail call</b> ({@code WraithHooks.y(..);}
  * before each {@code return}). All logic is in {@code WraithHooks}; nothing here touches packets.
  * <p>
- * Class and method names below are the <b>named</b> (dev-runtime) names, matching {@code Names.java}
- * in the mod. For a remapped production jar, replace them with the intermediary names — this and
- * {@code Names.java} are the only places that list Minecraft identifiers.
+ * Class and method names below are the <b>named</b> (dev-runtime) names. A shipped game runs on
+ * intermediary names instead ({@code net/minecraft/class_310}, {@code method_1523}): {@link AgentNames}
+ * (generated from yarn 1.21.4) maps those back, so a site matches in either runtime, and the hook
+ * calls it injects are rewritten into the running game's names.
  */
 public final class RenderTransformer implements ClassFileTransformer, Opcodes {
 
@@ -38,7 +39,25 @@ public final class RenderTransformer implements ClassFileTransformer, Opcodes {
     private static final String ENTITY = "Lnet/minecraft/entity/Entity;";
     private static final String BLOCKSTATE = "Lnet/minecraft/block/BlockState;";
 
-    private final Map<String, List<Site>> sites = build();
+    private final Map<String, List<Site>> sites = withProductionNames(build());
+
+    /** The same sites again under each class's intermediary name. */
+    private static Map<String, List<Site>> withProductionNames(Map<String, List<Site>> named) {
+        Map<String, List<Site>> all = new HashMap<>(named);
+        named.forEach((owner, list) -> {
+            String inter = AgentNames.CLASSES.get(owner);
+            if (inter != null) all.put(inter, list);
+        });
+        return all;
+    }
+
+    /** A named class name in a descriptor, rewritten to its intermediary name. */
+    private static String toProduction(String desc) {
+        for (Map.Entry<String, String> e : AgentNames.CLASSES.entrySet()) {
+            desc = desc.replace("L" + e.getKey() + ";", "L" + e.getValue() + ";");
+        }
+        return desc;
+    }
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
@@ -51,10 +70,19 @@ public final class RenderTransformer implements ClassFileTransformer, Opcodes {
             ClassNode cn = new ClassNode();
             cr.accept(cn, 0);
             boolean changed = false;
+            boolean production = className.startsWith("net/minecraft/class_");
             for (MethodNode m : cn.methods) {
+                // in a shipped game, the table gives the named name (it only lists overloads whose descriptor fits)
+                String name = production ? AgentNames.METHODS.get(className + "." + m.name + m.desc) : m.name;
+                if (name == null) continue;
                 for (Site s : list) {
-                    if (s.name.equals(m.name) && (s.desc == null || s.desc.equals(m.desc))) {
+                    if (s.name.equals(name) && (production || s.desc == null || s.desc.equals(m.desc))) {
                         s.apply.accept(m);
+                        if (production) {
+                            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                                if (insn instanceof MethodInsnNode call && HOOKS.equals(call.owner)) call.desc = toProduction(call.desc);
+                            }
+                        }
                         changed = true;
                     }
                 }

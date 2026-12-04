@@ -52,6 +52,10 @@ public final class AutoXbow extends Module implements Triggerable {
     public final BooleanSetting keepRails = add(new BooleanSetting("Keep rails in hotbar", "No rails in your hotbar: move some in from your inventory", true));
     public final NumberSetting aimSpeed = add(new NumberSetting("Aim speed", "How fast the camera turns between the steps", 140, 60, 210, 5));
     public final BooleanSetting switchBack = add(new BooleanSetting("Switch back", "Back to the slot you were on afterwards", true));
+    public final BooleanSetting blastGuard = nitro(new BooleanSetting("Blast guard",
+            "Won't xbow a spot whose blast would hurt you too much where you stand (never one that would kill you)", true));
+    public final NumberSetting maxSelf = nitro(new NumberSetting("Max self damage", "Most the cart's blast may take from you", 8, 1, 20, 1).suffix(" HP")
+            .visibleWhen(blastGuard::get));
 
     private enum Step { RAIL, CART, FIRE, SHOOT }
 
@@ -138,6 +142,8 @@ public final class AutoXbow extends Module implements Triggerable {
         String problem = null;
         BlockPos f = null;
         if (!Carts.railFits(c) && !Carts.railAt(c)) problem = "No room for a rail there";
+        else if (blastGuard.get() && Carts.blastTooHard(c, maxSelf.getFloat()))
+            problem = String.format(java.util.Locale.ROOT, "Too close: the blast would take %.1f HP from you", Carts.selfBlast(c));
         else if (Carts.hotbar(Carts::isRail, railSlot.getInt() - 1) < 0) problem = "No rails in your hotbar";
         else if (Carts.hotbar(Carts::isCart, cartSlot.getInt() - 1) < 0) problem = "No TNT minecarts in your hotbar";
         else if (Carts.hotbar(Carts::isLoadedCrossbow, -1) < 0) problem = "No loaded crossbow in your hotbar";

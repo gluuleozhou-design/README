@@ -72,6 +72,11 @@ public final class AutoGodBridge extends Module {
     public final BooleanSetting steer = add(new BooleanSetting("Turn with A / D",
             "While bridging, tap A or D to turn the bridge 45 degrees that way (a flick of the camera turns it too)", true));
     public final BooleanSetting autoSwitch = add(new BooleanSetting("Switch to blocks", "Switch to a stack of full blocks in your hotbar (one number key)", true));
+    public final BooleanSetting brace = nitro(new BooleanSetting("Brace when hit",
+            "Take a hit while bridging and it holds sneak until you're steady again, so the knockback can't slide you off the edge when you land", true));
+    public final NumberSetting warnAt = nitro(new NumberSetting("Warn at",
+            "Tell you once when your bridge blocks (hotbar and inventory) drop to this many (0 = off)", 32, 0, 128, 8).suffix(" blocks"));
+    public final BooleanSetting showLeft = nitro(new BooleanSetting("Blocks left", "Show how many bridge blocks you have left in the module list", true));
 
     private boolean active, waitRelease, prevLeft, prevRight;
     private float straightOff = 45f, lastAimYaw = Float.NaN;
@@ -83,6 +88,8 @@ public final class AutoGodBridge extends Module {
     private String status = "";
     private final Map<Long, Boolean> cache = new HashMap<>();
     private long placedCell = Long.MIN_VALUE;
+    private int braceTicks, blocksLeft = -1;
+    private boolean warned;
 
     public AutoGodBridge() {
         super("Auto God Bridge", "God bridges in a steady rhythm with your own keys, any direction, turns with A/D, climbs when you jump", Category.MOVEMENT);
@@ -148,6 +155,28 @@ public final class AutoGodBridge extends Module {
     }
 
     private static long key(int x, int y, int z) { return BlockPos.asLong(x, y, z); }
+
+    /** Every bridge block you carry, hotbar and inventory. */
+    private static int countBlocks(ClientPlayerEntity p) {
+        int n = 0;
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = p.getInventory().getStack(i);
+            if (bridgeBlock(s)) n += s.getCount();
+        }
+        return n;
+    }
+
+    /** Blocks left, and a heads-up once when they run low (again only after you've restocked). */
+    private void stockCheck(ClientPlayerEntity p) {
+        blocksLeft = countBlocks(p);
+        int at = warnAt.getInt();
+        if (at <= 0) return;
+        if (blocksLeft > at) warned = false;
+        else if (!warned) {
+            warned = true;
+            dev.wraith.WraithClient.get().notifications().warn("Auto God Bridge", blocksLeft == 0 ? "Out of bridge blocks" : blocksLeft + " bridge blocks left");
+        }
+    }
 
     /** The world as the planner sees it: cells you could stand on or click the side of (looked up once per tick). */
     private BridgeMath.Grid grid(ClientWorld w) {
@@ -298,6 +327,7 @@ public final class AutoGodBridge extends Module {
         if (!backHeld) waitRelease = false;
         if (waitRelease && start.is("Hold back key")) wants = false; // you took the camera: not again until you press S anew
         int slot = blockSlot(p);
+        if (active || wants) stockCheck(p);
         if (!wants || slot < 0 || Keys.held(mc.options.forwardKey)) { // your own finger on W (not the bridge's braking press): you're walking off
             status = slot < 0 ? "no blocks" : "";
             stop();
@@ -359,8 +389,15 @@ public final class AutoGodBridge extends Module {
         }
         status = st.status;
 
+        // ---- brace: a hit's knockback carries on after you land; sneak keeps you on the edge till it's spent
+        if (brace.get()) {
+            if (p.hurtTime >= 9) braceTicks = 12;
+            else if (braceTicks > 0 && p.isOnGround() && Math.hypot(p.getVelocity().x, p.getVelocity().z) < 0.12) braceTicks = Math.min(braceTicks, 2);
+            if (braceTicks > 0) braceTicks--;
+        } else braceTicks = 0;
+
         // ---- keys for this tick, then the camera for the next
-        keys(st.fwd, st.back, st.left, st.right, st.sneak);
+        keys(st.fwd, st.back, st.left, st.right, st.sneak || braceTicks > 0);
         if (st.aim) {
             Rotator.configure(aimSpeed.getFloat(), 0f, true);
             if (Math.abs(MathHelper.wrapDegrees(p.getYaw() - st.yaw)) > 0.3f || Math.abs(p.getPitch() - st.pitch) > 0.3f) Rotator.aimAngles(st.yaw, st.pitch);
@@ -372,7 +409,8 @@ public final class AutoGodBridge extends Module {
     public String getSuffix() {
         if (!active || plan == null) return status.isEmpty() ? null : status;
         boolean diag = Math.abs(plan.dirX) > 0.1 && Math.abs(plan.dirZ) > 0.1;
-        return (diag ? "Diagonal " : "") + status;
+        String s = (diag ? "Diagonal " : "") + (braceTicks > 0 ? "bracing" : status);
+        return showLeft.get() && blocksLeft >= 0 ? s + " · " + blocksLeft : s;
     }
 
     @Override
