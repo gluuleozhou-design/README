@@ -316,6 +316,15 @@ public final class BridgeServer {
             ui("fail", "Pick a running Minecraft process");
             return;
         }
+        // Attach needs a runtime-injection build (one that publishes dev.wraith.agent.InjectedEntry).
+        // A plain Fabric jar can be Installed but not live-injected — fail clearly instead of
+        // attaching an agent that has nothing to hand control to.
+        if (clientInfo != null && clientInfo.valid() && clientJar != null
+                && clientJar.equals(jar) && !clientInfo.runtimeInjectable()) {
+            ui("fail", "This jar isn't a runtime-injection build (no InjectedEntry) — rebuild the "
+                    + "client from the loader's client module, or use Install to instance instead.");
+            return;
+        }
         boolean autoRemove = bool(p, "autoRemove", true);
         ui("setState", "working", mapOf("mode", "attach", "message", "Attaching to " + target.label()));
         ui("setProgress", 18, "Attaching…", "attach");
