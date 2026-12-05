@@ -51,6 +51,17 @@ fs.copyFileSync(findJar('injector', 'injector'), path.join(RES, 'wraith-injector
 fs.copyFileSync(findJar('agent', 'wraith-agent'), path.join(RES, 'wraith-agent.jar'));
 console.log('Copied wraith-injector.jar and wraith-agent.jar into resources/.');
 
+// 2b) Native attach library (primary injector path). Prebuilt on Linux via mingw-w64 and committed,
+// so building the app needs no C++ toolchain. If it's missing the app still works — it falls back to
+// the Java Attach API automatically.
+const nativeSrc = path.join(ROOT, 'native', 'prebuilt', 'wraith_attach.dll');
+if (fs.existsSync(nativeSrc)) {
+  fs.copyFileSync(nativeSrc, path.join(RES, 'wraith_attach.dll'));
+  console.log('Copied wraith_attach.dll (native attach) into resources/.');
+} else {
+  console.warn('NOTE: native/prebuilt/wraith_attach.dll not found; the app will use the Attach API.');
+}
+
 // 3) jlink a minimal runtime for the backend.
 const jlink = toolFromJavaHome('jlink');
 const jreOut = path.join(RES, 'jre');

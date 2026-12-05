@@ -71,13 +71,59 @@ public final class Attacher {
             opts.putAll(extraOpts);
         }
         String argString = encodeOptions(opts);
+        String agentPath = agentJar.toAbsolutePath().toString();
 
-        diag.info("Attaching to pid " + pid + " …");
+        // Primary path: the native attach library (no jdk.attach / Attach API dependency).
+        InjectResult viaNative = tryNativeInject(pid, agentPath, argString, handshake, agentLog, trace);
+        if (viaNative != null) {
+            return viaNative;
+        }
+
+        // Automatic safety net: the Java Attach API.
+        return injectViaAttachApi(pid, agentPath, argString, handshake, agentLog, trace);
+    }
+
+    /**
+     * The native injection path. Returns a result if native handled the attach (including a parsed
+     * handshake), or {@code null} to signal the caller to fall back to the Attach API.
+     */
+    private InjectResult tryNativeInject(String pid, String agentPath, String argString,
+                                         Path handshake, Path agentLog, List<String> trace) {
+        if (!NativeAttach.load(resolveNativeLib())) {
+            diag.info("Native attach unavailable (" + NativeAttach.status() + "); using Attach API");
+            return null;
+        }
+        try {
+            diag.info("Attaching to pid " + pid + " via native library …");
+            String res = NativeAttach.loadAgent(pid, agentPath, argString);
+            if (res != null && res.startsWith("OK")) {
+                diag.info("Native attach delivered the agent; reading handshake …");
+                InjectResult result = readHandshake(handshake, trace);
+                if (result != null) {
+                    diag.info("Injection result (native): ok=" + result.ok()
+                            + " strategy=" + result.classpathStrategy()
+                            + " status=" + result.clientStatus());
+                    return result;
+                }
+                diag.warn("Native attach produced no handshake; falling back to Attach API");
+            } else {
+                diag.warn("Native attach did not succeed (" + res + "); falling back to Attach API");
+            }
+        } catch (Throwable t) {
+            diag.warn("Native attach error (" + t + "); falling back to Attach API");
+        }
+        return null;
+    }
+
+    /** The Attach-API injection path (now the fallback). */
+    private InjectResult injectViaAttachApi(String pid, String agentPath, String argString,
+                                            Path handshake, Path agentLog, List<String> trace) {
+        diag.info("Attaching to pid " + pid + " via Attach API …");
         VirtualMachine vm = null;
         try {
             vm = VirtualMachine.attach(pid);
-            diag.info("Attached. Loading agent " + agentJar.getFileName() + " …");
-            vm.loadAgent(agentJar.toAbsolutePath().toString(), argString);
+            diag.info("Attached. Loading agent …");
+            vm.loadAgent(agentPath, argString);
             diag.info("Agent returned from agentmain; reading handshake …");
         } catch (AgentInitializationException e) {
             // agentmain ran but signalled a non-zero return code; the handshake often still exists.
@@ -108,6 +154,41 @@ public final class Attacher {
             return result;
         }
         return fail(trace, "Agent produced no handshake; see agent log at " + agentLog);
+    }
+
+    /** Locates the native attach library: explicit override, then conventional locations. */
+    private Path resolveNativeLib() {
+        boolean win = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        String libName = win ? "wraith_attach.dll" : "libwraith_attach.so";
+        String prop = System.getProperty("wraith.native.lib");
+        if (prop != null && !prop.isBlank()) {
+            Path p = Path.of(prop);
+            if (Files.isRegularFile(p)) {
+                return p;
+            }
+        }
+        List<Path> candidates = new ArrayList<>();
+        try {
+            Path jarDir = Path.of(Attacher.class.getProtectionDomain().getCodeSource()
+                    .getLocation().toURI()).getParent();
+            if (jarDir != null) {
+                candidates.add(jarDir.resolve(libName));
+                candidates.add(jarDir.resolve("native").resolve(libName));
+                if (jarDir.getParent() != null) {
+                    candidates.add(jarDir.getParent().resolve(libName));
+                }
+            }
+        } catch (Throwable ignored) {
+            // no usable code-source location
+        }
+        candidates.add(Path.of("native", "build", libName));     // dev build
+        candidates.add(Path.of("native", "prebuilt", libName));  // committed prebuilt
+        for (Path c : candidates) {
+            if (c != null && Files.isRegularFile(c)) {
+                return c;
+            }
+        }
+        return null; // NativeAttach.load(null) will try System.loadLibrary as a last resort
     }
 
     /** Lightweight read of a target's system properties, for the environment panel. No agent load. */

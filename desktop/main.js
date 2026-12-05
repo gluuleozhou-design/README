@@ -96,9 +96,12 @@ function startBridge() {
     console.error('Wraith: injector jar not found — backend will not start.');
     return;
   }
+  // jdk.attach is kept for the automatic fallback; the primary path is the native library below.
   const args = ['--add-modules', 'jdk.attach'];
   const agent = agentJar();
   if (agent) args.push('-Dwraith.agent.jar=' + agent);
+  const nativeLib = path.join(resourcesDir(), process.platform === 'win32' ? 'wraith_attach.dll' : 'libwraith_attach.so');
+  if (fs.existsSync(nativeLib)) args.push('-Dwraith.native.lib=' + nativeLib);
   args.push('-cp', jar, 'dev.wraith.injector.bridge.BridgeServer');
 
   bridge = spawn(javaExe(), args, { stdio: ['pipe', 'pipe', 'pipe'] });
