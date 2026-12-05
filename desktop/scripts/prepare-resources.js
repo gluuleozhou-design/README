@@ -51,15 +51,26 @@ fs.copyFileSync(findJar('injector', 'injector'), path.join(RES, 'wraith-injector
 fs.copyFileSync(findJar('agent', 'wraith-agent'), path.join(RES, 'wraith-agent.jar'));
 console.log('Copied wraith-injector.jar and wraith-agent.jar into resources/.');
 
-// 2b) Native attach library (primary injector path). Prebuilt on Linux via mingw-w64 and committed,
-// so building the app needs no C++ toolchain. If it's missing the app still works — it falls back to
-// the Java Attach API automatically.
-const nativeSrc = path.join(ROOT, 'native', 'prebuilt', 'wraith_attach.dll');
-if (fs.existsSync(nativeSrc)) {
-  fs.copyFileSync(nativeSrc, path.join(RES, 'wraith_attach.dll'));
-  console.log('Copied wraith_attach.dll (native attach) into resources/.');
-} else {
-  console.warn('NOTE: native/prebuilt/wraith_attach.dll not found; the app will use the Attach API.');
+// 2b) Native attach library (primary injector path). Prebuilt and committed so building the app needs
+// no C++ toolchain. If it's missing the app still works — it falls back to the Java Attach API
+// automatically. We always ship the Windows DLL (the packaged target) and, when present, also copy the
+// host platform's library so a dev `npm start` on Linux/macOS uses the native path too.
+const nativeLibs = [
+  'wraith_attach.dll',                                                        // Windows (packaged)
+  process.platform === 'linux' ? 'libwraith_attach.so' : null,               // Linux dev
+  process.platform === 'darwin' ? 'libwraith_attach.dylib' : null            // macOS dev
+].filter(Boolean);
+let copiedNative = false;
+for (const lib of nativeLibs) {
+  const src = path.join(ROOT, 'native', 'prebuilt', lib);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join(RES, lib));
+    console.log('Copied ' + lib + ' (native attach) into resources/.');
+    copiedNative = true;
+  }
+}
+if (!copiedNative) {
+  console.warn('NOTE: no native attach library found in native/prebuilt/; the app will use the Attach API.');
 }
 
 // 3) jlink a minimal runtime for the backend.
