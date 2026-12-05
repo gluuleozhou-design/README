@@ -3,3 +3,5 @@ dist/
 resources/jre/
 resources/wraith-injector.jar
 resources/wraith-agent.jar
+resources/wraith_attach.dll
+resources/libwraith_attach.so

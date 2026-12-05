@@ -103,10 +103,22 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
     radial-gradient(620px 460px at 108% 108%,rgba(var(--acc),.13),transparent 60%),
     radial-gradient(520px 520px at -12% 112%,rgba(var(--acc-lo),.14),transparent 62%),
     linear-gradient(160deg,rgb(var(--tint)) 0%,#08060e 70%,#060409 100%);
-  box-shadow:0 0 0 1px rgba(var(--acc-hi),.34);
+  box-shadow:inset 0 0 0 1px rgba(var(--acc-hi),.20),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 60px rgba(var(--acc),.06);
   transition:background .6s}
-.window::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:26px;pointer-events:none;z-index:80;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(255,255,255,.035),inset 0 0 60px rgba(var(--acc),.07)}
+/* Edge is a glassy white gradient shine (like the buttons), not a flat white line: a 1.4px gradient
+   stroke that follows the rounded corners — bright at the top, fading away, with a hint of accent
+   toward the bottom. Drawn with the gradient-border mask trick so it hugs the 26px radius cleanly. */
+.window::after{content:'';position:absolute;inset:0;border-radius:26px;pointer-events:none;z-index:80;
+  padding:1.4px;
+  background:linear-gradient(165deg,
+    rgba(255,255,255,.60) 0%,
+    rgba(255,255,255,.20) 13%,
+    rgba(255,255,255,.05) 30%,
+    rgba(255,255,255,0) 52%,
+    rgba(var(--acc-hi),.10) 80%,
+    rgba(var(--acc),.26) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude}
 #stars{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;transition:opacity .6s}
 .no-stars #stars,.no-stars .spark{opacity:0!important}
 .spark{position:absolute;width:12px;height:12px;color:rgb(var(--acc-hi));pointer-events:none;z-index:1;animation:twinkle 4s ease-in-out infinite}
@@ -935,7 +947,8 @@ var S = {
     defaultMode: 'attach', verifyJar: true, autoRemoveDefault: false,
     launchers: ['official', 'prism', 'multimc', 'modrinth'],
     logLevel: 'info', checkUpdates: true,
-    starfield: true, animations: true, glow: 70
+    starfield: true, animations: true, glow: 70,
+    sounds: (function () { try { return localStorage.getItem('wraith.sound') !== 'off'; } catch (e) { return true; } })()
   },
   theme: 'wraith',
   about: { launcher: UI_VERSION, client: '—', java: '—', platform: '—' },
@@ -1393,6 +1406,7 @@ function renderSettings() {
 var APPEARANCE = [
   { key: 'starfield', type: 'switch', icon: 'sparkles', t: 'Starfield', d: 'Twinkling stars behind the window.' },
   { key: 'animations', type: 'switch', icon: 'wand-sparkles', t: 'Ambient animations', d: 'Orbiting status orb, sparkles and button shine.' },
+  { key: 'sounds', type: 'switch', icon: 'activity', t: 'Interface sounds', d: 'Soft clicks, hovers and chimes as you use the loader.' },
   { key: 'glow', type: 'range', icon: 'sun', t: 'Glow intensity', d: 'How much the window and buttons glow.' }
 ];
 var THEMES = [['wraith', 'Wraith'], ['frost', 'Frost'], ['eclipse', 'Eclipse'], ['aurora', 'Aurora'], ['ember', 'Ember'], ['phantom', 'Phantom']];
@@ -1411,6 +1425,7 @@ function applySetting(key, value, user) {
   S.settings[key] = value;
   if (key === 'starfield') el.win.classList.toggle('no-stars', !value);
   if (key === 'animations') el.win.classList.toggle('calm', !value);
+  if (key === 'sounds' && window.WraithSound) window.WraithSound.setEnabled(value);
   if (key === 'glow') applyGlow();
   if (key === 'autoRemoveDefault' && !S._arTouched) { S.autoRemove.install = !!value; render(); }
   if (user) send('setting', { key: key, value: value });
@@ -1794,6 +1809,108 @@ function boot() {
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout); } catch (e) {}
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script src="sounds.js"></script>
+<script>
+/* ════════════════════════ Wraith UI sound engine ════════════════════════
+   WebAudio playback of the inlined sounds (sounds.js). Pointer-driven hover,
+   click and toggle feedback, plus satisfying success / error chimes wired to
+   the real injection state machine (WraithUI.setState). Respects the
+   "Interface sounds" setting; silent and harmless if audio is unavailable. */
+(function () {
+  'use strict';
+  var SRC = window.WRAITH_SOUNDS || {};
+  var ctx = null, buffers = {}, decoded = false;
+  var lastHoverEl = null, lastHoverAt = 0, lastState = null;
+  var enabled = true;
+  try { enabled = localStorage.getItem('wraith.sound') !== 'off'; } catch (e) {}
+
+  function ensureCtx() {
+    if (ctx) return ctx;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { ctx = null; return null; }
+    if (!decoded) { decoded = true; Object.keys(SRC).forEach(decode); }
+    return ctx;
+  }
+  function decode(name) {
+    try {
+      var s = SRC[name], comma = s.indexOf(','); if (comma < 0) return;
+      var bin = atob(s.slice(comma + 1)), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(arr.buffer, function (buf) { buffers[name] = buf; }, function () {});
+    } catch (e) {}
+  }
+  function play(name, vol) {
+    if (!enabled) return;
+    var c = ensureCtx(); if (!c) return;
+    if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    var buf = buffers[name]; if (!buf) return;
+    try {
+      var src = c.createBufferSource(); src.buffer = buf;
+      var g = c.createGain(); g.gain.value = (vol == null ? 1 : vol);
+      src.connect(g); g.connect(c.destination); src.start(0);
+    } catch (e) {}
+  }
+
+  window.WraithSound = {
+    play: play,
+    enabled: function () { return enabled; },
+    setEnabled: function (v) {
+      enabled = !!v;
+      try { localStorage.setItem('wraith.sound', enabled ? 'on' : 'off'); } catch (e) {}
+      if (enabled) ensureCtx();
+    }
+  };
+
+  var SEL = 'button,a[href],[role=button],[role=switch],[role=tab],.nav-item,.orb,' +
+            '.theme,.profile,.chip,[data-page],[data-act],[data-action],.mi';
+  function hit(t) { return (t && t.closest) ? t.closest(SEL) : null; }
+  function dead(el) { return el.disabled || el.getAttribute('aria-disabled') === 'true'; }
+
+  // Hover — one soft tick per newly-entered control, with a small global throttle.
+  document.addEventListener('pointerover', function (e) {
+    var el = hit(e.target); if (!el || el === lastHoverEl) return;
+    lastHoverEl = el;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (now - lastHoverAt < 24) return; lastHoverAt = now;
+    if (dead(el)) return;
+    play('hover', 0.5);
+  }, true);
+  document.addEventListener('pointerout', function (e) {
+    var el = hit(e.target);
+    if (el && el === lastHoverEl && !el.contains(e.relatedTarget)) lastHoverEl = null;
+  }, true);
+
+  // Click — a deep thock; toggles get the crisp switch tick, the primary action a touch louder.
+  document.addEventListener('pointerdown', function (e) {
+    ensureCtx(); // the first gesture unlocks WebAudio
+    if (e.button != null && e.button !== 0) return;
+    var el = hit(e.target); if (!el || dead(el)) return;
+    if (el.matches('.switch,.ctog,[role="switch"]')) play('toggle', 0.85);
+    else if (el.matches('.btn-primary')) play('click', 1.0);
+    else play('click', 0.78);
+  }, true);
+
+  // Success / error chimes, driven by the real injection state machine.
+  function wrapState() {
+    var ui = window.WraithUI;
+    if (!ui || typeof ui.setState !== 'function' || ui.__sndWrapped) return !!(ui && ui.__sndWrapped);
+    var orig = ui.setState;
+    ui.setState = function (state) {
+      if (state !== lastState) {
+        if (state === 'active') play('success', 0.9);
+        else if (state === 'error') play('error', 0.9);
+        lastState = state;
+      }
+      return orig.apply(this, arguments);
+    };
+    ui.__sndWrapped = true;
+    return true;
+  }
+  if (!wrapState()) {
+    var n = 0, iv = setInterval(function () { if (wrapState() || ++n > 60) clearInterval(iv); }, 80);
+  }
 })();
 </script>
 </body>
