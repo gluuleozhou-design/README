@@ -52,6 +52,23 @@ final class RuntimeInjection {
 
     private static void activate(Instrumentation instrumentation, Map<String, String> options) {
         try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            // Register our jar's assets/ as a live resource pack and reload, so wraith: sounds and
+            // fonts exist before the client UI uses them; then bring Wraith up on the client thread.
+            RuntimeAssets.ensureLoaded(mc, options).whenComplete((v, ex) -> mc.execute(() -> {
+                if (ex != null) {
+                    Log.warn("Runtime assets reload ended with " + ex + "; continuing");
+                }
+                bootstrap();
+            }));
+        } catch (Throwable t) {
+            Log.error("Runtime activation failed", t);
+            SCHEDULED.set(false);
+        }
+    }
+
+    private static void bootstrap() {
+        try {
             tryLateMixinRegistration();
             boolean up = WraithClient.bootstrapFromAgent();
             Log.info("Runtime injection {}: Wraith is {}",
