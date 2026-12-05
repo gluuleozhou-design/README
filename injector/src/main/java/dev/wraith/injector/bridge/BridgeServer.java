@@ -335,6 +335,10 @@ public final class BridgeServer {
                 return;
             }
             ui("setProgress", 100, "Done", "attach");
+            // Surface the agent's full in-game transcript here so every Wraith log — including the
+            // lines that run inside the target JVM — lands in the app's log panel, not scattered in
+            // the game launcher's console.
+            streamTranscript(result);
             if (result.ok()) {
                 ui("setState", "active", mapOf("mode", "attach", "message", "Wraith is live in the game"));
                 ui("setStatus", "Injected", "Wraith is running in the target JVM (" + result.classpathStrategy()
@@ -565,6 +569,21 @@ public final class BridgeServer {
     private static String capLevel(String verdict) {
         return verdict.startsWith("full") || verdict.startsWith("available") ? "ok"
                 : verdict.startsWith("pre-applied") || verdict.startsWith("limited") ? "warn" : "info";
+    }
+
+    /** Replays the agent's handshake transcript into the app's log console, one line per entry. */
+    private void streamTranscript(InjectResult result) {
+        if (result == null) {
+            return;
+        }
+        for (String line : result.transcript()) {
+            if (line == null || line.isBlank()) {
+                continue;
+            }
+            String upper = line.toUpperCase(java.util.Locale.ROOT);
+            String level = upper.contains("ERROR") ? "error" : upper.contains("WARN") ? "warn" : "info";
+            ui("log", level, "agent: " + line);
+        }
     }
 
     private static String blankTo(String s, String fallback) {

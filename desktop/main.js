@@ -206,8 +206,12 @@ function copyLogs() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1080,
-    height: 700,
+    // Flush to the GUI card (.frame is 1040×660). Sizing the content area to exactly the card means
+    // there is no margin ring around it — the rounded window IS the GUI, with nothing but the smooth
+    // corners showing. (A larger window left a transparent ring that the card's drop-shadow filled
+    // as a dark "box".)
+    width: 1040,
+    height: 660,
     useContentSize: true,
     resizable: false,
     maximizable: false,

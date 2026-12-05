@@ -15,10 +15,12 @@ import java.util.List;
  * Dependency-free logging for the agent.
  *
  * <p>The agent runs inside a foreign JVM (Minecraft) where we cannot assume SLF4J, Log4j or any
- * particular logging framework is on a classloader we can see. So this writes to {@code stderr}
- * (which Minecraft's launcher captures into its own log) and, when a log path is supplied, mirrors
- * every line to a file the injector can read back. Every line is also retained in memory so the
- * handshake report can include the full transcript.</p>
+ * particular logging framework is on a classloader we can see. So every line is retained in memory
+ * (the handshake report carries the full transcript back to the injector, which shows it in the
+ * Wraith app's log panel) and, when a log path is supplied, mirrored to a file the injector can read
+ * back. It does <em>not</em> write to {@code stderr} by default, because that would surface agent
+ * lines in the game launcher's own console (e.g. Prism) instead of in the Wraith app; pass
+ * {@code -Dwraith.agent.console=true} to also echo locally for debugging.</p>
  *
  * <p>All methods are safe to call from any thread and never throw: a logger that fails must never
  * take the host game down with it.</p>
@@ -33,7 +35,11 @@ public final class AgentLog {
     private final Object lock = new Object();
 
     AgentLog(Path file) {
-        this.console = System.err;
+        // We run inside the game JVM, so writing to System.err would surface every agent line in the
+        // game launcher's own console (e.g. Prism). Keep the agent silent there by default — the full
+        // transcript is carried back to the injector and shown in the Wraith app's log panel instead,
+        // so all Wraith logs live in one place. Set -Dwraith.agent.console=true to also echo locally.
+        this.console = Boolean.getBoolean("wraith.agent.console") ? System.err : null;
         this.file = file;
         if (file != null) {
             try {
@@ -66,13 +72,15 @@ public final class AgentLog {
         String line = stamp + "  " + level + "  " + message;
         synchronized (lock) {
             transcript.add(line);
-            try {
-                console.println(PREFIX + level.trim() + "  " + message);
-                if (t != null) {
-                    t.printStackTrace(console);
+            if (console != null) {
+                try {
+                    console.println(PREFIX + level.trim() + "  " + message);
+                    if (t != null) {
+                        t.printStackTrace(console);
+                    }
+                } catch (Throwable ignored) {
+                    // never let logging break the host
                 }
-            } catch (Throwable ignored) {
-                // never let logging break the host
             }
             if (file != null) {
                 try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8,

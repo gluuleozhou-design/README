@@ -657,6 +657,10 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
 /* Electron frameless-window drag: data-drag areas move the window; controls stay clickable. */
 [data-drag]{-webkit-app-region:drag}
 button,a,input,select,textarea,[role=button],[role=tab],[role=switch],.mode-btn,.ed-btn,.nav-item,.btn,.chip,.switch,.profile,.orb,.wc,.wc *,[data-no-drag]{-webkit-app-region:no-drag}
+/* Standalone app (no preview backdrop): the window is transparent and sized flush to the card, so
+   the heavy outer drop-shadow has nothing to fall onto and would only bleed a dark halo into the
+   transparent corners. Drop it — the thin accent ring on .window carries the edge. */
+body:not(.preview) .frame-glow{box-shadow:none}
 </style>
 </head>
 <body>
@@ -1477,7 +1481,11 @@ function placeSparks() {
 
 /* ════════════════════════ fit / window ════════════════════════ */
 function fit() {
-  var pad = 40, s = Math.min((window.innerWidth - pad) / 1040, (window.innerHeight - pad) / 660, 1);
+  // In the standalone app the window is sized flush to the 1040×660 card, so reserve no padding —
+  // the card fills the window and all you see is its rounded corners. The browser demo keeps a 40px
+  // margin so the card floats on the preview backdrop.
+  var pad = window.javaBridge ? 0 : 40;
+  var s = Math.min((window.innerWidth - pad) / 1040, (window.innerHeight - pad) / 660, 1);
   s = Math.max(s, 0.2); S.scale = s;
   el.frame.style.setProperty('--s', s);
   el.frame.style.webkitTransform = el.frame.style.transform = 'scale(' + s + ')';
@@ -1772,7 +1780,7 @@ var Demo = {
 /* ════════════════════════ boot ════════════════════════ */
 function boot() {
   cacheEls();
-  if (!IS_FX) document.body.classList.add('preview');
+  if (!IS_FX && !window.javaBridge) document.body.classList.add('preview');
   hydrate(document);
   placeSparks(); drawStars();
   $('#lotusBg').innerHTML = lotusSVG('bg', [[0, 'rgb(var(--acc-hi))', .26], [.55, 'rgb(var(--acc))', .13], [1, 'rgb(var(--acc-lo))', .03]]);
