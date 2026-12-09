@@ -527,6 +527,7 @@ body:not(.noanim) .modal{animation:modalIn .26s var(--ease)}
 .ss-hl,.ss-ta{position:absolute;inset:0;margin:0;padding:10px 12px;font:inherit;white-space:pre;overflow:auto;tab-size:2;border:0;letter-spacing:0;word-spacing:0}
 .ss-hl{pointer-events:none;color:var(--tx);overflow:hidden}
 .ss-ta{background:transparent;color:transparent;caret-color:var(--g1);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.ss-ta:focus,.ss-ta:focus-visible{outline:none}
 .ss-ta::selection{background:rgba(114,219,154,.22);-webkit-text-fill-color:transparent}
 .ss-hl .h-c{color:var(--g1)}.ss-hl .h-a{color:var(--blue)}.ss-hl .h-f{color:#86A9CC}.ss-hl .h-v{color:#D6EBDD}.ss-hl .h-m{color:var(--tx3);font-style:italic}.ss-hl .h-x{color:var(--err);text-decoration:underline wavy rgba(224,139,127,.6);text-underline-offset:3px}.ss-hl .h-o{opacity:.4}
 .ss-an{border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 12px;flex:none}
@@ -3782,7 +3783,8 @@ const Panel = {
     const m = nextMilestone();
     this.fName.textContent = m.name;
     this.fBar.style.width = Math.min(100, m.p * 100) + '%';
-    this.fEta.textContent = m.p >= 1 ? 'ready' : C.total > 0 ? '~' + fmtDur((m.cost - m.have) / C.total) : '';
+    const eta = C.total > 0 ? (m.cost - m.have) / C.total : Infinity;
+    this.fEta.textContent = m.p >= 1 ? 'ready' : eta < 86400 ? '~' + fmtDur(eta) : fmtP(Math.min(1, m.p), 1);
   },
   affordable(cat) {
     for (const it of this.items(cat)) {
@@ -3973,16 +3975,16 @@ function renderHint(txt, el) {
   parts.forEach((p, i) => { if (i % 2) el.append(h('span', { class: 'chip', title: 'Click to type into the terminal', onclick: () => { typeCommand(p); Sound.play('click'); } }, p)); else el.append(p); });
 }
 function checkAchievements() {
+  const got = [];
   for (const a of ACH) {
     if (state.ach[a.id]) continue;
     let ok = false; try { ok = a.test(); } catch (e) { ok = false; }
-    if (ok) {
-      state.ach[a.id] = now();
-      toast({ kind: 'ach', icon: a.icon, title: a.name, body: a.desc + ' · +2% production', ms: 5500, sound: 'achieve' });
-      log('sys', `Achievement unlocked: ${a.name}`);
-      saveSoon();
-    }
+    if (ok) { state.ach[a.id] = now(); got.push(a); log('sys', `Achievement unlocked: ${a.name}`); }
   }
+  if (!got.length) return;
+  if (got.length <= 2) got.forEach((a, i) => toast({ kind: 'ach', icon: a.icon, title: a.name, body: a.desc + ' · +2% production', ms: 5500, sound: i ? false : 'achieve' }));
+  else toast({ kind: 'ach', icon: 'trophy', title: `${got.length} UNLOCKED`, body: got.map(a => a.name).join(' · ') + ` · +${got.length * 2}% production`, ms: 6500, sound: 'achieve', actions: [{ label: 'View achievements', fn: () => WM.open('achievements') }] });
+  saveSoon();
 }
 const UI = {};
 function cacheUI() { for (const id of ['balVal', 'balRate', 'balTot', 'balClick', 'tbRate', 'tbMining', 'tbDot', 'tbUptime', 'tbClock', 'tbOs', 'tbAi', 'tbEvolve', 'sysEff', 'sysLoad', 'sysLoadBar', 'sysMeter', 'sysProc', 'sysScr', 'sysSB', 'spLine', 'spArea', 'holo']) UI[id] = $('#' + id); }
