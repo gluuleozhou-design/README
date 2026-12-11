@@ -1,0 +1,14 @@
+@font-face { font-family: 'Inter'; font-weight: 400; src: url('fonts/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; src: url('fonts/inter-latin-500-normal.woff2') format('woff2'); }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; cursor: crosshair; user-select: none;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; color: #ecebf7; }
+.shade { position: fixed; inset: 0; background: rgba(4, 4, 10, .28); }
+.h, .v { position: fixed; background: rgba(214, 210, 255, .55); box-shadow: 0 0 8px rgba(190, 184, 255, .8); pointer-events: none; display: none; }
+.h { left: 0; right: 0; height: 1px; }
+.v { top: 0; bottom: 0; width: 1px; }
+.badge { position: fixed; padding: 10px 14px; border-radius: 10px; background: rgba(12, 12, 20, .92);
+  border: 1px solid rgba(215, 213, 255, .3); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 20px -6px rgba(178,172,255,.55);
+  pointer-events: none; display: none; min-width: 150px; }
+.b-title { font-size: 13px; font-weight: 500; }
+.b-coords { margin-top: 3px; font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.b-hint { margin-top: 2px; font-size: 11px; color: #8f8da6; }

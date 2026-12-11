@@ -1,0 +1,65 @@
+{
+  "name": "nova-autoclicker",
+  "version": "1.0.0",
+  "description": "NOVA \u2014 a high-precision autoclicker for Windows (Electron + native SendInput).",
+  "author": "NOVA",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64",
+    "dist:setup": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "koffi": "2.16.4"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.nova.autoclicker",
+    "productName": "NOVA",
+    "executableName": "NOVA",
+    "copyright": "NOVA Autoclicker",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "package.json",
+      "src/**/*",
+      "assets/icon.png",
+      "!node_modules/koffi/build/koffi/{darwin_*,freebsd_*,linux_*,musl_*,openbsd_*,win32_arm64,win32_ia32}{,/**}",
+      "!node_modules/koffi/{src,vendor,doc,lib}{,/**}",
+      "!node_modules/koffi/*.md"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "NOVA-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "NOVA-${version}-setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "NOVA"
+    },
+    "compression": "maximum"
+  }
+}

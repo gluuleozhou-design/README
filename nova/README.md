@@ -1,0 +1,71 @@
+# NOVA Autoclicker
+
+A precision autoclicker for Windows. The UI is HTML/CSS running in Electron (bundled Chromium), and the clicks come from a native engine thread that calls Win32 `SendInput` directly.
+
+![NOVA](assets/icon.png)
+
+## Download / run
+
+`npm run dist` builds **`dist/NOVA-1.0.0-portable.exe`**, a single self-contained exe with nothing to install. Settings are saved to `%APPDATA%\NOVA\settings.json`.
+
+> The exe is not code-signed, so Windows SmartScreen may say "Windows protected your PC" the first time.
+> Click **More info → Run anyway**.
+
+## Features
+
+| | |
+|---|---|
+| **Click mode** | Left, Right, Middle, Mouse 4, Mouse 5. Swapped primary/secondary buttons are handled. |
+| **Rate** | Set it as CPS (0.001 – 50,000) **or** as an exact interval in h / m / s / ms (fractional ms, down to 20 µs). The two are linked. |
+| **Click type** | Single, double or triple per tick. |
+| **Randomization** | ±0–90 % jitter on every gap, to make timing look human. |
+| **Hold duration** | How long each press is held (0 = instant down/up). |
+| **Timing precision** | *Efficient* (sleep only, lowest CPU), *Balanced* (hi-res sleep + short spin, the default), *Exact* (spins on a time-critical thread). |
+| **Position** | Follow the cursor, or lock clicks to a fixed screen point (with a crosshair picker that works across monitors). |
+| **Stop after** | Never, after N clicks, or after N seconds. |
+| **Hotkey** | Any key (with Ctrl/Shift/Alt) or Mouse 3/4/5. Works globally. *Toggle* or *Hold-to-click* mode. |
+| **Window guard** | Never clicks on NOVA itself, so the Start button is safe to use. |
+| **Live meter** | Measured CPS and click count while running. |
+
+## How it reaches thousands of CPS cleanly
+
+* **Native injection.** `SendInput` is called through [Koffi](https://koffi.dev) (a prebuilt N-API FFI), with no helper process, no PowerShell and no per-click allocation. The `INPUT` records are prebuilt in a Buffer, and the layout is checked against the Windows SDK headers.
+* **Dedicated engine thread.** The click loop runs on a `worker_thread` at `THREAD_PRIORITY_HIGHEST` (`TIME_CRITICAL` in *Exact* mode), with `timeBeginPeriod(1)` set. The UI and the main process can't stall it.
+* **Drift-free schedule.** Clicks are placed on an absolute timeline (`due += interval`), so the error never adds up.
+* **Hybrid waiting.** Long gaps sleep on `Atomics.wait`, which Stop interrupts instantly. Short gaps use a **high-resolution waitable timer** (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`), and the last fraction of a millisecond is spun on the high-resolution clock.
+* **Atomic batching.** If several clicks are due within one timer tick (for example at 10,000+ CPS), they go out in one `SendInput` call, which Windows inserts into the input stream without interleaving.
+* **No bursts.** After a system stall, any backlog older than 50 ms is dropped and the timeline re-syncs. Nothing is fired all at once.
+
+Measured accuracy of the scheduler over 2 s runs:
+
+| target CPS | efficient | balanced | exact |
+|---:|---:|---:|---:|
+| 15 | 15.0 | 15.0 | 15.0 |
+| 1,000 | 1,000.1 | 999.8 | 1,000.2 |
+| 10,000 | 9,998.4 | 9,999.1 | 9,998.4 |
+| 50,000 | 49,989 | 49,993 | 49,991 |
+
+> Most applications cannot *process* tens of thousands of clicks a second, even though NOVA can generate them.
+> If a target app lags, lower the rate or use the *Efficient* profile.
+> Windows also blocks injected input into programs running **as administrator** unless NOVA is elevated too.
+
+## Develop
+
+```bash
+npm install
+npm start          # run the app (on non-Windows it runs in simulation mode, without sending real clicks)
+npm run dist       # build dist/NOVA-<version>-portable.exe (works from Linux too; no Wine needed)
+npm run dist:setup # optional NSIS installer
+```
+
+```
+src/main/main.js                  window, IPC, hotkey → engine wiring, position picker
+src/main/settings.js              defaults, validation, persistence
+src/main/engine/engine.js         main-thread controller (shared memory, stats, self-healing worker)
+src/main/engine/clicker-worker.js the click loop
+src/main/engine/hotkey-worker.js  global hotkey polling (GetAsyncKeyState)
+src/main/engine/backend.js        Win32 bindings (SendInput, timers, cursor) + mock backend
+src/renderer/                     the UI (HTML/CSS/JS, sandboxed, strict CSP)
+```
+
+Fonts: Inter (SIL OFL 1.1, see `src/renderer/fonts/OFL-Inter.txt`).

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>NOVA Autoclicker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="window">
+    <!-- Glowing chamfered frame (drawn as SVG so the outline can glow outside the clip). -->
+    <svg class="frame-svg" viewBox="0 0 964 604" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e9e8ff" stop-opacity=".95" />
+          <stop offset=".35" stop-color="#9a97c9" stop-opacity=".55" />
+          <stop offset=".62" stop-color="#bdbbe8" stop-opacity=".7" />
+          <stop offset="1" stop-color="#f1f0ff" stop-opacity=".95" />
+        </linearGradient>
+        <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+        <filter id="glow-wide" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="9" />
+        </filter>
+        <radialGradient id="flare">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".9" />
+          <stop offset=".25" stop-color="#cfcaff" stop-opacity=".45" />
+          <stop offset="1" stop-color="#8f88ff" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <path class="frame-glow wide" d="M26 1 H938 L963 26 V578 L938 603 H26 L1 578 V26 Z" />
+      <path class="frame-glow" d="M26 1 H938 L963 26 V578 L938 603 H26 L1 578 V26 Z" />
+      <path class="frame-line" d="M26 1 H938 L963 26 V578 L938 603 H26 L1 578 V26 Z" />
+      <!-- light flares on the edge, as in the reference -->
+      <ellipse cx="482" cy="1" rx="160" ry="5" fill="url(#flare)" />
+      <ellipse cx="482" cy="603" rx="120" ry="4" fill="url(#flare)" />
+      <ellipse cx="963" cy="340" rx="4" ry="90" fill="url(#flare)" />
+      <ellipse cx="1" cy="150" rx="3" ry="60" fill="url(#flare)" opacity=".6" />
+    </svg>
+
+    <div class="frame">
+      <canvas id="stars" class="stars" aria-hidden="true"></canvas>
+      <div class="deco" aria-hidden="true">
+        <div class="header-arc"></div>
+        <div class="header-beam"></div>
+      </div>
+
+      <!-- Header ---------------------------------------------------------->
+      <header class="header drag">
+        <div class="brand">
+          <canvas id="logo" class="logo" width="172" height="112" aria-hidden="true"></canvas>
+          <div class="wordmark">
+            <div class="wordmark-title">NOVA</div>
+            <div class="wordmark-sub">AUTOCLICKER</div>
+          </div>
+        </div>
+        <div class="window-controls no-drag">
+          <button class="wc" id="btn-min" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+          </button>
+          <button class="wc" id="btn-close" title="Close" aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="body">
+        <!-- Sidebar ------------------------------------------------------->
+        <aside class="sidebar">
+          <nav class="nav">
+            <button class="nav-item active" data-page="settings">
+              <svg class="nav-icon gear" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)" />
+              </svg>
+              <span>Settings</span>
+            </button>
+            <button class="nav-item" data-page="advanced">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+              </svg>
+              <span>Advanced</span>
+            </button>
+            <button class="nav-item" data-page="about">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><circle cx="12" cy="7.6" r=".6" class="fill" />
+              </svg>
+              <span>About</span>
+            </button>
+          </nav>
+          <div class="planet" aria-hidden="true"></div>
+          <div class="status">
+            <span class="status-dot" id="status-dot"></span>
+            <span class="status-text" id="status-text">Ready</span>
+            <span class="status-sep"></span>
+          </div>
+        </aside>
+
+        <!-- Main ---------------------------------------------------------->
+        <main class="main">
+          <div class="card">
+            <!-- SETTINGS -->
+            <section class="page active" id="page-settings">
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="1.3" class="fill" />
+                  <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" />
+                </svg>
+                <div class="row-text">
+                  <div class="row-title">Click Mode</div>
+                  <div class="row-desc">Choose your clicking method.</div>
+                </div>
+                <div class="row-control">
+                  <div class="select" id="sel-button" tabindex="0" role="listbox" aria-label="Click mode">
+                    <span class="select-value">Left Click</span>
+                    <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+                    <div class="select-menu">
+                      <div class="opt" data-value="left">Left Click</div>
+                      <div class="opt" data-value="right">Right Click</div>
+                      <div class="opt" data-value="middle">Middle Click</div>
+                      <div class="opt" data-value="x1">Mouse 4 (Back)</div>
+                      <div class="opt" data-value="x2">Mouse 5 (Forward)</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" />
+                </svg>
+                <div class="row-text">
+                  <div class="row-title">CPS</div>
+                  <div class="row-desc">Clicks per second<span id="cps-hint"></span></div>
+                </div>
+                <div class="row-control">
+                  <div class="spin">
+                    <input id="in-cps" class="spin-input" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Clicks per second" />
+                    <div class="spin-btns">
+                      <button class="spin-btn" data-dir="1" tabindex="-1" aria-label="Increase"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5" /></svg></button>
+                      <button class="spin-btn" data-dir="-1" tabindex="-1" aria-label="Decrease"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></svg></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row row-tall">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2.5" y="6" width="19" height="12" rx="2" />
+                  <path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12h.01M18 12h.01M8 14.8h8" />
+                </svg>
+                <div class="row-text">
+                  <div class="row-title">Hotkey</div>
+                  <div class="row-desc" id="hotkey-desc">Set a hotkey to toggle.</div>
+                  <label class="switch-line">
+                    <span class="switch"><input type="checkbox" id="in-hotkey-enabled" /><span class="knob"></span></span>
+                    <span>Enable Hotkey</span>
+                  </label>
+                </div>
+                <div class="row-control top">
+                  <button class="keybox" id="btn-hotkey" title="Click, then press a key or mouse side button">F6</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ADVANCED -->
+            <section class="page scroll" id="page-advanced">
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Click Interval</div>
+                  <div class="row-desc">Exact delay between clicks. Linked to CPS.</div>
+                </div>
+                <div class="row-control interval">
+                  <label class="unit"><input id="in-h" type="text" inputmode="numeric" spellcheck="false" /><span>h</span></label>
+                  <label class="unit"><input id="in-m" type="text" inputmode="numeric" spellcheck="false" /><span>m</span></label>
+                  <label class="unit"><input id="in-s" type="text" inputmode="numeric" spellcheck="false" /><span>s</span></label>
+                  <label class="unit wide"><input id="in-ms" type="text" inputmode="decimal" spellcheck="false" /><span>ms</span></label>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5l7.5 15.5 2-6 6-2z" transform="translate(-3 0)" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Click Type</div>
+                  <div class="row-desc">Clicks delivered on every tick.</div>
+                </div>
+                <div class="row-control">
+                  <div class="seg" data-key="clickType">
+                    <button data-value="1">Single</button><button data-value="2">Double</button><button data-value="3">Triple</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h3l2.5-6 4 13 3-9 2 2h4.5" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Randomization</div>
+                  <div class="row-desc" id="jitter-desc">Humanize timing. Off.</div>
+                </div>
+                <div class="row-control">
+                  <div class="slider-wrap">
+                    <input type="range" id="in-jitter" min="0" max="90" step="1" aria-label="Randomization percent" />
+                    <span class="slider-val" id="jitter-val">0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="6" /><path d="M12 2.5v6" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Hold Duration</div>
+                  <div class="row-desc">How long each press is held. 0 = instant.</div>
+                </div>
+                <div class="row-control">
+                  <label class="unit solo"><input id="in-hold" type="text" inputmode="decimal" spellcheck="false" /><span>ms</span></label>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" class="fill" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Timing Precision</div>
+                  <div class="row-desc" id="precision-desc"></div>
+                </div>
+                <div class="row-control">
+                  <div class="seg" data-key="precision">
+                    <button data-value="efficient">Efficient</button><button data-value="balanced">Balanced</button><button data-value="exact">Exact</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row row-tall">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Click Position</div>
+                  <div class="row-desc">Follow the cursor, or lock to a screen point.</div>
+                </div>
+                <div class="row-control col">
+                  <div class="seg" data-key="position.mode">
+                    <button data-value="cursor">Cursor</button><button data-value="fixed">Fixed</button>
+                  </div>
+                  <div class="pos-line" id="pos-line">
+                    <label class="unit small"><span>X</span><input id="in-x" type="text" inputmode="numeric" spellcheck="false" /></label>
+                    <label class="unit small"><span>Y</span><input id="in-y" type="text" inputmode="numeric" spellcheck="false" /></label>
+                    <button class="ghost" id="btn-pick">Pick</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row row-tall">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Stop After</div>
+                  <div class="row-desc">Run forever, or end automatically.</div>
+                </div>
+                <div class="row-control col">
+                  <div class="seg" data-key="stop.mode">
+                    <button data-value="never">Never</button><button data-value="count">Clicks</button><button data-value="time">Time</button>
+                  </div>
+                  <div class="pos-line" id="stop-line">
+                    <label class="unit wide" id="stop-count-wrap"><input id="in-stop-count" type="text" inputmode="numeric" spellcheck="false" /><span>clicks</span></label>
+                    <label class="unit wide" id="stop-time-wrap"><input id="in-stop-time" type="text" inputmode="decimal" spellcheck="false" /><span>sec</span></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M8 14.8h8" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Hotkey Behavior</div>
+                  <div class="row-desc">Toggle on press, or click only while held.</div>
+                </div>
+                <div class="row-control">
+                  <div class="seg" data-key="hotkey.mode">
+                    <button data-value="toggle">Toggle</button><button data-value="hold">Hold</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Window Guard</div>
+                  <div class="row-desc">Hold clicks while the cursor is over NOVA.</div>
+                </div>
+                <div class="row-control">
+                  <label class="switch"><input type="checkbox" id="in-guard" /><span class="knob"></span></label>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="1.5" /><path d="M8 4h12.5v12.5" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Always on Top</div>
+                  <div class="row-desc">Keep NOVA above other windows.</div>
+                </div>
+                <div class="row-control">
+                  <label class="switch"><input type="checkbox" id="in-ontop" /><span class="knob"></span></label>
+                </div>
+              </div>
+
+              <div class="row">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>
+                <div class="row-text">
+                  <div class="row-title">Reset</div>
+                  <div class="row-desc">Restore every setting to its default.</div>
+                </div>
+                <div class="row-control">
+                  <button class="ghost" id="btn-reset">Reset to defaults</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ABOUT -->
+            <section class="page scroll" id="page-about">
+              <div class="about">
+                <div class="about-head">
+                  <div class="about-title">NOVA <span>Autoclicker</span></div>
+                  <div class="about-ver" id="about-ver">Version 1.0.0</div>
+                </div>
+                <p class="about-lead">
+                  A precision autoclicker. Clicks are injected with native <b>SendInput</b> from a dedicated
+                  high‑priority engine thread on an absolute, drift‑free timeline — from one click every few
+                  minutes up to tens of thousands per second.
+                </p>
+                <div class="facts" id="facts"></div>
+                <div class="tips">
+                  <div class="tip"><b>Hotkey</b> works globally, even while NOVA is minimized. In <i>Hold</i> mode it clicks only while the key is held.</div>
+                  <div class="tip"><b>Very high CPS:</b> NOVA can generate far more clicks than most programs process. If a target lags, lower the rate or use the <i>Efficient</i> profile.</div>
+                  <div class="tip"><b>Admin apps:</b> Windows blocks input into programs running as administrator unless NOVA is also run as administrator.</div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <button class="start" id="btn-start">
+            <svg class="start-icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+            <svg class="start-icon stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+            <span class="start-label">Start</span>
+          </button>
+
+          <div class="meter" title="Live clicks per second">
+            <span class="meter-text" id="meter-text"></span>
+            <span class="bars" id="bars"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </main>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <script src="keys.js"></script>
+  <script src="cosmos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
