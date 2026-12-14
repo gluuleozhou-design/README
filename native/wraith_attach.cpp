@@ -59,7 +59,8 @@ static void writeCommandString(int fd, const char* s) {
         off += n;
     }
     char nul = '\0';
-    (void) write(fd, &nul, 1);
+    ssize_t ignored = write(fd, &nul, 1);
+    (void) ignored;
 }
 
 static std::string linuxAttach(const char* pidStr, const char* agentPath, const char* options) {
@@ -153,7 +154,11 @@ static std::string linuxAttach(const char* pidStr, const char* agentPath, const 
 // are valid there) and the data block itself. No globals, no imports, tiny stack.
 typedef HMODULE (WINAPI *GetModuleHandleA_t)(LPCSTR);
 typedef FARPROC (WINAPI *GetProcAddress_t)(HMODULE, LPCSTR);
-typedef jint (*EnqueueOperation_t)(const char*, const char*, const char*, const char*, const char*);
+// Must match HotSpot's exported entry exactly:
+//   jint JNICALL JVM_EnqueueOperation(char* cmd, char* arg0, char* arg1, char* arg2, char* pipename)
+// JNICALL is __stdcall on 32-bit Windows (ignored on x64), so spelling it keeps the call ABI-correct
+// on both. (Modern Minecraft JVMs are 64-bit, where there is only one calling convention anyway.)
+typedef jint (JNICALL *EnqueueOperation_t)(char*, char*, char*, char*, char*);
 
 typedef struct _WraithData {
     GetModuleHandleA_t fGetModuleHandle;
@@ -208,77 +213,131 @@ static std::string windowsAttach(const char* pidStr, const char* agentPath, cons
     snprintf(data.pipename, sizeof(data.pipename),
              "\\\\.\\pipe\\wraith_attach_%lu_%lu", (unsigned long) pid, (unsigned long) GetTickCount());
 
-    // Named pipe the in-target JVM_EnqueueOperation writes its result to.
-    HANDLE hPipe = CreateNamedPipeA(
-        data.pipename, PIPE_ACCESS_INBOUND, PIPE_TYPE_BYTE | PIPE_WAIT,
-        1, 4096, 4096, 10000, nullptr);
-    if (hPipe == INVALID_HANDLE_VALUE) {
-        CloseHandle(hProc);
-        char e[64]; snprintf(e, sizeof(e), "ERR:CreateNamedPipe failed (%lu)", (unsigned long) GetLastError());
-        return e;
-    }
-
-    // Copy the thread code + the data block into the target.
+    // Copy the thread stub + its data block into the target. The stub is self-contained and
+    // position-independent (it only ever dereferences the data-block pointer it is handed and calls
+    // through the function pointers inside that block), so a byte copy runs correctly at any address.
     SIZE_T stubLen = (SIZE_T) ((char*) &wraithRemoteThreadEnd - (char*) &wraithRemoteThread);
-    if (stubLen == 0 || stubLen > 4096) stubLen = 1024; // defensive
+    if (stubLen == 0 || stubLen > 4096) stubLen = 1024; // defensive; the real stub is ~160 bytes
 
     LPVOID remoteCode = VirtualAllocEx(hProc, nullptr, stubLen, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     LPVOID remoteData = VirtualAllocEx(hProc, nullptr, sizeof(WraithData), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     if (!remoteCode || !remoteData) {
         if (remoteCode) VirtualFreeEx(hProc, remoteCode, 0, MEM_RELEASE);
         if (remoteData) VirtualFreeEx(hProc, remoteData, 0, MEM_RELEASE);
-        CloseHandle(hPipe); CloseHandle(hProc);
+        CloseHandle(hProc);
         return "ERR:VirtualAllocEx failed in target";
     }
 
     SIZE_T written = 0;
-    BOOL ok = WriteProcessMemory(hProc, remoteCode, (LPCVOID) &wraithRemoteThread, stubLen, &written)
-           && WriteProcessMemory(hProc, remoteData, &data, sizeof(WraithData), &written);
-    if (!ok) {
+    BOOL wrote = WriteProcessMemory(hProc, remoteCode, (LPCVOID) &wraithRemoteThread, stubLen, &written)
+              && WriteProcessMemory(hProc, remoteData, &data, sizeof(WraithData), &written);
+    if (!wrote) {
         VirtualFreeEx(hProc, remoteCode, 0, MEM_RELEASE);
         VirtualFreeEx(hProc, remoteData, 0, MEM_RELEASE);
-        CloseHandle(hPipe); CloseHandle(hProc);
+        CloseHandle(hProc);
         return "ERR:WriteProcessMemory failed";
     }
+
+    // Overlapped named pipe the target's attach listener connects back to with its result. We arm the
+    // connection *before* launching the remote thread so the listener can never connect before we are
+    // listening, and the manual-reset event stays signalled once it does — so there is no race.
+    HANDLE hPipe = CreateNamedPipeA(
+        data.pipename, PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_WAIT,
+        1, 4096, 4096, 0, nullptr);
+    if (hPipe == INVALID_HANDLE_VALUE) {
+        VirtualFreeEx(hProc, remoteCode, 0, MEM_RELEASE);
+        VirtualFreeEx(hProc, remoteData, 0, MEM_RELEASE);
+        CloseHandle(hProc);
+        char e[64]; snprintf(e, sizeof(e), "ERR:CreateNamedPipe failed (%lu)", (unsigned long) GetLastError());
+        return e;
+    }
+
+    OVERLAPPED ov;
+    memset(&ov, 0, sizeof(ov));
+    ov.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr); // manual-reset, initially non-signalled
+    bool connected = false;
+    if (ConnectNamedPipe(hPipe, &ov)) {
+        connected = true;                                   // connected synchronously (rare)
+    } else if (GetLastError() == ERROR_PIPE_CONNECTED) {
+        connected = true;                                   // a client beat the overlapped arm
+    }
+    // Otherwise ERROR_IO_PENDING: the connect is armed and ov.hEvent will signal when it completes.
 
     HANDLE hThread = CreateRemoteThread(hProc, nullptr, 0,
         (LPTHREAD_START_ROUTINE) remoteCode, remoteData, 0, nullptr);
     if (!hThread) {
+        if (ov.hEvent) CloseHandle(ov.hEvent);
+        CloseHandle(hPipe);
         VirtualFreeEx(hProc, remoteCode, 0, MEM_RELEASE);
         VirtualFreeEx(hProc, remoteData, 0, MEM_RELEASE);
-        CloseHandle(hPipe); CloseHandle(hProc);
+        CloseHandle(hProc);
         char e[64]; snprintf(e, sizeof(e), "ERR:CreateRemoteThread failed (%lu)", (unsigned long) GetLastError());
         return e;
     }
 
-    // Wait for the target's JVM to connect to the pipe and write its response.
+    // JVM_EnqueueOperation only *enqueues* the load and returns at once, so the remote thread finishes
+    // quickly; a separate JVM attach-listener thread then runs the agent and connects back to the pipe.
+    // So: (1) join the remote thread (bounded) to catch a hard "couldn't find jvm.dll / entry point"
+    // failure, then (2) wait (bounded) for the listener to connect. Every wait has a timeout — a
+    // listener that never comes can never wedge the injector; the caller just falls back to the
+    // Attach API, exactly as for any other ERR.
+    std::string errOut;
+    WaitForSingleObject(hThread, 10000);
+    DWORD threadExit = STILL_ACTIVE;
+    GetExitCodeThread(hThread, &threadExit);
+    if (threadExit == 101)      errOut = "ERR:could not locate jvm.dll in target";
+    else if (threadExit == 102) errOut = "ERR:JVM_EnqueueOperation not found in target";
+
+    if (!connected && errOut.empty()) {
+        // Allow a heavy agentmain / client bootstrap to finish before the listener replies.
+        if (WaitForSingleObject(ov.hEvent, 30000) == WAIT_OBJECT_0) {
+            DWORD got = 0;
+            connected = GetOverlappedResult(hPipe, &ov, &got, FALSE);
+        }
+    }
+
+    // Read whatever the listener wrote (bounded), overlapped so a stalled write cannot wedge us.
     std::string response;
-    if (ConnectNamedPipe(hPipe, nullptr) || GetLastError() == ERROR_PIPE_CONNECTED) {
+    if (connected && errOut.empty()) {
         char buf[512];
-        DWORD got = 0;
-        while (ReadFile(hPipe, buf, sizeof(buf), &got, nullptr) && got > 0) {
+        for (;;) {
+            OVERLAPPED rov;
+            memset(&rov, 0, sizeof(rov));
+            rov.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+            DWORD got = 0;
+            BOOL rok = ReadFile(hPipe, buf, sizeof(buf), &got, &rov);
+            if (!rok && GetLastError() == ERROR_IO_PENDING) {
+                if (WaitForSingleObject(rov.hEvent, 10000) == WAIT_OBJECT_0) {
+                    rok = GetOverlappedResult(hPipe, &rov, &got, FALSE);
+                } else {
+                    CancelIoEx(hPipe, &rov);
+                    CloseHandle(rov.hEvent);
+                    break;
+                }
+            }
+            CloseHandle(rov.hEvent);
+            if (!rok || got == 0) break;
             response.append(buf, got);
             if (response.size() > 65536) break;
         }
     }
 
-    WaitForSingleObject(hThread, 10000);
-    DWORD threadExit = 0;
-    GetExitCodeThread(hThread, &threadExit);
-
-    CloseHandle(hThread);
+    if (ov.hEvent) CloseHandle(ov.hEvent);
     DisconnectNamedPipe(hPipe);
     CloseHandle(hPipe);
+    CloseHandle(hThread);
     VirtualFreeEx(hProc, remoteCode, 0, MEM_RELEASE);
     VirtualFreeEx(hProc, remoteData, 0, MEM_RELEASE);
     CloseHandle(hProc);
 
-    if (threadExit == 101) return "ERR:could not locate jvm.dll in target";
-    if (threadExit == 102) return "ERR:JVM_EnqueueOperation not found in target";
+    if (!errOut.empty()) return errOut;
 
     std::string trimmed = response;
     while (!trimmed.empty() && (trimmed.back() == '\n' || trimmed.back() == '\r' || trimmed.back() == '\0'))
         trimmed.pop_back();
+    // The load command was delivered (enqueued). Return OK even on an empty pipe reply so the Java
+    // side proceeds to read the handshake — the handshake file is the real verdict — rather than
+    // treating a slow/absent pipe reply as a failure.
     return std::string("OK:") + trimmed;
 }
 #endif // _WIN32

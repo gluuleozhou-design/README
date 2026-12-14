@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.OffsetDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,9 +30,17 @@ public final class AgentLog {
 
     private static final String PREFIX = "[WRAITH-AGENT] ";
 
+    /**
+     * Upper bound on the in-memory transcript. The injection report carries the transcript back once,
+     * but this log also captures the injected client's own lines (see {@code LogQuieter}) for the life
+     * of the game, so the buffer is capped and keeps the most recent lines; the full history still
+     * goes to {@link #file}.
+     */
+    private static final int MAX_TRANSCRIPT = 5000;
+
     private final PrintStream console;
     private final Path file;
-    private final List<String> transcript = new ArrayList<>();
+    private final ArrayDeque<String> transcript = new ArrayDeque<>();
     private final Object lock = new Object();
 
     AgentLog(Path file) {
@@ -71,7 +80,10 @@ public final class AgentLog {
         String stamp = OffsetDateTime.now().toString();
         String line = stamp + "  " + level + "  " + message;
         synchronized (lock) {
-            transcript.add(line);
+            transcript.addLast(line);
+            while (transcript.size() > MAX_TRANSCRIPT) {
+                transcript.removeFirst();
+            }
             if (console != null) {
                 try {
                     console.println(PREFIX + level.trim() + "  " + message);

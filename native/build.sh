@@ -9,7 +9,8 @@ mkdir -p "$OUT"
 echo "[linux]   libwraith_attach.so"
 g++ -O1 -fPIC -shared -fno-exceptions -fno-rtti \
   -I"$JDK/include" -I"$JDK/include/linux" \
-  "$DIR/wraith_attach.cpp" -o "$OUT/libwraith_attach.so"
+  "$DIR/wraith_attach.cpp" -o "$OUT/libwraith_attach.so" \
+  -static-libgcc -static-libstdc++
 
 echo "[windows] wraith_attach.dll"
 x86_64-w64-mingw32-g++ -O0 -fno-exceptions -fno-rtti -fno-reorder-functions -fno-stack-protector \

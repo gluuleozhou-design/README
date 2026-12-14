@@ -54,6 +54,7 @@ public final class WraithAgent {
         report.phase = phase;
         Path clientJar = opts.clientJar();
         report.clientJar = clientJar == null ? "" : clientJar.toString();
+        WraithTransformer transformer = null;
 
         try {
             if (!ENGAGED.compareAndSet(false, true)) {
@@ -77,7 +78,7 @@ public final class WraithAgent {
                     + " classes=" + env.loadedClassCount);
 
             // Install the generic instrumentation surface (retransform-capable where supported).
-            WraithTransformer transformer = new WraithTransformer(log);
+            transformer = new WraithTransformer(log);
             boolean canRetransform = inst.isRetransformClassesSupported();
             inst.addTransformer(transformer, canRetransform);
             log.info("Instrumentation surface installed (retransform=" + canRetransform + ")");
@@ -100,9 +101,16 @@ public final class WraithAgent {
                 report.ok = false;
                 report.message = "classpath-augmentation-failed";
                 ENGAGED.set(false); // nothing was loaded — let the user retry
+                removeTransformer(inst, transformer, log); // leave no transformer behind on a no-op
                 finish(report, log, opts);
                 return;
             }
+
+            // Keep the client's own logging inside Wraith: make its Log4j logger non-additive so its
+            // lines never bubble up to the game console the launcher (Prism, …) is reading, and mirror
+            // them into the injector's own log instead. Done reflectively against the game's Log4j, so
+            // it works for any client build with no client-side change.
+            LogQuieter.quiet(graft.loader, log, log);
 
             // Hand control to the client's injected entry point (lives inside the client jar).
             String clientStatus = invokeClientEntry(graft.loader, inst, opts, log);
@@ -116,13 +124,42 @@ public final class WraithAgent {
                 // did nothing — otherwise a retry short-circuits to a misleading "already-engaged".
                 ENGAGED.set(false);
             }
+
+            // No breadcrumbs: the client is in control now and carries its own hooks (mixins are
+            // applied by Fabric at launch; any post-attach bytecode editing the client wants, it
+            // installs itself on the Instrumentation it was handed). The agent's own generic
+            // pass-through transformer has served its purpose as a liveness probe — remove it so a
+            // completed injection leaves no lingering Wraith transformer on the class-loading path.
+            removeTransformer(inst, transformer, log);
         } catch (Throwable fatal) {
             report.ok = false;
             report.message = "fatal: " + fatal;
             log.error("Fatal error during injection", fatal);
             ENGAGED.set(false); // allow a retry after a hard failure
+            removeTransformer(inst, transformer, log); // don't strand our transformer after a failure
         } finally {
             finish(report, log, opts);
+        }
+    }
+
+    /**
+     * Removes the agent's generic pass-through transformer from the JVM once it is no longer needed,
+     * so injection leaves nothing of ours on the class-load path. Null-safe and never throws: a
+     * cleanup step must never be the thing that fails an otherwise-successful injection.
+     */
+    private static void removeTransformer(Instrumentation inst, WraithTransformer transformer, AgentLog log) {
+        if (inst == null || transformer == null) {
+            return;
+        }
+        try {
+            long seen = transformer.seenCount();
+            long fresh = transformer.freshSinceInstall();
+            boolean removed = inst.removeTransformer(transformer);
+            log.info("Instrumentation transformer removed (" + (removed ? "ok" : "was-not-registered")
+                    + "; it observed " + seen + " class loads, " + fresh + " fresh since attach) — "
+                    + "no Wraith transformer remains on the class-load path");
+        } catch (Throwable t) {
+            log.warn("Could not remove the agent transformer (left installed): " + t);
         }
     }
 
