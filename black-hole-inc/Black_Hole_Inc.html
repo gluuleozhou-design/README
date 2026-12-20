@@ -38,6 +38,7 @@ input,textarea{font-family:inherit}
 .bname i{font-style:normal;color:var(--muted);letter-spacing:.2em}
 .res-wrap{display:flex;gap:8px;flex:1;justify-content:center;min-width:0;overflow-x:auto;scrollbar-width:none}
 .res-wrap::-webkit-scrollbar{display:none}
+.res-wrap.ovf{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .res{display:flex;align-items:center;gap:9px;padding:6px 13px 6px 8px;border-radius:13px;background:rgba(255,255,255,.035);
   border:1px solid var(--line);min-width:124px;flex:none;position:relative;cursor:default;transition:border-color .2s}
 .res:hover{border-color:var(--line2)}
@@ -47,6 +48,7 @@ input,textarea{font-family:inherit}
 .res.bump .v{animation:bump .3s}
 @keyframes bump{40%{transform:scale(1.12);color:#fff}}
 .res.hide{display:none}
+#res-x{cursor:pointer}
 .classchip{display:flex;flex-direction:column;gap:4px;padding:6px 12px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line);min-width:150px;cursor:pointer}
 .classchip .ct{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;gap:8px}
 .classchip .ct b{color:var(--text);font-size:12px;letter-spacing:.12em}
@@ -362,6 +364,15 @@ input.txt{background:rgba(0,0,0,.35);border:1px solid var(--line2);border-radius
   .cgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .bm .t{font-size:20px}
 }
+@media (max-width:480px){
+  .brand,#btn-sound{display:none}
+  .res-wrap{gap:4px;justify-content:space-between}
+  .res{padding:4px 6px 4px 4px;gap:4px;border-radius:11px}
+  .res svg{width:17px;height:17px}
+  .res .v{font-size:12.5px}
+  .res .r{font-size:9.5px}
+  #res-x .r,#res-dm .r{display:none}
+}
 @media (max-height:560px){ #odwrap{display:none} }
 @media (max-height:500px){
   #bottomhud{align-items:flex-end;padding-right:10px}
@@ -380,6 +391,7 @@ input.txt{background:rgba(0,0,0,.35);border:1px solid var(--line2);border-radius
     <radialGradient id="gM" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#f4eeff"/><stop offset=".4" stop-color="#b9a6ff"/><stop offset="1" stop-color="#4a36b8"/></radialGradient>
     <radialGradient id="gD" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#ffe199"/><stop offset="1" stop-color="#e88a2a"/></radialGradient>
     <radialGradient id="gDM" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f3dcff"/><stop offset=".35" stop-color="#a45cff"/><stop offset=".8" stop-color="#3a0d80"/><stop offset="1" stop-color="#14022e"/></radialGradient>
+    <linearGradient id="gX" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff8ff"/><stop offset=".45" stop-color="#7b7dff"/><stop offset="1" stop-color="#e05cff"/></linearGradient>
     <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#c98a1c"/></linearGradient>
   </defs>
 </svg>
@@ -1019,12 +1031,13 @@ const ICONS = {
   res_e: `<circle cx="12" cy="12" r="10.2" fill="url(#gE)" stroke="none"/><circle cx="12" cy="12" r="10.2" stroke="#bff4ff" stroke-width=".8" opacity=".6"/><path d="M13.2 5.2L8 13h3.6l-1 5.8 5.2-7.8h-3.6z" fill="#ffffff" stroke="none"/>`,
   res_m: `<circle cx="12" cy="12" r="7.6" fill="url(#gM)" stroke="none"/><ellipse cx="12" cy="12" rx="11" ry="3.7" fill="none" stroke="#d9ccff" stroke-width="1.3" transform="rotate(-20 12 12)"/>`,
   res_d: `<path d="M11 2.5c.9 5 2.6 6.6 7.5 7.5-4.9.9-6.6 2.5-7.5 7.5-.9-5-2.6-6.6-7.5-7.5 4.9-.9 6.6-2.5 7.5-7.5z" fill="url(#gD)" stroke="none"/><circle cx="18.6" cy="18.2" r="2.1" fill="url(#gD)" stroke="none"/><circle cx="5" cy="19" r="1.3" fill="#ffe3a3" stroke="none"/>`,
+  res_x: `<path d="M7 3.5h10l4 5.2L12 21 3 8.7z" fill="url(#gX)" stroke="none"/><path d="M3 8.7h18M9.6 3.5 8 8.7 12 21l4-12.3-1.6-5.2" stroke="#eafcff" stroke-width="1" opacity=".7"/>`,
   res_dm: `<circle cx="12" cy="12" r="9.2" fill="url(#gDM)" stroke="none"/><circle cx="12" cy="12" r="3.8" fill="#07010f" stroke="none"/><circle cx="12" cy="12" r="10.8" fill="none" stroke="#c79bff" stroke-width="1" opacity=".75"/>`,
   trophy: `<path d="M8 3.5h8v5.5a4 4 0 0 1-8 0z"/><path d="M12 13v4M8.5 20.5h7"/>`,
 };
 function svg(name, cls = '') { return `<svg viewBox="0 0 24 24" class="ico ${cls}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkle}</svg>`; }
-const CUR_IC = { e: 'res_e', m: 'res_m', d: 'res_d', dm: 'res_dm' };
-const CUR_NAME = { e: 'Energy', m: 'Mass', d: 'Cosmic Dust', dm: 'Dark Matter' };
+const CUR_IC = { e: 'res_e', m: 'res_m', d: 'res_d', x: 'res_x', dm: 'res_dm' };
+const CUR_NAME = { e: 'Energy', m: 'Mass', d: 'Cosmic Dust', x: 'Rare Materials', dm: 'Dark Matter' };
 
 /* ---------------- procedural material icons ---------------- */
 const MAT_IMG = {};
@@ -3035,6 +3048,7 @@ const RES_DEF = [
   { id: 'e', tip: 'Gravitational Energy — the main currency. Earned from clicks, consumed objects and passive emitters.' },
   { id: 'm', tip: 'Mass — gained from consumed objects. Spent on gravity & accretion upgrades and collapses. Lifetime mass raises your Gravitational Class.' },
   { id: 'd', tip: 'Cosmic Dust — sifted from asteroids and events. Spent on discovery upgrades, collapses and material fusion.' },
+  { id: 'x', tip: 'Rare Materials — crafting components dropped by special objects and events. Collapse them into new black holes. Click to open your materials.' },
   { id: 'dm', tip: 'Dark Matter — earned through Universal Collapse. Spent in the Dark Matter Lab on permanent upgrades and Dark Matter species.' },
 ];
 const NAV = [
@@ -3058,6 +3072,7 @@ const UI = {
     const rw = $('#reswrap');
     rw.innerHTML = RES_DEF.map(r => '<div class="res" id="res-' + r.id + '" title="' + esc(r.tip) + '">' + svg(CUR_IC[r.id]) + '<div><div class="v tnum">0</div><div class="r tnum"></div></div></div>').join('');
     RES_DEF.forEach(r => { const el = $('#res-' + r.id); this.resEls[r.id] = { el, v: el.querySelector('.v'), r: el.querySelector('.r'), last: '', lastR: '' }; });
+    $('#res-x').onclick = () => { AU.init(); this.panel === 'materials' ? this.closePanel() : this.openPanel('materials'); };
     $('#classchip').onclick = () => this.classModal();
     $('#btn-settings').innerHTML = svg('settings'); $('#btn-settings').onclick = () => this.toggle('settings');
     $('#btn-sound').onclick = () => { S.settings.mute = !S.settings.mute; AU.init(); AU.volumes(); this.soundIcon(); if (this.panel === 'settings') this.render(); };
@@ -3515,13 +3530,17 @@ const UI = {
   /* ------------------------------ TICK ------------------------------ */
   tick() {
     // resources
-    const vals = { e: S.energy, m: S.mass, d: S.dust, dm: S.dm };
-    const rates = { e: '+' + fmt(G.rates.eps) + '/s', m: '+' + fmt(G.rates.mps) + '/s', d: '+' + fmt(G.rates.dps, 2) + '/s', dm: S.maxClass >= PRESTIGE_CLASS || S.prestiges ? (dmPreview() ? '+' + fmt(dmPreview()) + ' on collapse' : 'Dark Matter') : 'Dark Matter' };
+    let mx = 0; for (const k in S.mats) mx += S.mats[k] || 0;
+    const bt = S.totals.bestTier;
+    const vals = { e: S.energy, m: S.mass, d: S.dust, x: mx, dm: S.dm };
+    const rates = { e: '+' + fmt(G.rates.eps) + '/s', m: '+' + fmt(G.rates.mps) + '/s', d: '+' + fmt(G.rates.dps, 2) + '/s', x: bt >= 0 ? 'Best: ' + RAR[bt].name : 'Materials', dm: S.maxClass >= PRESTIGE_CLASS || S.prestiges ? (dmPreview() ? '+' + fmt(dmPreview()) + ' on collapse' : 'Dark Matter') : 'Dark Matter' };
     for (const k in this.resEls) {
       const R = this.resEls[k], v = fmt(vals[k]);
       if (v !== R.last) { R.v.textContent = v; R.last = v; }
       if (rates[k] !== R.lastR) { R.r.textContent = rates[k]; R.lastR = rates[k]; }
     }
+    this.resEls.x.el.classList.toggle('hide', !(mx > 0 || bt >= 0));
+    if (G.real - (this._ovfT || 0) > 1) { this._ovfT = G.real; const rw = $('#reswrap'); rw.classList.toggle('ovf', rw.scrollWidth > rw.clientWidth + 2 && rw.scrollLeft + rw.clientWidth < rw.scrollWidth - 4); }
     this.resEls.dm.el.classList.toggle('hide', !(S.dm > 0 || S.totals.dmEarned > 0 || S.maxClass >= 6));
     const c = curClass(), lo = classReq(c), hi = classReq(c + 1);
     $('#cls-n').textContent = roman(c); $('#cls-bar').style.width = (clamp((S.uni.mass - lo) / (hi - lo), 0, 1) * 100) + '%';
