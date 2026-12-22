@@ -154,6 +154,7 @@ ipcMain.on('wraith:send', (_e, action, json) => {
     case 'openDataFolder': shell.openPath(dataDir()).catch(() => {}); break;
     case 'openLink': openLink(json); break;
     case 'copyLogs': copyLogs(); break;
+    case 'moveWindow': moveWindow(json); break;
     case 'navigate': break; // page-only
     default: sendToBridge(action, json);
   }
@@ -203,6 +204,17 @@ function copyLogs() {
   } catch (e) {
     if (win && !win.isDestroyed()) win.webContents.send('wraith:ui', 'toast', ['Could not read log file', 'bad']);
   }
+}
+
+// Custom frameless-window drag: the renderer owns the drag (so it can read the grab point and the
+// pointer velocity for the drag-tilt physics) and streams the window's new top-left here, ~once per
+// animation frame. Absolute positioning (cursor − grab offset) so there is no accumulated drift.
+function moveWindow(json) {
+  if (!win || win.isDestroyed()) return;
+  let x, y;
+  try { const p = JSON.parse(json || '{}'); x = p.x; y = p.y; } catch (e) { return; }
+  if (typeof x !== 'number' || typeof y !== 'number' || !isFinite(x) || !isFinite(y)) return;
+  try { win.setPosition(Math.round(x), Math.round(y)); } catch (e) { /* ignore */ }
 }
 
 // ---------------------------------------------------------------- window

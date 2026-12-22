@@ -667,7 +667,9 @@ i[data-icon]{display:inline-flex;font-style:normal;line-height:0}
 </style>
 <style>
 /* Electron frameless-window drag: data-drag areas move the window; controls stay clickable. */
-[data-drag]{-webkit-app-region:drag}
+/* Window dragging is handled in JS (drag-tilt physics below), not OS app-region drag;
+   [data-drag] still marks the grab areas and isDragRegion()/the physics read it. */
+[data-drag]{-webkit-app-region:no-drag}
 button,a,input,select,textarea,[role=button],[role=tab],[role=switch],.mode-btn,.ed-btn,.nav-item,.btn,.chip,.switch,.profile,.orb,.wc,.wc *,[data-no-drag]{-webkit-app-region:no-drag}
 /* Standalone app (no preview backdrop): the window is transparent and sized flush to the card, so
    the heavy outer drop-shadow has nothing to fall onto and would only bleed a dark halo into the
@@ -1841,13 +1843,14 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       ctx.decodeAudioData(arr.buffer, function (buf) { buffers[name] = buf; }, function () {});
     } catch (e) {}
   }
-  function play(name, vol) {
+  function play(name, vol, rate) {
     if (!enabled) return;
     var c = ensureCtx(); if (!c) return;
     if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
     var buf = buffers[name]; if (!buf) return;
     try {
       var src = c.createBufferSource(); src.buffer = buf;
+      if (rate && rate > 0) { try { src.playbackRate.value = rate; } catch (e) {} }
       var g = c.createGain(); g.gain.value = (vol == null ? 1 : vol);
       src.connect(g); g.connect(c.destination); src.start(0);
     } catch (e) {}
@@ -1882,7 +1885,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     if (el && el === lastHoverEl && !el.contains(e.relatedTarget)) lastHoverEl = null;
   }, true);
 
-  // Click — a deep thock; toggles get the crisp switch tick, the primary action a touch louder.
+  // Click — a heavy two-stage mechanical clunk; toggles keep the crisp switch tick, the primary action louder.
   document.addEventListener('pointerdown', function (e) {
     ensureCtx(); // the first gesture unlocks WebAudio
     if (e.button != null && e.button !== 0) return;
@@ -1892,25 +1895,148 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     else play('click', 0.78);
   }, true);
 
-  // Success / error chimes, driven by the real injection state machine.
+  // Stage ticks + success / error chimes, driven by the real injection state machine.
+  // Every stage that passes (setProgress) gets a crisp mechanical tick, pitched up as the bar climbs
+  // toward 100% — a satisfying ladder that resolves into the warm "locked in" chime when it finishes.
+  var lastStagePct = -1;
   function wrapState() {
     var ui = window.WraithUI;
     if (!ui || typeof ui.setState !== 'function' || ui.__sndWrapped) return !!(ui && ui.__sndWrapped);
     var orig = ui.setState;
     ui.setState = function (state) {
       if (state !== lastState) {
-        if (state === 'active') play('success', 0.9);
+        if (state === 'active') play('success', 0.95);
         else if (state === 'error') play('error', 0.9);
+        else if (state === 'working') lastStagePct = -1; // a fresh run — reset the stage ladder
         lastState = state;
       }
       return orig.apply(this, arguments);
     };
+    if (typeof ui.setProgress === 'function') {
+      var origProg = ui.setProgress;
+      ui.setProgress = function (pct, label, mode) {
+        var p = +pct || 0;
+        if (p < lastStagePct - 1) lastStagePct = -1;        // progress jumped backwards => new run
+        if (p !== lastStagePct) {
+          lastStagePct = p;
+          var r = 1.0 + Math.max(0, Math.min(p, 100)) / 100 * 0.45; // 1.00 → 1.45 as it climbs
+          play('stage', 0.9, r);
+        }
+        return origProg.apply(this, arguments);
+      };
+    }
     ui.__sndWrapped = true;
     return true;
   }
   if (!wrapState()) {
     var n = 0, iv = setInterval(function () { if (wrapState() || ++n > 60) clearInterval(iv); }, 80);
   }
+})();
+</script>
+<script>
+/* ════════════════════════ Wraith window drag physics ════════════════════════
+   The frameless window is dragged in JS (not OS app-region drag) so we own the grab
+   point and the pointer velocity. While you drag, the GUI card tilts in 3D pivoting
+   from exactly where you grabbed it, on an under-damped spring: shove it back and
+   forth and it wobbles, and the faster you drag the harder it leans (clamped). Let go
+   and it springs flat with a little overshoot. Only runs in the real app (it needs the
+   window bridge to move the OS window); the browser preview has no window to move. */
+(function () {
+  'use strict';
+  var bridge = window.javaBridge;
+  if (!bridge || typeof bridge.send !== 'function') return;   // preview / no OS window
+  var frame = document.getElementById('frame');
+  var stage = document.getElementById('stage');
+  if (!frame || !stage) return;
+
+  // perspective belongs on the parent so rotateX/Y on the card renders as real depth
+  stage.style.perspective = '1700px';
+  stage.style.perspectiveOrigin = '50% 45%';
+  frame.style.willChange = 'transform';
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  // start a drag only from a [data-drag] grab area, never from a control (mirrors isDragRegion)
+  function dragStartOK(e) {
+    if (e.button != null && e.button !== 0) return false;
+    var t = e.target;
+    if (!t || !t.closest) return false;
+    if (t.closest('button, input, a, select, textarea, .menu, .drawer, [role=button], [role=tab], [role=switch], [data-nodrag], [data-no-drag]')) return false;
+    return !!t.closest('[data-drag]');
+  }
+
+  // spring state (degrees) + pointer tracking
+  var rx = 0, ry = 0, vrx = 0, vry = 0, tx = 0, ty = 0, lift = 0;
+  var dragging = false, pid = null, raf = 0;
+  var grabX = 0, grabY = 0, lastSX = 0, lastSY = 0, lastMoveT = 0;
+  var smVX = 0, smVY = 0, pendX = 0, pendY = 0, pendMove = false;
+  var STIFF = 180, DAMP = 13, VEL2DEG = 6.5, MAXDEG = 14;
+
+  // the window carries a base UI scale (fit() sets transform:scale(--s)); fold it into the tilt so a
+  // drag never resets the window size, and restore exactly it when the tilt settles.
+  function baseScale() { var v = parseFloat(frame.style.getPropertyValue('--s')); return (v && v > 0) ? v : 1; }
+
+  function loop() {
+    raf = 0;
+    var dt = 1 / 60;
+    if (dragging) {
+      if (now() - lastMoveT > 45) { smVX *= 0.80; smVY *= 0.80; } // paused mid-drag → ease flat
+      ty = clamp(smVX * VEL2DEG, -MAXDEG, MAXDEG);                // horizontal drag → rotateY
+      tx = clamp(-smVY * VEL2DEG, -MAXDEG, MAXDEG);              // vertical drag   → rotateX
+    } else {
+      ty = 0; tx = 0; smVX *= 0.80; smVY *= 0.80;
+    }
+    // under-damped spring → overshoot/wobble
+    vrx += (STIFF * (tx - rx) - DAMP * vrx) * dt; rx += vrx * dt;
+    vry += (STIFF * (ty - ry) - DAMP * vry) * dt; ry += vry * dt;
+    lift += ((dragging ? 1 : 0) - lift) * 0.18;
+
+    if (pendMove) { pendMove = false; try { bridge.send('moveWindow', JSON.stringify({ x: pendX, y: pendY })); } catch (e) {} }
+
+    var bs = baseScale();
+    frame.style.transform = 'translateZ(0) rotateX(' + rx.toFixed(3) + 'deg) rotateY(' + ry.toFixed(3) + 'deg) scale(' + (bs * (1 + lift * 0.004)).toFixed(4) + ')';
+
+    if (!dragging && Math.abs(rx) < 0.02 && Math.abs(ry) < 0.02 &&
+        Math.abs(vrx) < 0.06 && Math.abs(vry) < 0.06 && lift < 0.01) {
+      frame.style.transform = 'scale(' + baseScale() + ')'; frame.style.transformOrigin = 'center center'; return; // settled → fit()'s resting transform
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+
+  window.addEventListener('pointerdown', function (e) {
+    if (dragging || !dragStartOK(e)) return;
+    dragging = true; pid = e.pointerId;
+    var r = frame.getBoundingClientRect();
+    grabX = e.clientX; grabY = e.clientY;                       // grab offset within the window
+    frame.style.transformOrigin = (e.clientX - r.left) + 'px ' + (e.clientY - r.top) + 'px'; // pivot = where you grabbed
+    lastSX = e.screenX; lastSY = e.screenY; lastMoveT = now(); smVX = smVY = 0;
+    try { frame.setPointerCapture(pid); } catch (e2) {}
+    kick();
+  }, true);
+
+  window.addEventListener('pointermove', function (e) {
+    if (!dragging || (pid != null && e.pointerId !== pid)) return;
+    var t = now(), dmt = Math.max(1, t - lastMoveT);
+    var ix = clamp((e.screenX - lastSX) / dmt, -8, 8);          // px/ms, spike-clamped
+    var iy = clamp((e.screenY - lastSY) / dmt, -8, 8);
+    smVX = smVX * 0.4 + ix * 0.6; smVY = smVY * 0.4 + iy * 0.6;
+    lastSX = e.screenX; lastSY = e.screenY; lastMoveT = t;
+    pendX = Math.round(e.screenX - grabX); pendY = Math.round(e.screenY - grabY); // grab stays glued to cursor
+    pendMove = true; kick();
+  }, true);
+
+  function endDrag(e) {
+    if (!dragging) return;
+    if (pid != null && e && e.pointerId != null && e.pointerId !== pid) return;
+    dragging = false;
+    try { if (pid != null) frame.releasePointerCapture(pid); } catch (e2) {}
+    pid = null; kick(); // spring settles flat with a wobble
+  }
+  window.addEventListener('pointerup', endDrag, true);
+  window.addEventListener('pointercancel', endDrag, true);
+  window.addEventListener('lostpointercapture', endDrag, true);
 })();
 </script>
 </body>
