@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Deepcore</title>
-<meta name="claude:search" content="Deepcore is a playable low-poly 3D mining clicker and idle game. You break rock deposits, collect ore, sell it for coins, refine metals and gemstones in a forge, craft pickaxes and drills, set gems into them, descend through eight underground zones and prestige. Dark atmospheric look with faceted crystals. Progress saves in the browser.">
+<meta name="claude:search" content="Deepcore is a playable low-poly 3D mining clicker and idle game. You break rock deposits, collect ore, sell it for coins, refine metals and gemstones in a forge, craft pickaxes and drills, set gems into them, condense stock into rare assemblies, build and launch up to three tunnel bores that earn on their own, descend through eight underground zones and prestige. Dark atmospheric look with faceted crystals. Progress saves in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,7 +121,7 @@ img{display:block;max-width:100%;-webkit-user-drag:none}
 
 /* panel */
 #panel{grid-area:panel;background:var(--p1);display:flex;flex-direction:column;overflow:hidden;z-index:4}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--p1)}
+#tabs{display:grid;grid-template-columns:repeat(5,auto);background:var(--p1)}
 #tabs button{height:50px;text-align:center;font-weight:600;color:var(--mut);position:relative;transition:color .15s,background .15s}
 #tabs button:hover{color:var(--ink)}#tabs button.on{color:var(--ink);background:var(--p2);box-shadow:inset 0 3px 0 var(--acc)}
 #tabs em{position:absolute;top:9px;right:8px;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
@@ -155,11 +155,17 @@ img{display:block;max-width:100%;-webkit-user-drag:none}
 .shut{color:var(--mut);font-size:13.5px;padding:10px 0}
 .line{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:10px}
 .line button{aspect-ratio:1;background:var(--p2);display:grid;place-items:center;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);position:relative}
-.line button:hover{background:var(--p3)}.line button.on{background:var(--p4)}.line img{width:90%}.line .no img{filter:brightness(0) invert(.32)}.line .eq::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc)}
+.line button:hover{background:var(--p3)}.line button.on{background:var(--p4)}.line img{width:90%}.line .no img{filter:brightness(0) invert(.32)}.line button::before{content:"";position:absolute;left:0;right:7px;bottom:0;height:3px;background:var(--rc);opacity:.8}.line .no::before{opacity:.35}.line .eq::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc)}
 .attrs{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:3px}.attrs li{font-weight:600}.attrs li::first-letter{text-transform:uppercase}
 #panel{transition:opacity .5s}.reveal #panel{opacity:.06;pointer-events:none}#banner{z-index:1}#stage.cin #banner{opacity:0}
 .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.kv b{display:block;font:600 19px/1.2 var(--disp)}.kv span{color:var(--mut);font-size:13px}
 .need{display:grid;gap:5px;margin:8px 0 14px}.need div{display:flex;align-items:center;gap:9px;font-weight:500}.need img{width:32px;height:32px}.need span{margin-left:auto;font-weight:600;color:var(--mut)}.need .ok span{color:var(--good)}
+.need button{display:flex;align-items:center;gap:9px;font-weight:500;width:100%}.need button:hover{color:var(--acc)}
+.six{grid-template-columns:repeat(6,minmax(0,1fr))}.six button{aspect-ratio:auto;height:62px}.six img{width:54px}.six .no img{filter:brightness(.42) saturate(.6)}.six .no:hover img,.six .no.on img{filter:brightness(.75) saturate(.8)}#newslot .sec{margin-top:26px}
+.tun{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.tun button{background:var(--p2);padding:9px 11px 11px;color:var(--mut);font-size:13px;line-height:1.3;border-bottom:3px solid var(--rc,var(--p4))}.tun button:hover{background:var(--p3)}.tun .on{background:var(--p4);color:var(--ink)}.tun b{display:block;font:600 15px/1.3 var(--disp);color:var(--ink)}
+.bp{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:7px 0;box-shadow:0 1px 0 var(--p3)}.bp img,.bp i{width:62px;height:50px;object-fit:contain}.bp i{background:var(--p2);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}.bp h3{font-weight:700;font-size:15px;color:var(--rc)}.bp p{color:var(--mut);font-size:13.5px;line-height:1.35}.bp p::first-letter{text-transform:uppercase}
+.zs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0 10px}.zs button{height:34px;background:linear-gradient(112deg,var(--c1) 0 60%,var(--c2) 60%);clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);opacity:.5}.zs button:hover{opacity:.8}.zs .on{opacity:1;box-shadow:inset 0 -4px 0 var(--ink)}.zs .no{background:var(--p2);cursor:default;display:grid;place-items:center;color:var(--dim)}
+.rec.new h3 b{color:var(--rc)}.ing button{display:inline-flex;align-items:center;gap:3px;color:inherit}.ing button:hover{color:var(--ink)}
 .big{width:100%;min-height:50px;font-size:16px}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 14px}
 .slots button{background:var(--p2);padding:10px 6px 11px;text-align:center;font-size:13px;line-height:1.3;color:var(--mut);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);min-height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -171,6 +177,13 @@ img{display:block;max-width:100%;-webkit-user-drag:none}
 /* overlays */
 #veil{position:fixed;inset:0;background:#050409;z-index:20;opacity:0;pointer-events:none;transition:opacity .45s;display:grid;place-content:center;text-align:center;gap:8px}
 #veil.on{opacity:1}#veil h2{font:700 clamp(30px,5vw,54px)/1.05 var(--disp);color:var(--vc)}#veil p{font-size:17px;color:var(--mut)}
+#yard,#yfade{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}#yfade{background:#050409;z-index:1;visibility:visible}
+#stage.yard #yard{opacity:1;visibility:visible;transition:opacity .4s}#stage.yard #gl{cursor:grab;touch-action:none}
+#stage.yard #shelf,#stage.yard #plate,#stage.yard #goals,#stage.yard #strata,#stage.yard #streak,#stage.yard #hint,#stage.yard #event,#stage.yard #card,#stage.yard #zcard{display:none}
+#y-name{position:absolute;left:26px;top:20px;text-shadow:0 1px 10px #000,0 0 3px #000}#y-name h2{font:700 32px/1.1 var(--disp);color:var(--rc,var(--ink))}#y-name p{margin-top:4px;font-size:15px;color:#d8d2e6}#y-name p b{color:var(--rc);font-weight:700}
+#y-bar{position:absolute;left:26px;right:26px;bottom:24px;display:flex;gap:22px;align-items:end;justify-content:center;text-shadow:0 1px 8px #000}#y-bar .hold{flex:1;max-width:520px;font-weight:600;display:grid;grid-template-columns:1fr auto;gap:7px 12px}#y-bar .hold>b{font:600 19px/1.2 var(--disp)}#y-bar .hold .pb{grid-column:1/-1;height:10px;background:rgba(255,255,255,.15);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#y-bar .hold .pb i{background:var(--gold)}
+#y-bar .btn{min-height:62px;padding:0 34px;font-size:18px;flex-direction:column;gap:0;line-height:1.25;text-shadow:none}#y-bar .btn small{font-size:13px;opacity:.8}#y-bar p{font-size:16px;font-weight:600;text-align:center}
+#stage.yard.cin #yard,#stage.yard.go #y-bar{opacity:0}
 #cine{position:absolute;inset:0;z-index:3;pointer-events:none}
 #cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:0;background:#050409;transition:height .45s cubic-bezier(.2,.8,.2,1)}#cine::before{top:0}#cine::after{bottom:0}
 #cine.on::before,#cine.on::after{height:11%}
@@ -179,7 +192,7 @@ img{display:block;max-width:100%;-webkit-user-drag:none}
 #stage.cin #shelf,#stage.cin #plate,#stage.cin #goals,#stage.cin #strata,#stage.cin #streak,#stage.cin #hint{opacity:.0;transition:opacity .3s}
 #stage #shelf,#stage #plate,#stage #goals,#stage #strata{transition:opacity .4s}
 #rev{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 20px 5%;gap:10px;pointer-events:none;opacity:0;transition:opacity .7s;text-shadow:0 2px 20px #000}
-#rev.on{opacity:1;pointer-events:auto}#rev h2{font:700 clamp(30px,4vw,50px)/1 var(--disp);color:var(--rvc)}#rev p{max-width:52ch;font-size:16px}#rev ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;max-width:640px;font-weight:700;font-size:15px}#rev li::first-letter{text-transform:uppercase}#rev .btn{margin-top:8px;min-height:48px;padding:0 30px;text-shadow:none}
+#rev h4{margin:0 0 -4px;font:600 18px/1.2 var(--disp)}#rev.on{opacity:1;pointer-events:auto}#rev h2{font:700 clamp(30px,4vw,50px)/1 var(--disp);color:var(--rvc)}#rev p{max-width:52ch;font-size:16px}#rev ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px;max-width:640px;font-weight:700;font-size:15px}#rev li::first-letter{text-transform:uppercase}#rev .btn{margin-top:8px;min-height:48px;padding:0 30px;text-shadow:none}
 #app.reveal #hud,#app.reveal #floats{opacity:0;pointer-events:none}#app.reveal #hud *{pointer-events:none!important}
 #modal{position:fixed;inset:0;z-index:15;background:rgba(5,4,9,.78);display:grid;place-items:center;padding:16px}
 #dlg{background:var(--p1);width:min(860px,100%);max-height:min(720px,100%);display:flex;flex-direction:column;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);animation:cin .2s}
@@ -210,7 +223,7 @@ textarea{width:100%;height:74px;background:var(--bg);color:var(--ink);border:1px
 #strata{left:10px;top:12px;width:34px;bottom:116px}#goals{left:58px;top:12px;width:42%}#goals button:nth-child(n+3){display:none}#plate{top:12px;right:12px;width:40%}#plate h2{font-size:15.5px}#plate p{display:none}
 #shelf{left:10px;right:10px;bottom:8px;gap:3px 8px}.tile{width:56px;height:64px}.tile img{width:38px;height:38px}#bag{min-height:68px}#sellall{min-height:64px;padding:0 13px}#card{bottom:112px;left:10px;width:min(326px,calc(100% - 20px));max-height:calc(100% - 124px);overflow:auto}#zcard{left:52px;top:10px;width:min(330px,calc(100% - 64px));max-height:calc(100% - 20px)}
 #streak{bottom:118px;right:14px}#streak b{font-size:26px}#hint{bottom:112px;font-size:14px}#event{top:66px;right:12px;font-size:13.5px;padding:6px 11px 8px}#toasts{top:106px;right:12px}#banner b{font-size:25px}#banner{top:34%}
-#tabs button{height:44px}#view{height:176px}#body{padding:10px 14px 20px}.set{grid-template-columns:1fr;gap:4px}.set>*{margin-bottom:8px}.two{grid-template-columns:1fr}#dlg header{padding:14px 12px 8px 18px;gap:10px 16px}#dc{padding:4px 18px 22px}}
+#tabs button{height:44px;font-size:13px}#y-name{left:14px;top:12px}#y-name h2{font-size:22px}#y-name p{font-size:13.5px}#y-bar{left:14px;right:14px;bottom:14px;gap:14px}#y-bar .btn{min-height:52px;padding:0 20px;font-size:16px}#y-bar .hold>b{font-size:16px}#view{height:176px}#body{padding:10px 14px 20px}.set{grid-template-columns:1fr;gap:4px}.set>*{margin-bottom:8px}.two{grid-template-columns:1fr}#dlg header{padding:14px 12px 8px 18px;gap:10px 16px}#dc{padding:4px 18px 22px}}
 @media(max-width:480px){.stat.w4{display:none}#goals{width:40%}#goals button{font-size:13px}#view{height:140px}}
 @media(max-height:640px) and (min-width:861px){#view{height:170px}#strata{bottom:136px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
@@ -259,9 +272,11 @@ textarea{width:100%;height:74px;background:var(--bg);color:var(--ink);border:1px
       <div id="streak"><b></b><span></span></div>
       <div id="hint"></div>
       <div id="shelf"><div id="shtabs"></div><div id="bag" class="live"></div><button class="btn gold" id="sellall" data-a="sellall"></button></div>
+      <div id="yard"><div id="y-name"></div><div id="y-bar" class="live"></div></div>
       <div id="card" hidden></div>
       <div id="zcard" hidden></div>
     </div>
+    <div id="yfade"></div>
     <div id="cine"><div></div></div>
     <div id="rev"></div>
   </main>
@@ -294,7 +309,7 @@ const Core = (() => {
     rare:      { name: 'Rare',      c: '#79b4f2', o: 2, luck: 1 },
     epic:      { name: 'Epic',      c: '#b48cff', o: 3, luck: 1.15 },
     legendary: { name: 'Legendary', c: '#ffc46b', o: 4, luck: 1.25 },
-    mythic:    { name: 'Mythic',    c: '#ff7ac6', o: 5, luck: 1.25 },
+    mythic:    { name: 'Mythic',    c: '#ff9fd6', o: 5, luck: 1.25 },
   };
 
   /* anim: how the ore leaves the rock when it is found */
@@ -408,23 +423,72 @@ const Core = (() => {
   }
   const RECI = Object.fromEntries(REC.map(r => [r.id, r]));
 
+  /* ── Tunnel bores ──
+     Refined metal is condensed into frames (structure) and cores (power). Each grade
+     swallows several of the grade below it, so the last grade holds thousands of ingots. */
+  const RK = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+  const COMP = [
+    { id: 'f1', line: 'frame', g: 1, name: 'Steel Truss',        c: '#8f99b0', in: { steel: 3, r_iron: 3 }, d: 'Riveted steel, the skeleton of every bore.' },
+    { id: 'k1', line: 'core',  g: 1, name: 'Copper Coil',        c: '#e58a55', in: { r_copper: 6, r_silver: 2 }, d: 'Six ingots drawn into a single winding.' },
+    { id: 'f2', line: 'frame', g: 2, name: 'Cobalt Frame',       c: '#5a83ff', in: { f1: 3, r_cobalt: 6, r_silver: 4 }, d: 'Trusses pressed together and shot through with cobalt.' },
+    { id: 'k2', line: 'core',  g: 2, name: 'Gold Dynamo',        c: '#ffc850', in: { k1: 3, r_gold: 6, r_cobalt: 3 }, d: 'Coils rewound in gold. It hums before it is switched on.' },
+    { id: 'f3', line: 'frame', g: 3, name: 'Platinum Frame',     c: '#e6ebf8', in: { f2: 3, r_plat: 8 }, d: 'Cobalt under platinum, ground to a mirror.' },
+    { id: 'k3', line: 'core',  g: 3, name: 'Luminite Cell',      c: '#7df3ff', in: { k2: 3, r_lumin: 10 }, d: 'Dynamos sealed in glass with a century of stored light.' },
+    { id: 'f4', line: 'frame', g: 4, name: 'Obsidian Bulkhead',  c: '#55688c', in: { f3: 3, r_obs: 12, r_titan: 10 }, d: 'Black glass fused over titanium at the edge of melting.' },
+    { id: 'k4', line: 'core',  g: 4, name: 'Ember Reactor',      c: '#ff7a35', in: { k3: 3, r_ember: 12, ruby1: 2 }, d: 'A contained piece of the magma core.' },
+    { id: 'f5', line: 'frame', g: 5, name: 'Void Lattice',       c: '#8a5cff', in: { f4: 2, r_void: 16 }, d: 'Folded until the inside is larger than the outside.' },
+    { id: 'k5', line: 'core',  g: 5, name: 'Quantum Reactor',    c: '#98ffe8', in: { k4: 2, r_aether: 8, voidgem1: 1 }, d: 'Runs in several places and bills them all for the fuel.' },
+    { id: 'f6', line: 'frame', g: 6, name: 'Pink Diamond Plate', c: '#ffa6d8', in: { f5: 2, pinkd: 10, r_aether: 6 }, d: 'A whole mine, polished down to something you can hold.' },
+    { id: 'k6', line: 'core',  g: 6, name: 'Pink Diamond Core',  c: '#ffa6d8', in: { k5: 2, pinkd: 14, pinkd1: 1 }, d: 'The most work ever put into one stone.' },
+  ];
+  const COMPI = Object.fromEntries(COMP.map(c => [c.id, c]));
+  for (const c of COMP) ITEMS[c.id] = { id: c.id, kind: 'comp', name: c.name, r: RK[c.g - 1], c: c.c, d: c.d, v: Math.round(Object.entries(c.in).reduce((a, [k, n]) => a + ITEMS[k].v * n, 0) * 1.1) };
+  const BTIER = [
+    { name: 'Steel',        bore: 'Steel Mole',             c: '#b9c2d4' },
+    { name: 'Cobalt',       bore: 'Cobalt Burrower',        c: '#6f95ff' },
+    { name: 'Luminite',     bore: 'Luminite Lancer',        c: '#7df3ff' },
+    { name: 'Obsidian',     bore: 'Obsidian Maw',           c: '#ff7a35' },
+    { name: 'Void',         bore: 'Void Leviathan',         c: '#9a6cff' },
+    { name: 'Pink Diamond', bore: 'Pink Diamond Sovereign', c: '#ffa6d8' },
+  ];
+  const BSLOT = {
+    head:   { name: 'Cutterhead', f: 2, k: 1, w: 1,    d: 'Sets how deep the bore can reach, and how well it follows rare veins.' },
+    engine: { name: 'Engine',     f: 1, k: 3, w: 1.4,  d: 'Sets how much ore it cuts.' },
+    hull:   { name: 'Hull',       f: 4, k: 0, w: 1.1,  d: 'Sets the size of the machine and multiplies everything the engine does.' },
+    cargo:  { name: 'Cargo',      f: 3, k: 0, w: .8,   d: 'Sets how long it can run before it has to be emptied.' },
+    ref:    { name: 'Refinery',   f: 1, k: 2, w: 1, opt: 1, d: 'Refines part of the ore on board, without using the forge.' },
+  };
+  const BSTAT = { rate: [.5, 1.3, 3, 6.5, 14, 30], luck: [0, .15, .35, .6, 1, 1.8], mult: [1, 1.15, 1.35, 1.6, 2, 2.75], cap: [1, 2, 3.5, 6, 9, 14], ref: [.08, .14, .22, .32, .45, .65] };
+  const PCOST = [2500, 24000, 170000, 1500000, 16000000, 120000000];
+  const PARTS = [];
+  for (const k in BSLOT) for (let g = 1; g <= 6; g++) {
+    const B = BSLOT[k], need = {}; if (B.f) need['f' + g] = B.f; if (B.k) need['k' + g] = B.k;
+    PARTS.push({ id: k + g, slot: k, g, r: RK[g - 1], name: `${BTIER[g - 1].name} ${B.name}`, c: BTIER[g - 1].c, need, cost: Math.round(PCOST[g - 1] * B.w) });
+  }
+  const PARTI = Object.fromEntries(PARTS.map(p => [p.id, p]));
+  const BSLOTS = [null, { cost: 300000, need: { f2: 4, k2: 2 } }, { cost: 15000000, need: { f4: 4, k4: 2 } }];
+  const BORE_ZONE = 2, reachOf = g => Math.min(ZONES.length - 1, g + 1);
+  function partText(p) {
+    const i = p.g - 1; return { head: [`reaches the ${ZONES[reachOf(p.g)].name}`, ...(BSTAT.luck[i] ? [`+${pct(BSTAT.luck[i])} rare ore discovery on board`] : [])], engine: [`cuts ${fmt(BSTAT.rate[i] * 3600)} ore an hour`], hull: [i ? `×${BSTAT.mult[i]} engine output` : 'standard engine output'], cargo: [`holds ${BSTAT.cap[i]} ${BSTAT.cap[i] === 1 ? 'hour' : 'hours'} of work`], ref: [`${pct(BSTAT.ref[i])} of ore arrives refined`] }[p.slot];
+  }
+
   /* Equipment */
   const TOOLS = [
-    { id: 'p_stone',  name: 'Stone Pickaxe',    type: 'pick',  tier: 1,  pow: 1.5, cd: .30, a: {}, d: 'Knapped flint lashed to ash wood. It works, slowly.', c: '#8b8894' },
-    { id: 'p_copper', name: 'Copper Pickaxe',   type: 'pick',  tier: 2,  pow: 4,   cd: .30, a: {}, cost: 90, need: { r_copper: 3, stone: 25 }, d: 'The first metal edge. Every quarry started here.', c: '#d9804f' },
-    { id: 'p_iron',   name: 'Iron Pickaxe',     type: 'pick',  tier: 3,  pow: 9,   cd: .29, a: { yield: .3 }, cost: 900, need: { r_iron: 8, r_copper: 4 }, d: 'Forged head with an adze tail for clearing rubble.', c: '#a9aebb' },
-    { id: 'p_gold',   name: 'Gold Pickaxe',     type: 'pick',  tier: 4,  pow: 20,  cd: .27, a: { luck: .25, sell: .05 }, cost: 6500, need: { r_gold: 6, r_silver: 6, steel: 4 }, d: 'Gold over a steel spine. Rare ore seems to answer it.', c: '#ffc14d' },
-    { id: 'p_plat',   name: 'Platinum Pickaxe', type: 'pick',  tier: 5,  pow: 44,  cd: .26, a: { yield: 1, luck: .1 }, cost: 30000, need: { r_plat: 6, steel: 10, r_silver: 10 }, d: 'Balanced to a hair. Splits a seam without wasting any.', c: '#e9ecf5' },
-    { id: 'p_diamond',name: 'Diamond Pickaxe',  type: 'pick',  tier: 6,  pow: 105, cd: .25, a: { crit: .10 }, cost: 140000, need: { diamond1: 3, r_plat: 8, steel: 14 }, d: 'Diamond points set in blackened steel.', c: '#c9f0ff' },
-    { id: 'd_ind',    name: 'Industrial Drill', type: 'drill', tier: 7,  pow: 62,  cd: .125, a: {}, req: 'p_diamond', cost: 260000, need: { steel: 26, r_cobalt: 14, r_lumin: 8 }, d: 'The first powered tool. Hold to drill; it builds speed as it bites.', c: '#d7a13b' },
-    { id: 'p_obs',    name: 'Obsidian Pickaxe', type: 'pick',  tier: 8,  pow: 300, cd: .25, a: { crit: .06, critm: 1.5 }, req: 'p_diamond', cost: 480000, need: { r_obs: 12, r_ember: 8, ruby1: 2 }, d: 'Volcanic glass, still hot along the edge. Ruinous critical strikes.', c: '#46546f' },
-    { id: 'd_rein',   name: 'Reinforced Drill', type: 'drill', tier: 8,  pow: 110, cd: .118, a: { yield: .8 }, req: 'd_ind', cost: 700000, need: { steel: 40, r_titan: 8, r_ember: 8 }, d: 'Armoured collar, ember-fired motor.', c: '#8b93a8' },
-    { id: 'd_titan',  name: 'Titanium Drill',   type: 'drill', tier: 9,  pow: 200, cd: .108, a: { crit: .08 }, req: 'd_rein', cost: 1800000, need: { r_titan: 26, r_cobalt: 20, ruby1: 4 }, d: 'Half the weight, twice the bite.', c: '#a7b5cf' },
-    { id: 'p_void',   name: 'Void Pickaxe',     type: 'pick',  tier: 10, pow: 1150, cd: .24, a: { echo: .25, luck: .2 }, req: 'p_obs', cost: 3600000, need: { r_void: 10, voidgem1: 1, r_obs: 16 }, d: 'Its pieces are not attached. They simply agree to stay near each other.', c: '#8a5cff' },
-    { id: 'd_plasma', name: 'Plasma Drill',     type: 'drill', tier: 10, pow: 420, cd: .1, a: { smelt: .08 }, req: 'd_titan', cost: 5000000, need: { r_ember: 30, r_lumin: 30, r_star: 1, r_titan: 16 }, d: 'Melts what it touches. Some ore comes out already refined.', c: '#6cf0ff' },
-    { id: 'd_void',   name: 'Void Drill',       type: 'drill', tier: 11, pow: 860, cd: .092, a: { echo: .2, luck: .25 }, req: 'p_void', cost: 14000000, need: { r_void: 28, voidgem1: 3, r_relic: 1 }, d: 'It removes the rock from here. Nobody has asked where to.', c: '#7a4dff' },
-    { id: 'd_quant',  name: 'Quantum Drill',    type: 'drill', tier: 12, pow: 1900, cd: .085, a: { twin: .2, crit: .1 }, req: 'd_void', cost: 45000000, need: { r_aether: 18, r_void: 24, diamond2: 3, r_star: 2 }, d: 'Drills every possible version of the deposit and keeps the best.', c: '#8dffe4' },
-    { id: 'd_pink',   name: 'Pink Diamond Drill', type: 'drill', tier: 13, pow: 5200, cd: .075, a: { twin: .3, luck: .6, sell: .3, crit: .12, echo: .2 }, req: 'd_quant', cost: 160000000, need: { pinkd1: 4, r_aether: 32, r_null: 2, r_star: 4, r_relic: 3 }, d: 'Only one will ever be made.', c: '#ff8fd0' },
+    { id: 'p_stone', r: 'common',  name: 'Stone Pickaxe',    type: 'pick',  tier: 1,  pow: 1.5, cd: .30, a: {}, d: 'Knapped flint lashed to ash wood. It works, slowly.', c: '#8b8894' },
+    { id: 'p_copper', r: 'common', name: 'Copper Pickaxe',   type: 'pick',  tier: 2,  pow: 4,   cd: .30, a: {}, cost: 90, need: { r_copper: 3, stone: 25 }, d: 'The first metal edge. Every quarry started here.', c: '#d9804f' },
+    { id: 'p_iron', r: 'uncommon',   name: 'Iron Pickaxe',     type: 'pick',  tier: 3,  pow: 9,   cd: .29, a: { yield: .3 }, cost: 900, need: { r_iron: 8, r_copper: 4 }, d: 'Forged head with an adze tail for clearing rubble.', c: '#a9aebb' },
+    { id: 'p_gold', r: 'rare',   name: 'Gold Pickaxe',     type: 'pick',  tier: 4,  pow: 20,  cd: .27, a: { luck: .25, sell: .05 }, cost: 6500, need: { r_gold: 6, r_silver: 6, steel: 4 }, d: 'Gold over a steel spine. Rare ore seems to answer it.', c: '#ffc14d' },
+    { id: 'p_plat', r: 'rare',   name: 'Platinum Pickaxe', type: 'pick',  tier: 5,  pow: 44,  cd: .26, a: { yield: 1, luck: .1 }, cost: 30000, need: { r_plat: 6, steel: 10, r_silver: 10 }, d: 'Balanced to a hair. Splits a seam without wasting any.', c: '#e9ecf5' },
+    { id: 'p_diamond', r: 'epic',name: 'Diamond Pickaxe',  type: 'pick',  tier: 6,  pow: 105, cd: .25, a: { crit: .10 }, cost: 140000, need: { diamond1: 3, r_plat: 8, steel: 14 }, d: 'Diamond points set in blackened steel.', c: '#c9f0ff' },
+    { id: 'd_ind', r: 'rare',    name: 'Industrial Drill', type: 'drill', tier: 7,  pow: 62,  cd: .125, a: {}, req: 'p_diamond', cost: 260000, need: { steel: 26, r_cobalt: 14, r_lumin: 8 }, d: 'The first powered tool. Hold to drill; it builds speed as it bites.', c: '#d7a13b' },
+    { id: 'p_obs', r: 'epic',    name: 'Obsidian Pickaxe', type: 'pick',  tier: 8,  pow: 300, cd: .25, a: { crit: .06, critm: 1.5 }, req: 'p_diamond', cost: 480000, need: { r_obs: 12, r_ember: 8, ruby1: 2 }, d: 'Volcanic glass, still hot along the edge. Ruinous critical strikes.', c: '#46546f' },
+    { id: 'd_rein', r: 'rare',   name: 'Reinforced Drill', type: 'drill', tier: 8,  pow: 110, cd: .118, a: { yield: .8 }, req: 'd_ind', cost: 700000, need: { steel: 40, r_titan: 8, r_ember: 8 }, d: 'Armoured collar, ember-fired motor.', c: '#8b93a8' },
+    { id: 'd_titan', r: 'epic',  name: 'Titanium Drill',   type: 'drill', tier: 9,  pow: 200, cd: .108, a: { crit: .08 }, req: 'd_rein', cost: 1800000, need: { r_titan: 26, r_cobalt: 20, ruby1: 4 }, d: 'Half the weight, twice the bite.', c: '#a7b5cf' },
+    { id: 'p_void', r: 'legendary',   name: 'Void Pickaxe',     type: 'pick',  tier: 10, pow: 1150, cd: .24, a: { echo: .25, luck: .2 }, req: 'p_obs', cost: 3600000, need: { r_void: 10, voidgem1: 1, r_obs: 16 }, d: 'Its pieces are not attached. They simply agree to stay near each other.', c: '#8a5cff' },
+    { id: 'd_plasma', r: 'epic', name: 'Plasma Drill',     type: 'drill', tier: 10, pow: 420, cd: .1, a: { smelt: .08 }, req: 'd_titan', cost: 5000000, need: { r_ember: 30, r_lumin: 30, r_star: 1, r_titan: 16 }, d: 'Melts what it touches. Some ore comes out already refined.', c: '#6cf0ff' },
+    { id: 'd_void', r: 'legendary',   name: 'Void Drill',       type: 'drill', tier: 11, pow: 860, cd: .092, a: { echo: .2, luck: .25 }, req: 'p_void', cost: 14000000, need: { r_void: 28, voidgem1: 3, r_relic: 1 }, d: 'It removes the rock from here. Nobody has asked where to.', c: '#7a4dff' },
+    { id: 'd_quant', r: 'legendary',  name: 'Quantum Drill',    type: 'drill', tier: 12, pow: 1900, cd: .085, a: { twin: .2, crit: .1 }, req: 'd_void', cost: 45000000, need: { r_aether: 18, r_void: 24, diamond2: 3, r_star: 2 }, d: 'Drills every possible version of the deposit and keeps the best.', c: '#8dffe4' },
+    { id: 'd_pink', r: 'mythic',   name: 'Pink Diamond Drill', type: 'drill', tier: 13, pow: 5200, cd: .075, a: { twin: .3, luck: .6, sell: .3, crit: .12, echo: .2 }, req: 'd_quant', cost: 160000000, need: { pinkd1: 4, r_aether: 32, r_null: 2, r_star: 4, r_relic: 3 }, d: 'Only one will ever be made.', c: '#ff8fd0' },
   ];
   const TOOLI = Object.fromEntries(TOOLS.map(t => [t.id, t]));
   const ATTR = { luck: ['rare ore discovery', 1], sell: ['selling value', 1], yield: ['ore per deposit', 0], crit: ['critical chance', 1], critm: ['critical damage', 'x'], echo: ['chance to strike twice', 1], smelt: ['chance for ore to arrive refined', 1], twin: ['chance to double a deposit', 1] };
@@ -537,6 +601,11 @@ const Core = (() => {
     ['a27', 'What was sealed', 'Reach the Ancient Core', s => s.zbest >= 7],
     ['a28', 'Witness', 'Mine during a void event', s => s.stats.voidhits >= 1],
     ['a29', 'Again', 'Prestige once', s => s.pres >= 1],
+    ['a31', 'Breakthrough', 'Launch a tunnel bore', s => s.bores.some(b => b.on)],
+    ['a32', 'Three headings', 'Run three tunnel bores at once', s => s.bores.filter(b => b.on).length >= 3],
+    ['a33', 'Under pressure', 'Condense 100 assemblies', s => s.stats.condensed >= 100],
+    ['a34', 'Heart of the machine', 'Build the Pink Diamond Engine', s => s.made.engine6],
+    ['a35', 'Sovereign', 'Launch a bore made entirely of pink diamond', s => s.bores.some(b => b.on && Object.keys(BSLOT).every(k => b.f[k] === k + 6))],
     ['a30', 'Eternal return', 'Prestige five times', s => s.pres >= 5],
   ].map(([id, name, d, ok]) => ({ id, name, d, ok }));
 
@@ -557,12 +626,14 @@ const Core = (() => {
   };
 
   /* ── state ── */
+  const newBore = () => ({ f: {}, on: 0, z: BORE_ZONE, h: {}, c: 0, t: 0, m: 0 });
   const fresh = () => ({
     v: 1, coins: 15, run: 0, total: 0, inv: {}, mode: {}, disc: {}, up: {}, zone: 0, zmax: 0, zbest: 0,
     zb: ZONES.map(() => 0), survey: ZONES.map(() => 0), sclaim: ZONES.map(() => 0),
     tools: { p_stone: 1 }, eq: 'p_stone', sock: {}, mast: {}, made: {},
     q: [], ready: {}, pres: 0, att: {}, ach: {}, daily: null,
-    stats: { hits: 0, breaks: 0, crits: 0, sold: 0, sales: 0, refined: 0, crafted: 0, streak: 0, infused: 0, play: 0, voidhits: 0, events: 0 },
+    stats: { hits: 0, breaks: 0, crits: 0, sold: 0, sales: 0, refined: 0, crafted: 0, streak: 0, infused: 0, play: 0, voidhits: 0, events: 0, condensed: 0, hauls: 0, hauled: 0 },
+    bores: [newBore()], parts: {},
     ev: null, evNext: 240, evDry: 0, dep: null, fin: 'std',
     set: { sfx: .7, amb: .45, mute: false, quality: 'auto', shake: true }, seen: {}, last: Date.now(),
   });
@@ -654,7 +725,7 @@ const Core = (() => {
       S.run += it.v * n; S.total += it.v * n;
       if (!S.disc[id]) { first = true; S.disc[id] = { n: 0, t: Date.now(), z: S.zone }; dirty(); }
       S.disc[id].n += n;
-      if (RAR[it.r].o >= 2) prog('rare', n);
+      if (RAR[it.r].o >= 2 && src !== 'bore') prog('rare', n);
     }
     if (first && (RAR[it.r].o >= 3 || it.ev) && !S.mode[id]) S.mode[id] = 'lock';
     if (it.kind === 'ore' && S.mode[id] === 'auto' && lv('auto')) {
@@ -803,6 +874,55 @@ const Core = (() => {
     dirty(); emit('infused', { tid, slot, gid }); checkAch(); return true;
   }
 
+  /* ── tunnel bores ── */
+  const condMax = c => Math.min(...Object.entries(c.in).map(([k, n]) => Math.floor(have(k) / n)));
+  const take = need => { for (const k in need) { S.inv[k] -= need[k]; if (S.inv[k] <= 0) delete S.inv[k]; } };
+  function condense(id, n = 1) {
+    const c = COMPI[id]; n = Math.min(n, condMax(c)); if (n < 1) return 0;
+    for (const k in c.in) { S.inv[k] -= c.in[k] * n; if (S.inv[k] <= 0) delete S.inv[k]; }
+    S.inv[id] = have(id) + n; S.stats.condensed += n; const first = !S.made[id]; S.made[id] = (S.made[id] || 0) + n; emit('condensed', { id, n, first }); checkAch(); return n;
+  }
+  const canPart = p => S.coins >= p.cost && Object.entries(p.need).every(([k, n]) => have(k) >= n);
+  function craftPart(id) {
+    const p = PARTI[id]; if (!canPart(p)) return false; S.coins -= p.cost; take(p.need);
+    const firstEver = !S.made[id]; S.made[id] = (S.made[id] || 0) + 1; S.parts[id] = (S.parts[id] || 0) + 1; S.stats.crafted++; emit('partMade', { id, firstEver }); checkAch(); return true;
+  }
+  function fitPart(i, id) {
+    const b = S.bores[i], p = PARTI[id]; if (!b || !(S.parts[id] > 0)) return false; const old = b.f[p.slot]; if (old === id) return false;
+    if (!--S.parts[id]) delete S.parts[id]; if (old) S.parts[old] = (S.parts[old] || 0) + 1; b.f[p.slot] = id; emit('fitted', { i, id, old }); checkAch(); return true;
+  }
+  const missing = b => Object.keys(BSLOT).filter(k => !BSLOT[k].opt && !b.f[k]);
+  /* everything derived from the fitted parts */
+  function boreCalc(b) {
+    const g = k => b.f[k] ? PARTI[b.f[k]].g : 0, fit = Object.keys(BSLOT).filter(k => b.f[k]), ready = !missing(b).length, i = k => g(k) - 1;
+    const tier = fit.length ? Math.floor(fit.reduce((a, k) => a + g(k), 0) / fit.length) : 0, set = fit.length === 5 && fit.every(k => g(k) === g('head'));
+    const reach = g('head') ? reachOf(g('head')) : 0, z = Math.min(b.z, reach, S.zmax);
+    const o = { tier, set, ready, reach, z, r: tier ? RK[tier - 1] : null, name: ready ? BTIER[tier - 1].bore : 'Unfinished bore', cap: g('cargo') ? BSTAT.cap[i('cargo')] * 3600 : 0, luck: g('head') ? BSTAT.luck[i('head')] : 0, ref: g('ref') ? BSTAT.ref[i('ref')] : 0, rate: 0, pay: 0 };
+    if (ready) { o.rate = BSTAT.rate[i('engine')] * BSTAT.mult[i('hull')] * (set ? 1.25 : 1); const T = boreTable(z, o.luck); let v = 0; for (const k in T.w) v += ORES[k].v * T.w[k] / T.sum; o.pay = o.rate * v * calc().sell * .3; o.T = T; }
+    return o;
+  }
+  function boreTable(z, luck) { const w = { ...ZONES[z].t }, c = calc(); let sum = 0; for (const k in w) { const R = RAR[ORES[k].r]; w[k] *= (1 + (c.luck * .5 + luck) * R.luck) * (R.o >= 3 ? 1 + c.deep * .5 : 1); sum += w[k]; } return { w, sum }; }
+  const refOf = {}; for (const r of REC) { const k = Object.keys(r.in)[0]; if (REF[r.id] && ORES[k]) refOf[k] ||= r; }
+  function boreRun(b, sec) {
+    if (!b.on) return 0; const o = boreCalc(b); if (!o.ready) return 0; const d = Math.min(sec, o.cap - b.t); if (d <= 0) return 0;
+    for (const k in o.T.w) {
+      const q = o.rate * d * o.T.w[k] / o.T.sum, r = refOf[k], ok = r && r.tier <= lv('adv'), sh = ok ? o.ref : 0;
+      b.h[k] = (b.h[k] || 0) + q * (1 - sh); if (sh) b.h[r.id] = (b.h[r.id] || 0) + q * sh / r.in[k];
+    }
+    b.c += o.pay * d; b.t += d; b.m += d * (.02 + .01 * o.tier); if (b.t >= o.cap - 1e-6 && !b.full) { b.full = 1; emit('boreFull', S.bores.indexOf(b)); } return d;
+  }
+  const haul = b => Object.entries(b.h).map(([id, n]) => ({ id, n: Math.floor(n + 1e-9) })).filter(x => x.n > 0).sort((a, c) => ITEMS[c.id].v - ITEMS[a.id].v);
+  function claimBore(i) {
+    const b = S.bores[i], L = haul(b); if (!b || (!L.length && b.c < 1)) return null; const out = { i, list: L, c: Math.floor(b.c), n: L.reduce((a, x) => a + x.n, 0) };
+    for (const x of L) { b.h[x.id] -= x.n; x.first = ITEMS[x.id].kind === 'ore' && !S.disc[x.id]; gain(x.id, x.n, 'bore'); if (REF[x.id]) S.made[x.id] = (S.made[x.id] || 0) + x.n; }
+    S.coins += out.c; S.stats.sold += out.c; b.c = 0; b.t = 0; b.full = 0; S.stats.hauls++; S.stats.hauled += out.n; emit('hauled', out); checkAch(); return out;
+  }
+  function launch(i) { const b = S.bores[i]; if (!b || b.on || missing(b).length) return false; b.on = 1; b.t = 0; b.z = Math.min(boreCalc(b).reach, S.zmax); emit('launched', { i }); checkAch(); return true; }
+  function route(i, z) { const b = S.bores[i]; if (!b || z > S.zmax || z > boreCalc(b).reach || b.z === z) return false; b.z = z; emit('routed', { i, z }); return true; }
+  const slotReq = () => BSLOTS[S.bores.length];
+  const canSlot = () => { const q = slotReq(); return !!q && S.coins >= q.cost && Object.entries(q.need).every(([k, n]) => have(k) >= n); };
+  function openSlot() { if (!canSlot()) return false; const q = slotReq(); S.coins -= q.cost; take(q.need); S.bores.push(newBore()); emit('slotOpen', { i: S.bores.length - 1 }); return true; }
+
   /* ── zones ── */
   const bestTier = () => Math.max(...Object.keys(S.tools).map(i => TOOLI[i].tier));
   function zoneReq(i) {
@@ -870,10 +990,11 @@ const Core = (() => {
   function prestige(attId) {
     if (!canPrestige() || !ATT.find(a => a.id === attId)) return false;
     const o = S, n = fresh();
-    for (const k of ['total', 'disc', 'mast', 'made', 'ach', 'daily', 'stats', 'set', 'seen', 'survey', 'sclaim', 'zbest', 'evDry', 'fin', 'mode', 'pres', 'att', 'evNext']) n[k] = o[k];
+    for (const k of ['total', 'disc', 'mast', 'made', 'ach', 'daily', 'stats', 'set', 'seen', 'survey', 'sclaim', 'zbest', 'evDry', 'fin', 'mode', 'pres', 'att', 'evNext', 'bores', 'parts']) n[k] = o[k];
+    for (const b of n.bores) { b.h = {}; b.c = 0; b.t = 0; b.full = 0; } /* the machines stay; whatever is in the hold does not */
     n.pres++; n.att = { ...o.att, [attId]: (o.att[attId] || 0) + 1 };
     /* cut gems, event materials and the pink diamond drill are kept */
-    for (const id in o.inv) if (ITEMS[id].kind === 'gem' || ITEMS[id].ev || id === 'pinkd' || ['r_star', 'r_relic', 'r_null'].includes(id)) n.inv[id] = o.inv[id];
+    for (const id in o.inv) if (ITEMS[id].kind === 'gem' || ITEMS[id].kind === 'comp' || ITEMS[id].ev || id === 'pinkd' || ['r_star', 'r_relic', 'r_null'].includes(id)) n.inv[id] = o.inv[id];
     for (const id in o.ready) if (ITEMS[id].kind === 'gem') n.inv[id] = (n.inv[id] || 0) + o.ready[id];
     for (const j of o.q) { const r = RECI[j.r]; for (const k in r.in) if (ITEMS[k].kind === 'gem' || ITEMS[k].ev || k === 'pinkd') n.inv[k] = (n.inv[k] || 0) + r.in[k] * j.n; }
     for (const t in o.sock) for (const g of o.sock[t]) if (g && t !== 'd_pink') n.inv[g] = (n.inv[g] || 0) + 1;
@@ -906,6 +1027,8 @@ const Core = (() => {
         else g.push({ t: `Earn ${fmt(t.cost)} coins for the ${t.name}`, p: Math.min(S.coins, t.cost), n: t.cost, go: 'equip', id: t.id });
       }
     }
+    const full = S.bores.findIndex(b => b.on && b.t >= boreCalc(b).cap * .95); if (full >= 0) g.unshift({ t: `Claim the haul from tunnel ${full + 1}`, p: 1, n: 1, go: 'bore', hot: 1, bore: full });
+    if (S.zbest >= BORE_ZONE && !S.bores.some(b => b.on)) { const b = S.bores[0], left = missing(b).filter(k => !Object.keys(S.parts).some(q => PARTI[q].slot === k)); g.push(missing(b).length ? { t: left.length ? `Build your first tunnel bore: ${BSLOT[left[0]].name.toLowerCase()} next` : 'Fit the parts to your tunnel bore', p: 4 - left.length, n: 4, go: 'bore', bore: 0 } : { t: 'Launch your tunnel bore', p: 1, n: 1, go: 'bore', hot: 1, bore: 0 }); }
     if (nz < ZONES.length && S.stats.breaks >= 8) {
       const rq = zoneReq(nz), bad = rq.find(r => !r.ok);
       if (!bad) g.push({ t: `Descend to the ${ZONES[nz].name}`, p: 1, n: 1, go: 'zone', hot: 1 });
@@ -922,11 +1045,11 @@ const Core = (() => {
   }
 
   /* ── clock ── */
-  let rigT = 0;
+  let rigT = 0, boreT = 0;
   function tick(dt) {
     S.stats.play += dt;
     if (streakT > 0 && (streakT -= dt) <= 0) { streak = 0; emit('streakEnd'); }
-    forgeTick(dt);
+    forgeTick(dt); if ((boreT += dt) >= .5) { for (const b of S.bores) boreRun(b, boreT); boreT = 0; }
     const c = calc();
     if (c.rig > 0 && S.dep && S.dep.hp > 0) { rigT += dt; if (rigT >= .8) { rigT = 0; const pdps = tool().type === 'drill' ? c.dmg / c.cd : c.dmg * 3; hit(pdps * c.rig * .8 / c.dmg, true); } }
     if (S.ev) { if ((S.ev.t -= dt) <= 0) endEvent(); }
@@ -934,8 +1057,9 @@ const Core = (() => {
   }
   /* time away: the forge keeps burning and the rig works at half pace, 8h at most */
   function offline(sec) {
+    const away = sec; const held = S.bores.map((b, i) => ({ i, d: boreRun(b, sec), full: b.full })).filter(x => x.d > 0);
     sec = Math.min(sec, 8 * 3600); if (sec < 60) return null;
-    const out = { sec, refined: {}, ores: {} }, pre = { ...S.ready };
+    const out = { sec: away, bores: held, refined: {}, ores: {} }, pre = { ...S.ready };
     forgeTick(sec); for (const k in S.ready) if (S.ready[k] > (pre[k] || 0)) out.refined[k] = S.ready[k] - (pre[k] || 0);
     const c = calc();
     if (c.rig > 0) {
@@ -944,7 +1068,7 @@ const Core = (() => {
       for (const k in T.w) { const e = n * c.rolls * T.w[k] / T.sum, m = Math.floor(e) + (rnd() < e % 1 ? 1 : 0); if (m > 0 && RAR[ORES[k].r].o < 5) { out.ores[k] = m; gain(k, m, 'offline'); } }
       S.zb[S.zone] += Math.floor(n); S.survey[S.zone] += Math.floor(n); S.stats.breaks += Math.floor(n);
     }
-    return Object.keys(out.refined).length || Object.keys(out.ores).length ? out : null;
+    return Object.keys(out.refined).length || Object.keys(out.ores).length || held.length ? out : null;
   }
 
   /* ── save ── */
@@ -957,6 +1081,8 @@ const Core = (() => {
     for (const k in n.ready) if (!ITEMS[k]) delete n.ready[k];
     n.q = (n.q || []).filter(j => RECI[j.r] && j.n > 0);
     for (const k in n.tools) if (!TOOLI[k]) delete n.tools[k];
+    for (const k in n.parts) if (!PARTI[k] || !(n.parts[k] > 0)) delete n.parts[k];
+    n.bores = (Array.isArray(n.bores) && n.bores.length ? n.bores : [newBore()]).slice(0, 3).map(b => { const q = { ...newBore(), ...b, f: {}, h: {} }; for (const k in b.f || {}) if (PARTI[b.f[k]] && PARTI[b.f[k]].slot === k) q.f[k] = b.f[k]; for (const k in b.h || {}) if (ITEMS[k] && b.h[k] > 0) q.h[k] = b.h[k]; if (missing(q).length) q.on = 0; return q; });
     if (!n.tools[n.eq]) n.eq = 'p_stone';
     n.zone = Math.min(n.zone | 0, ZONES.length - 1);
     S = n; dirty(); return true;
@@ -973,7 +1099,7 @@ const Core = (() => {
     RAR, ORES, REF, GEMS, ITEMS, REC, RECI, TOOLS, TOOLI, ZONES, UPS, UPI, UCAT: cat, ATT, PRES_MS, EVENTS, ACH, DAILY, FINISH, SURV, GRADE,
     get S() { return S; }, on, emit, fmt, pct, lv, at, tool, have, mastery, masteryNext, calc, table, chance, hit, newDeposit, depName, gain,
     price, sell, sellAll, sellAllValue, sellable, upCost, upOpen, upZone, upPlan, buy, recOpen, recMax, enqueue, cancelJob, claim,
-    canCraft, craft, equip, infuse, gemText, toolAttrs, bestTier, zoneReq, unlockZone, travel, surveyReward, claimSurvey, startEvent, endEvent,
+    canCraft, craft, equip, infuse, RK, COMP, COMPI, BTIER, BSLOT, BSTAT, PARTS, PARTI, BSLOTS, BORE_ZONE, partText, condMax, condense, canPart, craftPart, fitPart, missing, boreCalc, haul, claimBore, launch, route, slotReq, canSlot, openSlot, gemText, toolAttrs, bestTier, zoneReq, unlockZone, travel, surveyReward, claimSurvey, startEvent, endEvent,
     daily, dailyReward, claimDaily, presNeed, canPrestige, prestige, goals, tick, offline, save, load, adopt, exportSave, importSave, reset, checkAch, dirty,
     get streak() { return streak; }, streakBonus, get streakT() { return streakT; },
     get spin() { return spin; }, set spin(v) { spin = v; }, setRnd(f) { rnd = f; },
@@ -1057,7 +1183,7 @@ class Sculpt {
     const col = [0, 0, 0], ord = [[A, a], [B, b], [C, c]];
     for (const [p, q] of ord) {
       this.P.push(p.x, p.y, p.z); this.N.push(U.x, U.y, U.z);
-      if (Array.isArray(s.c)) ramp(s.c, (s.bias ?? .46) + .3 * U.y - .14 * U.x + (h - .5) * .5 * s.j + (hashP(q[0], q[1], q[2]) - .5) * .42 * s.j, col);
+      if (Array.isArray(s.c)) { const v = (s.bias ?? .46) + .3 * U.y - .14 * U.x + (h - .5) * .5 * s.j + (hashP(q[0], q[1], q[2]) - .5) * .42 * s.j; ramp(s.c, v, col); if (s.mix) { const k = s.mix.f(p); if (k > 0) { const o = ramp(s.mix.p, v, this.c2 ||= [0, 0, 0]); for (let i = 0; i < 3; i++) col[i] = lerp(col[i], o[i], k); } } }
       else { const k = (1 + (h - .5) * 2 * s.j) * (.86 + .2 * U.y), L = lin(s.c); col[0] = L[0] * k; col[1] = L[1] * k; col[2] = L[2] * k; }
       if (s.ao) { const k = lerp(s.ao[2], 1, clamp((q[1] - s.ao[0]) / (s.ao[1] - s.ao[0]))); col[0] *= k; col[1] *= k; col[2] *= k; }
       this.C.push(col[0], col[1], col[2]); this.S.push(s.m, s.r, s.g);
@@ -1238,7 +1364,7 @@ function itemGeo(id) {
         if (it.q >= 2) g.at(mx([0, -.04, 0]), () => g.ring(it.q === 3 ? 16 : 12, it.gem === 'pinkd' ? 1.02 : .92, .035, .05, METAL(it.q === 3 ? '#ffd98a' : '#cfd5e6', { r: .2, g: it.q === 3 ? .35 : .05 })));
         if (it.q === 3) for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; g.at(mx([Math.cos(a) * 1.08, 0, Math.sin(a) * 1.08], [0, -a, Math.PI / 2 * -1]), () => g.prism(4, .07, 0, .26, GLOW(it.c, 1.4))); }
       });
-    } else FORM[it.form](g, it.c);
+    } else if (it.kind === 'comp') COMP3D[id](g); else FORM[it.form](g, it.c);
     return g.geo();
   })();
 }
@@ -1349,8 +1475,8 @@ const DRILLS = {
   d_plasma: { bit: ['#0c2f44', '#6cf0ff'], bitGlow: 1.5, glow: '#6cf0ff', body: '#2c3a4e', dark: '#12161f', trim: '#7fa3b8', turns: 5, x(g) { for (const x of [.24, .42, .6, .78, .96, 1.14]) g.at(mx([x, 0, 0], [0, 0, Math.PI / 2]), () => g.ring(10, .53, .035, .035, x > .5 && x < .9 ? MT('#8fb4c4') : GLOW('#6cf0ff', 1.6))); for (const z of [-.42, .42]) g.at(mx([.0, -.36, z], [0, 0, -Math.PI / 2]), () => g.prism(6, .09, .09, 1.25, MT('#3f5468'))); } },
   d_void: { bit: ['#150d2b', '#9a63ff'], bitGlow: 1.1, glow: '#a06bff', body: '#241a3e', dark: '#0d0a16', trim: '#5a4696', turns: 4, float: 1, x(g) { for (let i = 0; i < 5; i++) g.at(mx([1.3 + i * .05, .34 - i * .16, 0], [0, 0, -1.2 - i * .26]), () => g.shard(4, .1, .62, CRYS(GEMPAL.voidgem, { g: .9 }), .7)); } },
   d_quant: { bit: ['#0f3f3b', '#8dffe4'], bitGlow: 1.0, glow: '#8dffe4', body: '#dfe8ea', dark: '#1b2526', trim: '#ffffff', turns: 6, gyro: 1, x(g) { for (const x of [.2, .56, .92, 1.24]) lathe(g, [[x - .06, .555], [x + .06, .555]], 6, CRYS(['#063a33', '#148a78', '#48e0be', '#9affea', '#eafffa'], { g: .35 }), 0); } },
-  d_pink: { bit: ['#2b1f33', '#ff8fd0'], bitGlow: .72, glow: '#ffb0e2', body: '#2a2433', dark: '#110e17', trim: '#efe6f2', turns: 4.4, L: 2.5, R: .82, pink: 1, x(g) {
-    const c = CRYS(GEMPAL.pinkd, { g: .3 }), w = MT('#d9cbdc', { r: .3 });
+  d_pink: { bit: ['#2b1f33', '#ff8fd0'], bitGlow: .62, glow: '#ffc2e6', body: '#2a2433', dark: '#110e17', trim: '#efe6f2', turns: 4.4, L: 2.5, R: .82, pink: 1, x(g) {
+    const c = ROSE(.1, 1.9, { g: .24 }), w = MT('#d9cbdc', { r: .3 });
     /* crown of crystal behind the collar */
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; g.at(mx([.14, Math.cos(a) * .6, Math.sin(a) * .6], [a, 0, 0]), () => g.at(mx([0, 0, 0], [0, 0, -.95]), () => g.shard(5, .085, i % 2 ? .52 : .7, c, .6, .05))); }
     /* swept blades */
@@ -1365,7 +1491,7 @@ function buildDrill(id, G) {
   const D = MT(o.dark, { r: .42, m: .7 }), B = MT(o.body, { r: .34 }), T = MT(o.trim, { r: .22 }), E = GLOW(o.glow, 1.5);
   /* bit: crystal or steel lands with a dark raised band, as in the reference drill */
   const band = MT(o.bit[0], { r: .3, m: .6, g: 0 }), pl = o.pink ? ['#3d1c78', '#8a3fc4', '#f04fae', '#ff94d2', '#ffe6f6'] : id === 'd_void' ? ['#120640', '#3d17b0', '#7a3cf0', '#b98aff', '#f0ddff'] : pal(o.bit[1], .06);
-  const land = o.bitGlow ? CRYS(pl, { g: o.bitGlow * .42, r: .16, bias: .4 }) : MT(o.bit[1], { r: .2, j: .16 });
+  const land = o.pink ? ROSE(-L * .22, -L * .96, { g: .26, k: 1 }) : o.bitGlow ? CRYS(pl, { g: o.bitGlow * .42, r: .16, bias: .4 }) : MT(o.bit[1], { r: .2, j: .16 });
   helixBit(b, { L, R, turns: o.turns, sides: 10, x0: -L, prof: [[0, 1.02, band], [.3, 1.1, o.pink ? MT('#cdb9d2', { r: .28 }) : MT(o.trim, { r: .24 })], [.36, .8, land], [.68, .93, land]] });
   /* neck, collar with light strips, body, rear cap */
   lathe(g, [[X - .1, R * .84], [X + .1, R * .84]], 10, D);
@@ -1385,7 +1511,7 @@ function buildDrill(id, G) {
   const extra = [];
   if (o.gyro) for (let i = 0; i < 3; i++) { const q = new Sculpt(i + 2); q.ring(14, .88 + i * .1, .022, .04, i % 2 ? MT('#ffffff', { r: .15 }) : GLOW('#48e0be', 1.1)); const m = new THREE.Mesh(q.geo(), mat); m.position.x = .1; m.rotation.z = Math.PI / 2; extra.push(m); G.add(m); }
   if (o.float) for (let i = 0; i < 7; i++) { const q = new Sculpt(i + 9); q.rock(.12 + (i % 3) * .03, 8, i % 2 ? CRYS(GEMPAL.voidgem, { g: 1 }) : st('#1a1330', { m: .6, r: .15 }), [1.4, 1, .8]); const m = new THREE.Mesh(q.geo(), mat); extra.push(m); G.add(m); }
-  if (o.pink) for (let i = 0; i < 2; i++) { const q = new Sculpt(i + 40); q.ring(12, .98 + i * .1, .016, .03, i ? MT('#d9cbdc', { r: .28 }) : GLOW('#ff6cc0', 1.1)); if (!i) for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; q.at(mx([Math.cos(a) * .98, 0, Math.sin(a) * .98], [0, -a, 0]), () => q.gem('brilliant', .085, CRYS(GEMPAL.pinkd, { g: .9 }))); } const m = new THREE.Mesh(q.geo(), mat); m.rotation.z = Math.PI / 2; m.position.x = -.06 + i * .2; extra.push(m); G.add(m); }
+  if (o.pink) for (let i = 0; i < 2; i++) { const q = new Sculpt(i + 40); q.ring(12, .98 + i * .1, .016, .03, i ? MT('#d9cbdc', { r: .28 }) : GLOW('#ff9fd4', .9)); if (!i) for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; q.at(mx([Math.cos(a) * .98, 0, Math.sin(a) * .98], [0, -a, 0]), () => q.gem('brilliant', .085, CRYS(j % 2 ? ICEP : PINKP, { g: .6 }))); } const m = new THREE.Mesh(q.geo(), mat); m.rotation.z = Math.PI / 2; m.position.x = -.06 + i * .2; extra.push(m); G.add(m); }
   return { tip: new V3(X - L, 0, 0), sockets: sk, spin, mats: [mat, bitMat], anim(t, act) {
     spin.rotation.x = act.angle;
     if (o.gyro) extra.forEach((m, i) => { m.rotation.set(Math.sin(t * .7 + i * 2) * .5, t * (.5 + act.v * 2) * (i % 2 ? -1 : 1), Math.PI / 2 + Math.cos(t * .6 + i) * .35); });
@@ -1455,6 +1581,168 @@ function buildForge() {
     flow.visible = on; if (on) { const p = clamp(job.t / rec.t); work.rotation.y = t * 1.2; work.position.y = 1.86 - p * .72; work.position.z = 1.62 - p * .3; work.scale.setScalar(1 - p * .85); const q = clamp((p - .35) / .6); cast.scale.set(q || .001, q || .001, q || .001); cast.rotation.y = .4; flow.scale.x = clamp(p * 1.6); }
     smoke.forEach((m, i) => { const l = (t * .16 + i / 7) % 1; m.position.set(Math.sin(i * 3 + t * .3) * .25 * l, 4.4 + l * 2.2 - 1.2, -.1 + Math.cos(i) * .2 * l); m.scale.setScalar(.5 + l * 1.7); m.material.opacity = .16 * heat * Math.sin(l * Math.PI); m.rotation.y = i + t * .3; });
     for (let i = 0; i < N; i++) { const s = sv[i]; s.l -= dt; if (s.l <= 0 && heat > .5) { s.l = .5 + Math.random() * .9; const h = cyc > .1 && cyc < .2 && i % 2; sp[i * 3] = h ? -2.35 : (Math.random() - .5) * .5; sp[i * 3 + 1] = h ? .62 : .8; sp[i * 3 + 2] = h ? .6 : 1.3; s.x = (Math.random() - .5) * (h ? 4 : 1); s.y = 1 + Math.random() * 1.8; s.z = Math.random() * (h ? 3 : 1); } s.y -= dt * 3.2; sp[i * 3] += s.x * dt; sp[i * 3 + 1] += s.y * dt; sp[i * 3 + 2] += s.z * dt; if (s.l <= 0) sp[i * 3 + 1] = -9; } sg.attributes.position.needsUpdate = true;
+  } };
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TUNNEL BORES · condensed assemblies, thirty machine parts, the press.
+   A bore is built along X with its head toward −X and a hull radius of 1.
+   ════════════════════════════════════════════════════════════════ */
+const { BTIER, BSLOT, PARTI, COMPI } = Core;
+const PINKP = ['#3b2a78', '#9a58bd', '#ea7fb9', '#ffb3db', '#fff1f9'], ICEP = ['#20407f', '#4c86c9', '#8cc6f2', '#c2e7ff', '#f4fbff'];
+/* rose at one end, ice at the other */
+const ROSE = (x0, x1, o = {}, ax = 0) => CRYS(PINKP, { g: .24, r: .34, m: .12, bias: .36, ...o, mix: { p: ICEP, f: p => { const t = clamp(((ax === 1 ? p.y : ax === 2 ? p.z : p.x) - x0) / (x1 - x0)); return t * t * (3 - 2 * t) * (o.k ?? .9); } } });
+const LUMP = ['#07343f', '#138ba0', '#3fd3ea', '#9af4ff', '#f0feff'], EMBP = ['#4a0f04', '#b8320a', '#ff6a22', '#ffa850', '#ffe9b8'], OBSP = ['#0c1220', '#1e2c48', '#3a5278', '#7393bd', '#cfe6f8'], QUAP = ['#063a33', '#148a78', '#48e0be', '#9affea', '#eafffa'];
+const BT = [null,
+  { b: '#77829a', d: '#2a2c36', t: '#c78455', e: '#ffb75a' }, { b: '#3f62cc', d: '#191f36', t: '#e8bf63', e: '#8fb0ff' }, { b: '#d9e0ef', d: '#28303e', t: '#8d9fba', e: '#7df3ff' },
+  { b: '#2d384d', d: '#13151c', t: '#8894ac', e: '#ff7a35' }, { b: '#33265e', d: '#0f0b1c', t: '#947ddd', e: '#a878ff' }, { b: '#ece2ee', d: '#2b2436', t: '#cdb4d2', e: '#ffb9e0' }].map(o => o && { ...o, B: METAL(o.b, { r: .34 }), D: METAL(o.d, { r: .5, m: .7 }), T: METAL(o.t, { r: .24 }), E: GLOW(o.e, 1.5) });
+BT[4].B = CRYS(OBSP, { m: .6, r: .22, g: .02, bias: .34 }); BT[5].B = CRYS(['#120a2c', '#2b1c5c', '#4b369a', '#7a63d2', '#c3b2ff'], { m: .55, r: .24, g: .06, bias: .34 });
+const HALF = Math.PI / 2;
+/* rectangular bar that follows a profile [x, r] on the surface of a dome; tw twists it round the axis */
+function ribX(g, pts, w, h, s, tw = 0) {
+  const n = pts.length; g.loft(pts.map(([x, r], i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dr = b[1] - a[1], l = Math.hypot(dx, dr) || 1, nx = dr / l, nr = -dx / l, k = tw * i / (n - 1), c = Math.cos(k), q = Math.sin(k), W = (Array.isArray(w) ? lerp(w[0], w[1], i / (n - 1)) : w) / 2;
+    return [[h, 1], [h, -1], [-.06, -1], [-.06, 1]].map(([o, z]) => { const R = r + nr * o; return [x + nx * o, c * R - q * W * z, q * R + c * W * z]; });
+  }), s);
+}
+const spin = (g, n, f, off = 0) => { for (let i = 0; i < n; i++) g.at(mx([0, 0, 0], [(i + off) / n * TAU, 0, 0]), () => f(i)); };
+function plates(g, x0, x1, r, n, s, { th = .07, fill = .86, rot = 0, skip, b = .03 } = {}) { const w = 2 * r * Math.tan(Math.PI / n) * fill; for (let i = 0; i < n; i++) { if (skip && skip(i)) continue; const a = (i + .5) / n * TAU + rot; g.at(mx([(x0 + x1) / 2, Math.cos(a) * r, Math.sin(a) * r], [a, 0, 0]), () => g.box(x1 - x0, th, w, s, b)); } }
+const ringOn = (g, x, R, w, h, s, n = 16) => g.at(mx([x, 0, 0], [0, 0, HALF]), () => g.ring(n, R, w, h, s));
+const railY = -1.3, GAUGE = .64;
+
+/* ── condensed assemblies: each grade is cut cleaner than the last ── */
+function truss(g, k, s, j, w = .1) { for (const a of [-1, 1]) for (const b of [-1, 1]) { g.at(mx([0, a * k, b * k]), () => g.box(2 * k, w, w, s, .02)); g.at(mx([a * k, 0, b * k]), () => g.box(w, 2 * k, w, s, .02)); g.at(mx([a * k, b * k, 0]), () => g.box(w, w, 2 * k, s, .02)); } if (j) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) g.at(mx([a * k, b * k, c * k]), () => g.box(w * 1.7, w * 1.7, w * 1.7, j, w * .4)); }
+const COMP3D = {
+  f1: g => { const T = BT[1]; truss(g, .5, T.B, T.T, .12); for (const z of [-.5, .5]) for (const r of [.785, -.785]) g.at(mx([0, 0, z], [0, 0, r]), () => g.box(1.3, .06, .05, T.T, .01)); g.box(.44, .44, .44, T.D, .08); },
+  k1: g => { const T = BT[1]; g.at(mx([0, -.62, 0]), () => g.prism(8, .26, .26, 1.24, T.D)); for (let i = 0; i < 6; i++) g.at(mx([0, -.44 + i * .175, 0]), () => g.ring(12, .43, .13, .062, METAL(i % 2 ? '#e58a55' : '#c96f3f', { r: .26 }))); for (const y of [-.66, .58]) g.at(mx([0, y, 0]), () => g.prism(8, .5, .5, .1, T.B)); },
+  f2: g => { const T = BT[2]; g.box(.98, .98, .98, T.B, .16); truss(g, .5, T.T, null, .08); for (const [p, r] of [[[0, 0, .5], [HALF, 0, 0]], [[.5, 0, 0], [0, 0, -HALF]], [[0, .5, 0], [0, 0, 0]]]) g.at(mx(p, r), () => { g.prism(8, .26, .2, .07, T.T); g.at(mx([0, .06, 0]), () => g.prism(8, .1, .1, .03, T.E)); }); },
+  k2: g => { const G = METAL('#ffc850', { r: .2 }), T = BT[2]; g.at(mx([0, -.66, 0]), () => g.prism(10, .2, .2, 1.32, T.D)); for (let i = 0; i < 4; i++) g.at(mx([0, -.42 + i * .28, 0]), () => g.ring(16, .5 + (i === 1 || i === 2 ? .1 : 0), .1, .08, G)); for (let i = 0; i < 3; i++) g.at(mx([0, -.28 + i * .28, 0]), () => g.prism(10, .4, .4, .05, T.E)); for (const y of [-.72, .62]) g.at(mx([0, y, 0]), () => g.prism(6, .42, .42, .12, T.B)); },
+  f3: g => { const T = BT[3]; g.box(1.0, 1.0, 1.0, METAL('#eef2fc', { r: .2, j: .05 }), .2); for (const [p, r] of [[[0, 0, .5], [HALF, 0, 0]], [[.5, 0, 0], [0, 0, -HALF]], [[0, .5, 0], [0, 0, 0]], [[-.5, 0, 0], [0, 0, HALF]], [[0, 0, -.5], [-HALF, 0, 0]]]) g.at(mx(p, r), () => { g.prism(4, .5, .46, .07, T.D, undefined, 0); g.at(mx([0, .06, 0]), () => g.prism(4, .38, .3, .06, CRYS(LUMP, { g: .6 }), undefined, 0)); }); },
+  k3: g => { const T = BT[3]; g.at(mx([0, -.58, 0]), () => g.prism(8, .36, .36, 1.16, CRYS(LUMP, { g: .55 }))); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; g.at(mx([Math.cos(a) * .43, -.6, Math.sin(a) * .43]), () => g.prism(6, .06, .06, 1.2, T.B)); } for (const y of [-.76, .56]) g.at(mx([0, y, 0]), () => { g.prism(8, .56, .5, .2, T.B); }); g.at(mx([0, 0, 0]), () => g.ring(12, .47, .05, .04, T.T)); },
+  f4: g => { const T = BT[4]; for (let i = 0; i < 3; i++) g.at(mx([0, -.38 + i * .38, 0], [0, i * .12 - .12, 0]), () => g.box(1.16 - i * .06, .3, 1.16 - i * .06, T.B, .1)); for (const y of [-.19, .19]) g.at(mx([0, y, 0]), () => g.box(.96, .09, .96, CRYS(EMBP, { g: 1.1 }), .06)); },
+  k4: g => { g.rock(.5, 18, CRYS(EMBP, { g: 1.0 }), [1, 1, 1], .1); for (let i = 0; i < 6; i++) { const d = sphere(i, 6, .6); g.at(new M4().compose(new V3(...d).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), new V3(...d)), new V3(1, 1, 1)), () => g.prism(6, .3, .16, .22, BT[4].B)); } g.ring(16, .72, .05, .06, BT[4].T); },
+  f5: g => { const c = CRYS(GEMPAL.voidgem, { g: .55 }), T = BT[5]; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) g.at(mx([x * .36, y * .36, z * .36]), () => g.box(.5, .5, .5, (x * y * z) > 0 ? T.B : c, .1)); g.box(.3, .3, .3, GLOW('#c79bff', 2), .02); },
+  k5: g => { const c = CRYS(QUAP, { g: .6 }); g.gem('hexa', .5, c); g.at(mx([0, 0, 0], [.5, 0, .3]), () => g.ring(18, .74, .035, .05, METAL('#f4ffff', { r: .16 }))); g.at(mx([0, 0, 0], [-1.0, 0, .5]), () => g.ring(18, .88, .03, .04, GLOW('#7dffe0', 1.1))); g.at(mx([0, 0, 0], [1.57, 0, -.5]), () => g.ring(18, 1.0, .025, .035, METAL('#d6e6ea', { r: .2 }))); },
+  f6: g => g.at(mx([0, 0, 0], [.5, .2, 0]), () => { g.gem('step', .9, ROSE(-.9, .9, { g: .3 })); g.at(mx([0, 0, 0]), () => g.loft([[1.06, .72], [1.06, .72]].map(([a, b], i) => { const y = i ? .07 : -.07, c = .24; return [[a, y, b - c], [a - c, y, b], [-a + c, y, b], [-a, y, b - c], [-a, y, -b + c], [-a + c, y, -b], [a - c, y, -b], [a, y, -b + c]]; }), BT[6].B)); }),
+  k6: g => { g.at(mx([0, .02, 0], [.42, 0, .1]), () => { g.gem('brilliant', .8, ROSE(-.7, .8, { g: .34 })); g.ring(20, .93, .045, .06, BT[6].B); }); g.at(mx([0, 0, 0], [1.25, 0, .4]), () => g.ring(20, 1.08, .025, .04, BT[6].T)); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .5; g.at(mx([0, 0, 0], [.42, 0, .1]), () => g.at(mx([Math.cos(a) * .98, 0, Math.sin(a) * .98], [0, -a, 0]), () => g.gem('brilliant', .12, ROSE(-2, -1, { g: .4 })))); } },
+};
+
+/* ── part models ── every builder paints into g (still) and may add moving groups through P.move */
+const wheelG = {};
+const HULLL = [0, 1.05, 1.2, 1.35, 1.55, 1.75, 2.05], ENGL = [0, 1.0, 1.1, 1.25, 1.35, 1.5, 1.95], REFL = [0, .82, .86, .92, 1, 1.06, 1.2], NOSE = [0, .8, 1.15, 1.35, 1.5, 1.6, 2.1], CARS = [0, 1, 1, 2, 2, 2, 3], CARL = 1.18, BSCALE = [0, .8, .88, .98, 1.1, 1.24, 1.42];
+function chassis(g, x0, x1, T, P) { const L = x1 - x0, m = (x0 + x1) / 2; g.at(mx([m, -.98, 0]), () => g.box(L * .94, .16, .92, T.D, .05)); for (const x of L > 1.3 ? [x0 + .32, x1 - .32] : [m]) { g.at(mx([x, -1.08, 0]), () => g.box(.5, .12, 1.12, T.T, .04)); for (const q of [-.17, .17]) for (const z of [-1, 1]) P.wheels.push([x + q, railY + .155, z * GAUGE]); } }
+const HEAD3 = {
+  1(g, P) { const T = BT[1], a = P.move(1), d = [[.04, .96], [-.2, .96], [-.5, .74], [-.7, .36], [-.76, .06]]; lathe(a, d, 12, T.D); spin(a, 5, () => { ribX(a, d, .2, .07, T.B); for (const [x, r] of [[-.36, .86], [-.62, .55]]) a.at(mx([x - .05, r + .05, 0], [HALF, 0, .6]), () => { a.at(mx([0, -.06, 0]), () => a.prism(10, .15, .15, .12, METAL('#d8deea', { r: .2 }))); }); }); spin(a, 5, () => a.at(mx([-.1, .97, 0]), () => a.box(.26, .1, .16, T.T, .03)), .5); a.at(mx([-.72, 0, 0], [0, 0, HALF]), () => a.prism(6, .2, .08, .16, T.T)); },
+  2(g, P) { const T = BT[2], a = P.move(1), d = [[.04, .97], [-.16, .98], [-.5, .8], [-.86, .46], [-1.08, .16], [-1.14, .03]]; lathe(a, d, 12, T.B); spin(a, 6, i => { ribX(a, d, [.17, .06], .1, i % 2 ? T.T : METAL('#cfd9f2', { r: .2 }), .95); }); ringOn(a, -.03, .97, .05, .06, T.T, 18); spin(a, 12, () => a.at(mx([-.14, 1.0, 0], [0, 0, .5]), () => a.prism(4, .07, .01, .16, METAL('#eef3ff', { r: .18 })))); a.at(mx([-1.08, 0, 0], [0, 0, HALF]), () => a.prism(6, .13, 0, .2, T.E)); },
+  3(g, P) { const T = BT[3], a = P.move(1); helixBit(a, { L: 1.35, R: .97, turns: 2.6, sides: 12, x0: -1.35, pw: .8, prof: [[0, 1.02, T.B], [.36, 1.09, METAL('#ffffff', { r: .14 })], [.42, .84, CRYS(LUMP, { g: .24 })], [.72, .94, CRYS(LUMP, { g: .24 })]] }); const c = P.move(-.55); ringOn(c, -.02, 1.02, .05, .07, T.T, 18); spin(c, 9, () => c.at(mx([-.1, 1.04, 0], [0, 0, .75]), () => c.box(.3, .1, .13, T.B, .03))); },
+  4(g, P) { const T = BT[4], a = P.move(1), m = P.move(-.4); m.at(mx([-.42, 0, 0]), () => m.rock(.62, 16, CRYS(EMBP, { g: 1.05 }), [1.15, 1, 1], .16)); lathe(a, [[.05, .98], [-.16, 1.02], [-.24, .9]], 10, T.D); const f = [[-.08, .95], [-.42, 1.08], [-.82, .94], [-1.16, .6], [-1.5, .2]], E = CRYS(EMBP, { g: .9 }); spin(a, 8, i => { const k = i % 2 ? .82 : 1, q = f.map(([x, r]) => [x * k, r * (i % 2 ? .97 : 1)]); ribX(a, q, [.42, .04], .13, T.B, .5); ribX(a, q.map(([x, r]) => [x - .02, r + .11]), [.05, .02], .035, E, .5); }); spin(a, 8, () => a.at(mx([-.1, 1.0, 0], [0, 0, .7]), () => a.shard(4, .09, .34, T.B, .7)), .5); },
+  5(g, P) { const T = BT[5], a = P.move(1), c = P.move(-.7), V = CRYS(GEMPAL.voidgem, { g: .5 }); helixBit(a, { L: 1.6, R: .8, turns: 2.8, sides: 12, x0: -1.6, pw: .86, prof: [[0, 1.03, METAL('#1c1438', { r: .28 })], [.32, 1.12, T.T], [.38, .8, V], [.7, .93, V]] }); ringOn(c, .0, .98, .06, .08, T.D, 20); ringOn(c, -.1, 1.0, .025, .025, T.E, 20); spin(c, 10, i => c.at(mx([-.2, 1.0, 0], [0, 0, 1.12]), () => { c.shard(5, .115, i % 2 ? .56 : .78, i % 2 ? T.B : V, .72, .04); })); },
+  6(g, P) { const T = BT[6], a = P.move(1), c = P.move(-.6), L = 2.1; helixBit(a, { L, R: .9, turns: 3.4, sides: 12, x0: -L, pw: .84, prof: [[0, 1.02, METAL('#3a2f47', { r: .3 })], [.24, 1.1, METAL('#f3eaf4', { r: .2 })], [.32, .8, ROSE(-L * .35, -L, { g: .3, k: 1 })], [.68, .94, ROSE(-L * .35, -L, { g: .3, k: 1 })]] }); ringOn(c, .02, 1.0, .07, .08, T.B, 24); ringOn(c, -.09, 1.02, .02, .025, T.E, 24); spin(c, 12, i => { if (i % 2) c.at(mx([-.13, 1.02, 0], [0, 0, 1.0]), () => c.shard(6, .13, .74, ROSE(-.2, -1.0, { g: .32 }), .6, .03)); else c.at(mx([-.1, 1.03, 0], [0, 0, 1.2]), () => { c.prism(6, .15, .12, .12, T.B); c.at(mx([0, .2, 0]), () => c.gem('brilliant', .15, ROSE(-1.2, -.2, { g: .4 }))); }); }); },
+};
+function collar(g, T, n = 16) { lathe(g, [[0, .94], [.02, 1.05], [.24, 1.05], [.3, .96]], n, T.B); ringOn(g, .13, 1.05, .02, .03, T.E, n); }
+const HULL3 = {
+  1(g, L) { const T = BT[1]; collar(g, T, 12); lathe(g, [[.2, .86], [L - .08, .86]], 12, T.D); plates(g, .34, L - .12, .88, 12, T.B, { rot: 0, skip: i => i % 3 === 2 }); for (const x of [.34, L - .12]) ringOn(g, x, .92, .035, .04, T.T, 12); g.at(mx([L / 2 + .1, .98, 0]), () => { g.box(.5, .16, .34, T.T, .05); }); for (const z of [-1, 1]) g.at(mx([.5, .5, z * .82], [z * .55, 0, 0]), () => { g.at(mx([0, 0, 0], [z * HALF, 0, 0]), () => { g.prism(8, .12, .12, .1, T.D); g.at(mx([0, .09, 0]), () => g.prism(8, .09, .09, .03, T.E)); }); }); },
+  2(g, L) { const T = BT[2]; collar(g, T); lathe(g, [[.2, .88], [L - .06, .88]], 12, T.D); plates(g, .36, L * .56, .9, 12, T.B); plates(g, L * .6, L - .12, .9, 12, T.B); ringOn(g, L * .58, .93, .03, .035, T.T, 12); ringOn(g, L - .06, .92, .05, .05, T.T, 12); ringOn(g, .33, .93, .025, .03, T.T, 12); for (const a of [.95, -.95]) g.at(mx([L / 2 + .06, 0, 0], [a, 0, 0]), () => g.at(mx([0, .97, 0]), () => { g.box(L * .52, .1, .2, T.T, .04); g.at(mx([0, .055, 0]), () => g.box(L * .42, .02, .07, T.E, 0)); })); },
+  3(g, L) { const T = BT[3], W = METAL('#eef2fb', { r: .16, j: .05 }); collar(g, T, 20); lathe(g, [[.2, .87], [L - .05, .87]], 16, T.D); lathe(g, [[.34, .9], [.42, .99], [L * .44, .99], [L * .48, .92]], 16, W); lathe(g, [[L * .62, .92], [L * .66, .99], [L - .14, .99], [L - .06, .9]], 16, W); for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU; g.at(mx([L * .55, Math.cos(a) * .89, Math.sin(a) * .89], [a, 0, 0]), () => g.box(L * .11, .06, .19, CRYS(LUMP, { g: .7 }), .02)); } for (const a of [.8, -.8]) g.at(mx([L * .55, 0, 0], [a, 0, 0]), () => g.solid(hull([[0, 0, 1, .03], [0, 0, -1, .03], [-.6, .8, 0, .72], [.9, .42, 0, .86], [0, -1, 0, -.92], [0, 1, 0, 1.24]], 4), T.T)); },
+  4(g, L) { const T = BT[4], E = CRYS(EMBP, { g: .95 }); collar(g, T, 12); lathe(g, [[.2, .86], [L - .05, .86]], 12, CRYS(EMBP, { g: .5, bias: .24 })); for (let r = 0; r < 3; r++) { const x = .36 + r * (L - .5) / 3, w = (L - .5) / 3; for (let i = 0; i < 9; i++) { const a = (i + (r % 2) * .5) / 9 * TAU; g.at(mx([x, Math.cos(a) * .88, Math.sin(a) * .88], [a, 0, 0]), () => g.at(mx([0, 0, 0], [0, 0, -.13]), () => g.solid(hull([[0, 1, 0, .1], [0, -1, 0, .05], [-1, 0, 0, .02], [.86, 0, .5, w * .98], [.86, 0, -.5, w * .98], [0, 0, 1, .3], [0, 0, -1, .3], [0, .7, .7, .25], [0, .7, -.7, .25]], 3), T.B))); } } ringOn(g, L - .06, .95, .06, .06, T.T, 14); for (const a of [.62, 0, -.62]) g.at(mx([L * .46, 0, 0], [a, 0, 0]), () => g.at(mx([0, .92, 0], [0, 0, -.7]), () => g.shard(4, .13, a ? .5 : .66, T.B, .8, .02))); },
+  5(g, L, P) { const T = BT[5], V = CRYS(GEMPAL.voidgem, { g: .5 }); collar(g, T, 20); lathe(g, [[.2, .74], [L - .05, .74]], 12, T.D); for (const x of [.42, L * .52, L - .16]) ringOn(g, x, .77, .03, .03, T.E, 16); ringOn(g, L - .06, .95, .05, .06, T.T, 18); const c = P.float(); for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) { if (i === 3 || i === 4) continue; const a = (i + .5) / 8 * TAU, x0 = .4 + r * (L - .5) / 2, w = (L - .5) / 2 * .9; c.at(mx([x0 + w / 2, Math.cos(a) * 1.0, Math.sin(a) * 1.0], [a, 0, 0]), () => { c.box(w, .1, .64, T.B, .06); c.at(mx([0, .055, 0]), () => c.box(w * .56, .03, .1, V, .01)); }); } },
+  6(g, L, P) { const T = BT[6], R = ROSE(L * .9, .2, { g: .3 }); collar(g, T, 24); lathe(g, [[.2, .84], [L - .05, .84]], 16, METAL('#3a3047', { r: .4 })); lathe(g, [[.36, .9], [.46, 1.0], [L * .34, 1.0], [L * .39, .93]], 20, T.B); lathe(g, [[L * .7, .93], [L * .75, 1.0], [L - .16, 1.0], [L - .06, .9]], 20, T.B); for (const x of [L * .41, L * .68]) ringOn(g, x, .95, .035, .03, T.T, 20); const n = 14; for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; g.at(mx([L * .545, Math.cos(a) * .86, Math.sin(a) * .86], [a, 0, 0]), () => g.solid(hull([[0, 1, 0, .11], [.62, .78, 0, .23], [-.62, .78, 0, .23], [0, .8, .6, .165], [0, .8, -.6, .165], [0, -1, 0, .02], [1, 0, 0, L * .125], [-1, 0, 0, L * .125], [0, 0, 1, .17], [0, 0, -1, .17]], 3), R)); }
+    for (const a of [.72, -.72]) g.at(mx([L * .55, 0, 0], [a, 0, 0]), () => { g.solid(hull([[0, 0, 1, .035], [0, 0, -1, .035], [-.55, .83, 0, .78], [.93, .36, 0, 1.02], [0, -1, 0, -.96], [0, 1, 0, 1.52]], 4), T.B); g.solid(hull([[0, 0, 1, .05], [0, 0, -1, .05], [-.55, .83, 0, .7], [.93, .36, 0, .92], [0, -1, 0, -1.04], [0, 1, 0, 1.42]], 4), ROSE(1.0, 1.5, { g: .3 }, 1)); }); },
+};
+/* open cage round the engine */
+function cage(g, L, T, n = 6, r = .92) { for (const x of [.07, L - .07]) { lathe(g, [[x - .07, r - .08], [x - .05, r + .03], [x + .05, r + .03], [x + .07, r - .08]], 16, T.B); } for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; g.at(mx([L / 2, Math.cos(a) * r, Math.sin(a) * r], [a, 0, 0]), () => g.box(L - .16, .07, .1, T.T, .02)); } }
+const ENG3 = {
+  1(g, L, P) { const T = BT[1], C = METAL('#d98550', { r: .26 }); g.at(mx([L / 2, -.25, 0]), () => g.box(L - .1, .95, 1.1, T.D, .1)); for (const x of [.24, L / 2, L - .24]) for (const z of [-1, 1]) g.at(mx([x, .16, z * .22], [z * .6, 0, 0]), () => { g.prism(8, .17, .17, .52, T.B); for (const y of [.12, .24, .36]) g.at(mx([0, y, 0]), () => g.prism(8, .21, .21, .04, T.D)); g.at(mx([0, .52, 0]), () => g.prism(8, .13, .1, .08, C)); }); for (const z of [-.62, .62]) { g.at(mx([.1, -.2, z], [0, 0, -HALF]), () => g.prism(8, .09, .09, L - .2, C)); g.at(mx([L / 2, -.48, z * .92]), () => g.box(.5, .12, .06, T.E, .02)); } const f = P.move(1.6); f.at(mx([L - .02, 0, 0]), () => 0); },
+  2(g, L, P) { const T = BT[2], G = METAL('#ffc850', { r: .2 }); cage(g, L, T, 6); const a = P.move(1.4), n = 5; lathe(a, [[.12, .34], [L - .12, .34]], 10, T.D); for (let i = 0; i < n; i++) { const x = .24 + i * (L - .48) / (n - 1); ringOn(a, x, .58 + (i % 2 ? 0 : .07), .13, .055, G, 14); if (i < n - 1) ringOn(a, x + (L - .48) / (n - 1) / 2, .46, .05, .02, T.E, 14); } },
+  3(g, L, P) { const T = BT[3]; cage(g, L, T, 0); lathe(g, [[.1, .26], [L - .1, .26]], 8, T.D); const a = P.move(.35); spin(a, 7, () => { a.at(mx([.14, .56, 0], [0, 0, -HALF]), () => { a.at(mx([0, .16, 0]), () => a.prism(8, .17, .17, L - .6, CRYS(LUMP, { g: .62 }))); for (const [y, h] of [[0, .18], [L - .46, .18]]) a.at(mx([0, y, 0]), () => a.prism(8, .2, .2, h, T.B)); }); }); },
+  4(g, L, P) { const T = BT[4]; cage(g, L, T, 0); const m = P.move(.5); m.at(mx([L / 2, 0, 0]), () => m.rock(.6, 20, CRYS(EMBP, { g: 1.05 }), [1, 1, 1], .1)); for (const s of [1, -1]) spin(g, 7, () => ribX(g, (s > 0 ? [[.1, .82], [.22, .9], [L * .34, .82], [L * .46, .68]] : [[L - .1, .82], [L - .22, .9], [L * .66, .82], [L * .54, .68]]), [.34, .08], s > 0 ? -.1 : .1, T.B), s > 0 ? 0 : .5); },
+  5(g, L, P) { const T = BT[5]; cage(g, L, T, 0, .95); for (const x of [.16, L - .16]) lathe(g, [[x - .08, .5], [x + .08, .5]], 10, T.D); const c = P.gyro(L / 2, [.62, .74, .86], [METAL('#f0feff', { r: .16 }), GLOW('#7dffe0', 1.1), METAL('#cbbcff', { r: .2 })]); c.gem('hexa', .5, CRYS(QUAP, { g: .6 })); },
+  6(g, L, P) { const T = BT[6]; cage(g, L, T, 0, .98); for (const x of [.17, L - .17]) { lathe(g, [[x - .09, .52], [x - .06, .6], [x + .06, .6], [x + .09, .52]], 12, T.T); } for (const s of [0, 1]) spin(g, 6, () => g.at(mx([s ? L - .2 : .2, .72, 0], [0, 0, s ? HALF : -HALF]), () => g.shard(6, .085, .5, s ? ROSE(L - .1, L - .7, { g: .34 }) : ROSE(.1, .7, { g: .34 }), .5, .02))); const c = P.gyro(L / 2, [.86, .97], [METAL('#f6eef7', { r: .16 }), GLOW('#ffc4e6', .9)]); c.at(mx([0, .06, 0], [.35, 0, 0]), () => c.gem('brilliant', .72, ROSE(-.62, .62, { g: .36, k: 1 }))); },
+};
+function refinery(g, L, k, P) {
+  const T = BT[k], W = [null, CRYS(EMBP, { g: .8 }), CRYS(EMBP, { g: .8 }), CRYS(LUMP, { g: .7 }), CRYS(EMBP, { g: 1.1 }), CRYS(GEMPAL.voidgem, { g: .8 }), ROSE(0, L, { g: .45 })][k], n = k > 2 ? 16 : 10;
+  lathe(g, [[.02, .5], [.08, .8], [L - .08, .8], [L - .02, .5]], n, T.B); for (const x of [.12, L - .12]) ringOn(g, x, .83, .04, .05, T.T, n);
+  for (const z of [-1, 1]) g.at(mx([L / 2, .02, z * .8]), () => { g.box(L * .54, .52, .1, T.D, .08); g.at(mx([0, 0, z * .05]), () => { for (let i = 0; i < 3; i++) g.at(mx([(i - 1) * L * .155, 0, 0]), () => g.box(L * .12, .38, .05, W, .02)); }); });
+  const c = k < 3 ? [[L * .3, .5], [L * .68, .36]] : k < 5 ? [[L * .24, .38], [L * .5, .5], [L * .76, .38]] : [[L * .22, .34], [L * .5, .54], [L * .78, .34]];
+  for (const [x, h] of c) g.at(mx([x, .74, 0]), () => { g.prism(8, .15, .12, .12, T.T); if (k < 3) { g.prism(8, .1, .1, h, T.D); g.at(mx([0, h, 0]), () => g.prism(8, .14, .12, .08, T.T)); } else if (k === 5 || k === 6) g.at(mx([0, .06, 0]), () => g.shard(6, .13, h + .12, k === 6 ? ROSE(.8, 1.4, { g: .4 }, 1) : W, .45, .02)); else { g.at(mx([0, .1, 0]), () => g.prism(8, .1, .1, h - .1, W)); g.at(mx([0, h, 0]), () => g.prism(8, .14, .1, .08, T.B)); } });
+}
+function cargo(g, k, P) {
+  const T = BT[k], n = CARS[k];
+  for (let i = 0; i < n; i++) {
+    const x0 = .16 + i * (CARL + .16), x1 = x0 + CARL, m = (x0 + x1) / 2, q = (hx, hz, y, c = .14) => [[hx, y, hz - c], [hx - c, y, hz], [-hx + c, y, hz], [-hx, y, hz - c], [-hx, y, -hz + c], [-hx + c, y, -hz], [hx - c, y, -hz], [hx, y, -hz + c]].map(p => [p[0] + m, p[1], p[2]]);
+    g.at(mx([x0 - .08, -.92, 0]), () => g.box(.22, .1, .16, T.T, .02)); chassis(g, x0, x1, T, P);
+    g.loft([q(.4, .52, -.9), q(.55, .78, -.4), q(.57, .82, .12)], T.B); g.loft([q(.6, .86, .12, .16), q(.6, .86, .22, .16)], T.T); g.loft([q(.5, .74, .222), q(.5, .74, .226)], st('#0b0a10', { r: .9 }));
+    for (const z of [-1, 1]) { for (const x of [-.3, 0, .3]) g.at(mx([m + x, -.14, z * .815], [z * .06, 0, 0]), () => g.box(.07, .5, .06, T.T, .015)); if (k > 1) g.at(mx([m, .17, z * .868]), () => g.box(.8, .035, .02, T.E, 0)); }
+    if (k === 6) for (const z of [-1, 1]) for (const x of [-.15, .15]) g.at(mx([m + x, -.12, z * .84], [z * (HALF + .06), 0, 0]), () => g.gem('step', .11, ROSE(m - .3, m + .3, { g: .35 })));
+    if (k === 5) for (const z of [-1, 1]) for (const x of [-.15, .15]) g.at(mx([m + x, -.14, z * .82], [z * HALF, 0, 0]), () => g.gem('hexa', .1, CRYS(GEMPAL.voidgem, { g: .6 })));
+    P.loads.push([m, .24]);
+  }
+  return n * (CARL + .16) + .06;
+}
+const ghostMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(c) }, o: { value: .5 } }, vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 c;uniform float o;varying vec3 n,v;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c*(.05+pow(f,2.)*.6)*o,1.);}' });
+
+/* one part. returns { G, len, nose, wheels, loads, anim, dispose } */
+function buildPart(id, ghost) {
+  const p = PARTI[id], k = p.g, G = new THREE.Group(), g = new Sculpt(k * 13 + p.slot.length), mat = ghost ? ghostMat(ghost) : solidMat({ rim: BT[k].e, rimP: k > 4 ? .2 : .12 }), moves = [], fl = [], gy = [], P = { wheels: [], loads: [] };
+  P.move = v => { const q = new Sculpt(k * 7 + moves.length); moves.push([q, v]); return q; };
+  P.float = () => { const q = new Sculpt(k * 5 + 2); fl.push(q); return q; };
+  P.gyro = (x, R, S) => { const c = new Sculpt(k * 3), rs = R.map((r, i) => { const q = new Sculpt(i + 2); q.ring(22, r, .028, .042, S[i]); return q; }); gy.push({ x, c, rs }); return c; };
+  let len = 0, nose = 0;
+  if (p.slot === 'head') { HEAD3[k](g, P); nose = NOSE[k]; }
+  if (p.slot === 'hull') { len = HULLL[k]; HULL3[k](g, len, P); chassis(g, .1, len, BT[k], P); }
+  if (p.slot === 'engine') { len = ENGL[k]; ENG3[k](g, len, P); chassis(g, 0, len, BT[k], P); }
+  if (p.slot === 'ref') { len = REFL[k]; refinery(g, len, k, P); chassis(g, 0, len, BT[k], P); }
+  if (p.slot === 'cargo') len = cargo(g, k, P);
+  const add = (q, to = G) => { if (!q.P.length) return null; const m = new THREE.Mesh(q.geo(), mat); if (!ghost) m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+  add(g); const mv = moves.map(([q, v]) => [add(q), v]).filter(x => x[0]), fm = fl.map(q => add(q));
+  const gm = gy.map(o => { const H = new THREE.Group(); H.position.x = o.x; G.add(H); return { c: add(o.c, H), rs: o.rs.map(q => add(q, H)) }; });
+  let wh = null; if (P.wheels.length) { const wg = wheelG[k] ||= (() => { const q = new Sculpt(3); q.at(mx([0, 0, 0], [HALF, 0, 0]), () => { q.at(mx([0, -.05, 0]), () => q.prism(12, .155, .155, .1, BT[k].T)); q.at(mx([0, -.065, 0]), () => q.prism(6, .08, .08, .13, BT[k].D)); }); const o = q.geo(); o.userData.keep = 1; return o; })(); wh = P.wheels.map(w => { const m = new THREE.Mesh(wg, mat); m.position.set(...w); G.add(m); return m; }); }
+  return { id, k, slot: p.slot, G, len, nose, loads: P.loads, mat,
+    /* t time, pw power 0–1, a head angle, roll wheel angle */
+    anim(t, pw, a, roll) {
+      for (const [m, v] of mv) m.rotation.x = a * v; for (const m of fm) { const s = 1.0 + .012 * Math.sin(t * 1.6) + pw * .012 * Math.sin(t * 9); m.scale.set(1, s, s); }
+      for (const o of gm) { o.c.rotation.y = t * (.4 + pw * 1.1); o.c.position.y = Math.sin(t * 1.3) * .025; o.rs.forEach((m, i) => m.rotation.set(Math.sin(t * .5 + i * 2.1) * .3, Math.cos(t * .37 + i * 1.7) * .3, HALF)); }
+      if (wh) for (const m of wh) m.rotation.z = roll; if (mat.userData.u) mat.userData.u.uGlow.value = .5 + pw * .65 + (pw > .5 ? .06 * Math.sin(t * 5) : 0);
+    },
+    dispose() { G.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.geometry.dispose(); }); mat.dispose(); } };
+}
+/* a part on its own, centred and sized for the viewer, the icons and the unveiling */
+function partShow(id, R = 1.25) {
+  const p = buildPart(id), root = new THREE.Group(), L = p.len + p.nose, k = R / Math.max(L / 2, 1.12); p.G.position.set(-(p.len - p.nose) / 2, p.slot === 'cargo' ? .55 : p.slot === 'head' ? 0 : .12, 0); const q = new THREE.Group(); q.scale.setScalar(k); q.add(p.G); root.add(q);
+  return { root, setGems() {}, anim(t, a) { p.anim(t, .3 + (a.v || 0) * .7, a.angle, a.angle * .4); }, dispose: p.dispose };
+}
+/* the whole machine, from whatever has been fitted; ghosts stand in for what is missing */
+function buildBore(f, ghost) {
+  const G = new THREE.Group(), parts = {}, own = Object.keys(BSLOT).filter(k => f[k]), hg = f.hull ? PARTI[f.hull].g : Math.max(1, ...own.map(k => PARTI[f[k]].g)), S = BSCALE[hg], loads = []; let x = 0, chute = 0; G.scale.setScalar(S);
+  for (const k of ['head', 'hull', 'engine', 'ref', 'cargo']) { if (!f[k] && (!ghost || k === 'ref')) continue; const p = parts[k] = buildPart(f[k] || k + '1', f[k] ? null : ghost); p.G.position.x = x; if (k === 'cargo') chute = x; for (const l of p.loads) loads.push([l[0] + x, l[1], f[k] ? 1 : 0]); x += p.len; G.add(p.G); }
+  const nose = (parts.head ? parts.head.nose : 0) * S;
+  return { G, S, parts, loads, chute, nose, len: x * S, k: hg, top: Math.max(1, ...own.map(q => PARTI[f[q]].g)), anim(t, pw, a, roll) { for (const q in parts) parts[q].anim(t, pw, a, roll); }, dispose() { for (const q in parts) parts[q].dispose(); } };
+}
+
+/* ── the press: loose stock in, one polished block out ── */
+function buildPress() {
+  const root = new THREE.Group(), g = new Sculpt(21), I = METAL('#35323f', { r: .5 }), K = METAL('#1f1d26', { r: .55 }), T = METAL('#8b8698', { r: .3 }), Y = METAL('#b98d4c', { r: .32 }), W = st('#2c2832', { j: .2 });
+  for (let x = -3; x <= 3; x++) for (let z = -2; z <= 1; z++) g.at(mx([x * 1.3, -.1, z * 1.25]), () => g.box(1.25, .2, 1.2, METAL('#24222b', { r: .7, j: .2 }), .05));
+  for (let x = -3; x <= 3; x++) for (let y = 0; y < 3; y++) g.at(mx([x * 1.5 + (y % 2) * .7, .7 + y * 1.4, -3]), () => g.box(1.45, 1.35, .3, W, .08));
+  g.prism(8, 1.25, 1.15, .3, K, undefined, Math.PI / 8); g.at(mx([0, .3, 0]), () => g.prism(8, .95, .9, .3, I, undefined, Math.PI / 8)); g.at(mx([0, .6, 0]), () => { g.prism(8, .8, .8, .06, T, undefined, Math.PI / 8); g.ring(24, .86, .025, .03, GLOW('#ffb45a', 1.2)); });
+  for (const x of [-1.55, 1.55]) { g.at(mx([x, 0, -.35]), () => { g.prism(8, .3, .26, .4, K); g.prism(8, .17, .17, 3.6, T); for (const y of [.5, 3.0]) g.at(mx([0, y, 0]), () => g.prism(8, .24, .24, .22, Y)); }); } g.at(mx([0, 3.5, -.35]), () => { g.box(3.9, .5, .9, I, .12); g.at(mx([0, 0, .46]), () => g.box(2.3, .07, .02, GLOW('#ffb45a', 1), 0)); });
+  const mat = solidMat({ rim: '#ffb070', rimP: .1 }), body = new THREE.Mesh(g.geo(), mat); body.castShadow = body.receiveShadow = true; root.add(body);
+  const q = new Sculpt(5); q.at(mx([0, .35, 0]), () => q.prism(8, .28, .28, 2.6, METAL('#d6d9e4', { r: .16 }))); q.prism(8, .74, .8, .34, I, undefined, Math.PI / 8); q.at(mx([0, -.05, 0]), () => q.prism(8, .7, .7, .06, T, undefined, Math.PI / 8)); const ram = new THREE.Mesh(q.geo(), mat); ram.castShadow = true; root.add(ram);
+  const lamp = new THREE.PointLight('#ffb070', 8, 8, 1.7); lamp.position.set(0, 1.4, 1.8); root.add(lamp);
+  const out = new THREE.Group(), ins = new THREE.Group(); out.position.y = 1.32; root.add(out, ins);
+  const fl = new THREE.Mesh(new THREE.RingGeometry(.94, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); fl.rotation.x = -HALF; fl.position.y = .7; root.add(fl);
+  const N = 40, sp = new Float32Array(N * 3).fill(-9), sv = Array.from({ length: N }, () => ({ l: 0, x: 0, y: 0, z: 0 })), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const pts = new THREE.Points(sg, new THREE.PointsMaterial({ size: .045, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; root.add(pts);
+  let cur = null, p = 9, hit = true, sq = 0;
+  const show = id => { cur = id; out.clear(); ins.clear(); const c = COMPI[id], m = new THREE.Mesh(itemGeo(id), gemMat); m.scale.setScalar(.62); m.castShadow = true; out.add(m); const ks = Object.keys(c.in); ks.forEach((k, i) => { for (let j = 0; j < 2; j++) { const o = new THREE.Mesh(itemGeo(k), gemMat); o.scale.setScalar(.26); o.userData.a = (i + j * .5) / ks.length * TAU; ins.add(o); } }); fl.material.color.set(c.c).multiplyScalar(1.6); pts.material.color.set(c.c).lerp(new THREE.Color('#fff'), .3).multiplyScalar(2.6); lamp.color.set(c.c).lerp(new THREE.Color('#ffd9b0'), .5); };
+  return { root, press(id) { if (id === cur && p < .44) return; if (id !== cur) show(id); p = 0; hit = false; }, tick(t, dt, id) {
+    if (id !== cur && p > 1) show(id); if (!cur) return; p += dt / .62; sq += (0 - sq) * Math.min(1, dt * 10);
+    const gather = p < 1 ? ease.inout(clamp(p / .42)) : clamp(2.0 - p) < 1 ? 1 - ease.out(clamp((p - 1.1) / .8)) : 1;
+    ins.children.forEach(o => { const a = o.userData.a + t * .35, r = lerp(1.55, .12, gather); o.position.set(Math.cos(a) * r, 1.45 + Math.sin(t * 1.4 + o.userData.a * 2) * .08 - gather * .55, Math.sin(a) * r * .8 + .1); o.rotation.set(t * .8, a * 2 + gather * 5, 0); o.scale.setScalar(.26 * (p > .42 && p < 1.15 ? .001 : p >= 1.15 ? clamp((p - 1.15) / .5) || .001 : 1)); });
+    const down = p < .3 ? 0 : p < .44 ? Math.pow((p - .3) / .14, 2) : p < .62 ? 1 : 1 - ease.inout(clamp((p - .62) / .5)); ram.position.set(0, lerp(2.35, .74, down), 0);
+    if (!hit && p >= .44) { hit = true; sq = 1; for (let i = 0; i < N; i++) { const a = Math.random() * TAU, s = 1.5 + Math.random() * 3; Object.assign(sv[i], { l: .25 + Math.random() * .4, x: Math.cos(a) * s, y: .4 + Math.random() * 2, z: Math.sin(a) * s }); sp.set([Math.cos(a) * .7, .75, Math.sin(a) * .7], i * 3); } }
+    const v = p < .44 ? (p < .3 ? 1 - p / .3 : 0) : ease.back(clamp((p - .6) / .4)); out.scale.setScalar(Math.max(.001, v)); out.rotation.y = t * .7; out.position.y = 1.28 + Math.sin(t * 1.2) * .04;
+    lamp.intensity = 7 + sq * 70; fl.visible = sq > .02; fl.scale.setScalar(.8 + (1 - sq) * 1.9); fl.material.opacity = sq; root.position.y = -sq * .05;
+    for (let i = 0; i < N; i++) { const s = sv[i]; if (s.l <= 0) continue; s.l -= dt; s.y -= dt * 6; sp[i * 3] += s.x * dt; sp[i * 3 + 1] += s.y * dt; sp[i * 3 + 2] += s.z * dt; if (s.l <= 0) sp[i * 3 + 1] = -9; } sg.attributes.position.needsUpdate = true;
   } };
 }
 
@@ -1643,8 +1931,11 @@ class World {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); }); 
   }
   /* ── quality ── */
-  setQuality(q) { this.qual = q; const d = Math.min(window.devicePixelRatio || 1, 2); this.maxPr = { auto: Math.min(d, 1.75), high: d, medium: Math.min(d, 1.1), low: Math.min(d, .85) }[q]; this.q.pr = this.maxPr; this.bloom.enabled = q !== 'low'; this.key.castShadow = q !== 'low'; this.resize(); }
-  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setPixelRatio(this.q.pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(this.q.pr); this.comp.setSize(w, h); const a = w / h; for (const c of [this.cam, this.rcam]) { c.aspect = a; c.fov = a < .8 ? 54 : a < 1.15 ? 45 : 38; c.updateProjectionMatrix(); } this.narrow = a < 1; }
+  setQuality(q) { this.qual = q; const d = Math.min(window.devicePixelRatio || 1, 2); this.maxPr = { auto: Math.min(d, 1.75), high: d, medium: Math.min(d, 1.1), low: Math.min(d, .85) }[q]; this.q.pr = this.maxPr; this.bloom.enabled = q !== 'low'; this.key.castShadow = q !== 'low'; if (this.yard) this.yard.key.castShadow = q !== 'low'; this.resize(); }
+  /* the stage shows either the deposit or the tunnel yard */
+  showYard(on) { if (on && !this.yard) { this.yard = new Yard(this); this.yard.key.castShadow = this.qual !== 'low'; this.yard.resize(this.w / this.h); } this.yardOn = on; if (!this.reveal) this.toScene(); }
+  toScene() { const y = this.yardOn && this.yard; this.rp.scene = y ? y.scene : this.scene; this.rp.camera = y ? y.cam : this.cam; }
+  resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setPixelRatio(this.q.pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(this.q.pr); this.comp.setSize(w, h); const a = w / h; this.yard && this.yard.resize(a); for (const c of [this.cam, this.rcam]) { c.aspect = a; c.fov = a < .8 ? 54 : a < 1.15 ? 45 : 38; c.updateProjectionMatrix(); } this.narrow = a < 1; }
   adapt(dt) { if (this.qual !== 'auto' || document.hidden) return; const q = this.q; q.acc += dt; if (++q.n < 50) return; const ms = q.acc / q.n * 1000; q.acc = q.n = 0; let p = q.pr; if (ms > 23) p = Math.max(.6, p - .2); else if (ms < 13 && p < this.maxPr) p = Math.min(this.maxPr, p + .1); if (ms > 45 && p <= .61) this.bloom.enabled = false; if (Math.abs(p - q.pr) > .04) { q.pr = p; this.resize(); } }
 
   /* ── zone scenery ── */
@@ -1762,12 +2053,12 @@ class World {
     const s = this.rv = new THREE.Scene(); s.environment = this.env; s.environmentIntensity = .6; s.background = new THREE.Color('#06050a'); this.rcam = new THREE.PerspectiveCamera(38, 1, .1, 60); s.add(new THREE.HemisphereLight('#b8b0e0', '#140f1c', .7)); this.rk = new THREE.DirectionalLight('#fff', 2.3); this.rk.position.set(-3, 6, 5); this.rb = new THREE.DirectionalLight('#a78bff', 2.4); this.rb.position.set(5, 1, -4); this.rf = new THREE.PointLight('#fff', 0, 20, 1.4); this.rf.position.set(0, 0, 2); s.add(this.rk, this.rb, this.rf); this.reveal = null;
   }
   startReveal(id, sock, fin, dur) {
-    this.stopReveal(); const t = TOOLI[id], pink = id === 'd_pink', G = new THREE.Group(), b = buildTool(id, fin); b.setGems(sock); const C = new THREE.Color(t.c), pv = new THREE.Group(); if (t.type === 'drill') b.root.position.set(.42, -.05, 0); else b.root.position.set(0, -1.05, 0); pv.add(b.root); pv.scale.setScalar(.001); G.add(pv);
+    this.stopReveal(); const pt = PARTI[id], t = pt ? { c: pt.g === 1 ? '#b9c2d4' : pt.c, type: 'drill', tier: pt.g + 2 } : TOOLI[id], pink = id === 'd_pink' || !!pt && pt.g === 6, G = new THREE.Group(), b = pt ? partShow(id) : buildTool(id, fin); if (!pt) b.setGems(sock); const C = new THREE.Color(t.c), pv = new THREE.Group(); if (pt) b.root.position.y = -.05; else if (t.type === 'drill') b.root.position.set(.42, -.05, 0); else b.root.position.set(0, -1.05, 0); pv.add(b.root); pv.scale.setScalar(.001); G.add(pv);
     const n = pink ? 90 : 46, sm = solidMat({ rim: '#fff', rimP: .4 }), L = []; for (let i = 0; i < n; i++) { const q = new Sculpt(i + 3), k = .05 + q.r() * .1; pink || t.tier >= 6 ? q.shard(5, k, k * 5, CRYS(pink ? GEMPAL.pinkd : pal(t.c), { g: .5 }), .5) : q.rock(k * 1.6, 8, METAL(t.c, { g: .1 })); const m = new THREE.Mesh(q.geo(), sm), d = sphere(i, n, 1); m.userData = { d: new V3(...d), r: 5 + q.r() * 5, s: q.r() * 6, l: q.r() * .35 }; G.add(m); L.push(m); }
     const beams = [-.5, 0, .5].map((a, i) => { const m = beamMesh(t.c, .2, 2.4, 11, 0); m.position.set(a * 3, 1.4, -3.4 - i % 2); m.rotation.z = a * .5; G.add(m); return m; }); const ring = new THREE.Mesh(new THREE.RingGeometry(.96, 1, 48), new THREE.MeshBasicMaterial({ color: C.clone().multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.visible = false; G.add(ring);
     this.rv.add(G); this.rb.color.set(pink ? '#ff7ac6' : t.c); this.rf.color.set(t.c); this.reveal = { G, b, pv, L, beams, ring, sm, t: 0, d: dur, pink, drill: t.type === 'drill', act: { v: 0, angle: 0 } }; this.rp.scene = this.rv; this.rp.camera = this.rcam;
   }
-  stopReveal() { const R = this.reveal; if (!R) return; this.rv.remove(R.G); R.b.dispose(); R.L.forEach(m => m.geometry.dispose()); R.sm.dispose(); R.beams.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); R.ring.geometry.dispose(); R.ring.material.dispose(); this.reveal = null; this.rp.scene = this.scene; this.rp.camera = this.cam; }
+  stopReveal() { const R = this.reveal; if (!R) return; this.rv.remove(R.G); R.b.dispose(); R.L.forEach(m => m.geometry.dispose()); R.sm.dispose(); R.beams.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); R.ring.geometry.dispose(); R.ring.material.dispose(); this.reveal = null; this.toScene(); }
   revealTick(dt) {
     const R = this.reveal; R.t += dt; const T = R.d, k = clamp(R.t / T), a = R.t - T, C = this.rcam, nar = this.narrow, z = nar ? 9.5 : 6.4;
     for (const m of R.L) { const u = m.userData, q = clamp((k - u.l) / (1 - u.l)), e = q * q * q; if (a < 0) { const r = lerp(u.r, .25, e), w = u.s + e * 5; m.position.set(u.d.x * Math.cos(w) * r - u.d.z * Math.sin(w) * r, u.d.y * r * .7, u.d.x * Math.sin(w) * r + u.d.z * Math.cos(w) * r); m.rotation.set(u.s + R.t * 2, R.t * 2, 0); m.scale.setScalar(1); } else { const r = .3 + ease.out(clamp(a / 1.6)) * (u.r * .5 + 1); m.position.set(u.d.x * r * 1.2, u.d.y * r * .8 + Math.sin(R.t * .5 + u.s) * .1, u.d.z * r - .8); m.rotation.y += dt * .5; m.scale.setScalar(lerp(1, R.pink ? .55 : .3, clamp(a / 2))); } }
@@ -1778,7 +2069,7 @@ class World {
 
   /* ── frame ── */
   frame(dt, st_) {
-    this.adapt(dt); if (this.reveal) this.revealTick(Math.min(dt, .1)); dt = Math.min(dt, .05); this.time += dt; const t = this.time; if (this.reveal) { this.comp.render(); return; }
+    this.adapt(dt); if (this.reveal) this.revealTick(Math.min(dt, .1)); dt = Math.min(dt, .05); this.time += dt; const t = this.time; if (this.reveal) { this.comp.render(); return; } if (this.yardOn) { this.yard.tick(dt, st_.shake); this.comp.render(); return; }
     const M = this.mouse; M.sx += (M.x - M.sx) * Math.min(1, dt * 4); M.sy += (M.y - M.sy) * Math.min(1, dt * 4); this.shake *= Math.exp(-dt * 11); const sh = st_.shake ? this.shake : 0, dr = this.drop || 0, showZ = this.show ? -.7 : 0; this.camZ = lerp(this.camZ ?? 0, showZ, Math.min(1, dt * 3));
     const cz = this.narrow ? 8.3 : 7.7; this.cam.position.set(M.sx * .42 + (Math.random() - .5) * sh, 1.55 - M.sy * .22 + (Math.random() - .5) * sh + dr, cz + this.camZ); this.cam.lookAt(M.sx * .1, .4 + dr * .75 + (this.narrow ? -.1 : 0), 0); this.cam.updateMatrixWorld();
     this.applyLook(this.evk === 'void' ? VOIDLOOK : LOOK[this.zone], Math.min(1, dt * 1.6)); const D = this.dim, ec = { goldrush: '#ffc14d', crystal: '#c58bff', anomaly: '#6cf0ff', meteor: '#ff9a5c', excavation: '#e6c98a' }[this.evk]; if (ec) { this._c.set(ec); this.rim.color.lerp(this._c, .06); this.key.color.lerp(this._c, .012); }
@@ -1801,6 +2092,142 @@ class World {
     if (this.rig.visible) { this.rigK = Math.max(0, (this.rigK || 0) - dt * 3); this.rigBit.rotation.x += dt * (3 + this.rigK * 26); this.rig.position.x = -2.12 + this.rigK * .07 + Math.sin(t * 40) * this.rigK * .008; }
     if (this.evGroup) this.evGroup.children[0].rotation.z = t * .03;
     this.popTick(dt); this.showTick(dt); this.toolTick(dt, st_.drilling); this.comp.render();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   THE YARD · a rail, a tunnel, and whatever you bolt together on it.
+   Two sets share one scene: the portal hall, and the bore at work underground.
+   ════════════════════════════════════════════════════════════════ */
+const TROCK = ['#6a6872', '#4c5c62', '#54403f', '#382a58', '#38272a', '#16283a', '#35285a', '#544b40'], PORT = -9, SLOTZ = 9, TL = 6, TN = 7, TR = 1.95, HX = PORT + 4;
+class Yard {
+  constructor(world) {
+    this.w = world; const s = this.scene = new THREE.Scene(); s.environment = world.env; s.environmentIntensity = .42; s.background = new THREE.Color('#0c0b12'); s.fog = new THREE.Fog('#0c0b12', 16, 46); this.cam = new THREE.PerspectiveCamera(38, 1.3, .1, 90); this.cam.position.set(6, 3, 6); s.add(this.cam);
+    s.add(this.hemi = new THREE.HemisphereLight('#8d94c4', '#17131c', .7)); const k = this.key = new THREE.DirectionalLight('#ffe3c4', 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -9, right: 11, top: 8, bottom: -7, near: .5, far: 40 }); k.shadow.bias = -.001; k.shadow.normalBias = .04; s.add(k, k.target); s.add(this.rim = new THREE.DirectionalLight('#8fa2ff', 2.1), this.rim.target);
+    this.mat = solidMat({ rim: '#8fa2ff', rimP: .1 }); this.i = 0; this.key_ = ''; this.mode = 'yard'; this.t = 0; this.pw = 0; this.a = 0; this.roll = 0; this.sc = 0; this.off = { y: 0, p: 0, idle: 9 }; this.c = null; this.fade = 0; this.fx = []; this.drop = null; this.shake = 0; this.fill = 0; this.V = 0;
+    this.hall(); this.under(); this.effects();
+  }
+  /* ── the portal hall ── */
+  hall() {
+    const G = this.hg = new THREE.Group(), g = new Sculpt(77), r = g.r, rk = ROCK('#4b4a57', { j: .2 }), rd = ROCK('#36353f', { j: .2 }), T = METAL('#5d5a68', { r: .5 }), K = METAL('#2b2933', { r: .55 }), W = st('#5b4434', { j: .26 }); this.scene.add(G);
+    /* floor, a ballast bed under every line */
+    const H = {}, P = (i, j) => H[i + ',' + j] ||= (() => { const x = PORT - 1 + i * 1.7 + (r() - .5) * .8, z = 13 - j * 1.7 + (r() - .5) * .8, near = Math.min(...[0, 1, 2].map(q => Math.abs(z + q * SLOTZ))); return [x, near < 2.2 ? -.03 : (r() - .5) * .3 - .02, z]; })();
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 26; j++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), s = ROCK('#33313b', { j: .13 }); if ((i + j) % 2) { g.tri(a, b, c, s, r()); g.tri(a, c, d, s, r()); } else { g.tri(a, b, d, s, r()); g.tri(b, c, d, s, r()); } }
+    const inP = (y, z) => [0, 1, 2].some(q => { const u = Math.abs(z + q * SLOTZ); return y < 3.1 ? u < 3.0 : Math.hypot(u, y - 2.3) < 3.35; });
+    for (let y = 0; y < 8; y++) for (let j = 0; j < 27; j++) { const Y = .3 + y * 1.3, z = 6.6 - j * 1.25 + (y % 2) * .6 + (r() - .5) * .3; if (inP(Y, z)) continue; const u = Math.min(...[0, 1, 2].map(q => Math.abs(z + q * SLOTZ))); g.at(mx([PORT - .7 - r() * .5 + y * .16 + (u < 4 && Y < 5 ? .5 : 0), Y, z + (u < 4 && Y < 5 ? Math.sign(z + SLOTZ * Math.round(-z / SLOTZ)) * .55 : 0)], [r() * .5, r() * 6, r() * .4]), () => g.rock(1.08 + r() * .4, 12, y > 5 ? rd : rk, [1, 1, 1], .2)); }
+    for (let i = 0; i < 20; i++) g.at(mx([PORT + 1 + i * 2, 3 + r() * 5, -26 - r() * 3], [r(), r() * 6, 0], [2.4, 4.6 + r() * 3, 2]), () => g.rock(1, 12, rd));
+    for (let i = 0; i < 7; i++) g.at(mx([PORT + .4 - r() * .5, .2, 5.2 + i * 1.25], [r(), r() * 6, 0], [1.4, 1.5 + r() * (2.6 - i * .2), 1.3]), () => g.rock(1, 11, rk));
+    for (let q = 0; q < 3; q++) g.at(mx([PORT, 0, -q * SLOTZ]), () => {
+      /* stepped arch of cast blocks */
+      const N = 11, R = 2.75, cy = 2.3; for (let i = 0; i < N; i++) { const a = (i + .5) / N * Math.PI; g.at(mx([.35, cy + Math.sin(a) * R, Math.cos(a) * R], [HALF - a, 0, 0]), () => { g.box(1.15, .62, 2 * R * Math.tan(HALF / N) * .97, i === 5 ? T : K, .09); g.at(mx([.5, -.18, 0]), () => g.box(.3, .3, 2 * R * Math.tan(HALF / N) * .9, T, .05)); }); }
+      for (const z of [-R, R]) for (let i = 0; i < 3; i++) g.at(mx([.35, .4 + i * .76, z]), () => { g.box(1.15, .73, .62, K, .09); g.at(mx([.5, 0, -Math.sign(z) * .18]), () => g.box(.3, .73, .3, T, .05)); });
+      g.at(mx([.98, cy + R + .02, 0]), () => { g.box(.16, .3, .9, K, .05); g.at(mx([.1, 0, 0]), () => g.box(.06, .13, .66, GLOW('#ffcf94', 1.7), .02)); });
+      /* throat, going dark */
+      for (let d = 0; d < 5; d++) { const x = -1.2 - d * 2.3, c = mixHex('#3c3a46', '#08070b', d / 4.2); for (let i = 0; i < 9; i++) { const a = -.25 + (i + .5) / 9 * (Math.PI + .5); g.at(mx([x, cy + Math.sin(a) * 3, Math.cos(a) * 3], [HALF - a, r() * .2, 0]), () => g.box(2.4, .7 + r() * .3, 1.5, ROCK(c, { j: .16 }), .16)); } g.at(mx([x, 0, 0]), () => g.box(2.4, .1, 6, ROCK(c), 0)); if (d < 3) for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * Math.PI; g.at(mx([x, cy + Math.sin(a) * 2.6, Math.cos(a) * 2.6], [HALF - a, 0, 0]), () => g.box(.2, .16, .94, METAL(mixHex('#6d6878', '#0a090d', d / 3)), .03)); } }
+      g.at(mx([-12.6, 2, 0]), () => g.box(.3, 8, 8, st('#040306', { j: 0 }), 0));
+    });
+    /* a few things people left lying around */
+    for (const [x, z, a, h] of [[-4.6, -4.4, .3, .8], [-3.7, -4.9, .9, .6], [-4.4, -4.5, .5, 1.5]]) g.at(mx([x, h === 1.5 ? 1.12 : h / 2, z], [0, a, 0]), () => g.box(h === 1.5 ? .7 : h * 1.15, h === 1.5 ? .6 : h, h === 1.5 ? .7 : h * 1.15, W, .05));
+    for (let i = 0; i < 4; i++) g.at(mx([6 + i * .32, .16, -4.5 + (i % 2) * .1], [0, .05 * i, 0]), () => g.box(.24, .22, 3.6, METAL('#6c7488', { r: .4 }), .03));
+    for (const x of [-2.5, 6.5, 15.5]) { g.at(mx([x, 0, -4.2]), () => { g.box(.16, 4.6, .16, K, .03); g.at(mx([0, 2.3, .4]), () => g.box(.1, .1, .9, K, .02)); }); }
+    const m = new THREE.Mesh(g.geo(), this.mat); m.receiveShadow = m.castShadow = true; G.add(m);
+    const lg = new Sculpt(4); for (const x of [-2.5, 6.5, 15.5]) lg.at(mx([x, 4.4, -3.4]), () => { lg.prism(8, .3, .14, .22, K); lg.at(mx([0, -.05, 0]), () => lg.prism(8, .24, .24, .05, GLOW('#ffd9a0', 2.2))); }); G.add(new THREE.Mesh(lg.geo(), this.mat));
+    this.hl = [[PORT + 1.8, 4.6, 0, '#ffb265', 34, 10], [-2.5, 3.9, -3, '#ffca8c', 20, 9], [7, 3.9, -3, '#ffca8c', 20, 9], [PORT - 5, 2, 0, '#ff9a4a', 5, 7]].map(([x, y, z, c, p, d]) => { const l = new THREE.PointLight(c, p, d, 1.6); l.userData = { z, p }; l.position.set(x, y, z); G.add(l); return l; });
+    const b = beamMesh('#bcc6ff', 1.0, 3.8, 13, .1); b.position.set(3, 5.6, -5); b.rotation.z = -.16; G.add(b);
+    /* lines and barricades, one per tunnel */
+    this.lines = [0, 1, 2].map(q => {
+      const L = new THREE.Group(), s = new Sculpt(9 + q), sl = new Sculpt(5), bd = new Sculpt(30 + q); L.position.z = -q * SLOTZ;
+      for (let i = 0; i < 44; i++) s.at(mx([PORT - 8 + i * .82, .02, (s.r() - .5) * .08], [0, (s.r() - .5) * .06, 0]), () => s.box(.34, .12, 2.7, W, .03)); const M = new THREE.Mesh(s.geo(), this.mat); M.receiveShadow = true; L.add(M);
+      for (let i = 0; i < 9; i++) sl.at(mx([PORT - 7 + i * 4, 0, 0]), () => { sl.at(mx([0, .1, 0]), () => sl.box(3.98, .05, .2, K, .01)); sl.box(3.98, .22, .07, K, 0); sl.at(mx([0, .125, 0]), () => sl.box(3.98, .05, .11, METAL('#aeb4c6', { r: .2 }), .012)); }); const rg = sl.geo(); L.rails = [-1, 1].map(z => { const x = new THREE.Mesh(rg, this.mat); x.userData.z = z; x.receiveShadow = true; L.add(x); return x; });
+      for (let i = 0; i < 7; i++) bd.at(mx([PORT + 1.05 + (i % 2) * .08, .45 + i * .66, (bd.r() - .5) * .3], [(bd.r() - .5) * .16, 0, 0]), () => bd.box(.12, .5, 5.9 - Math.max(0, i - 4) * .9, W, .03)); for (const a of [.72, -.72]) bd.at(mx([PORT + 1.22, 2.5, 0], [a, 0, 0]), () => bd.box(.14, .42, 6.4, st('#6b4f3b', { j: .2 }), .03)); L.board = new THREE.Mesh(bd.geo(), this.mat); L.board.castShadow = true; L.add(L.board); G.add(L); L.line = [M, ...L.rails]; return L;
+    });
+  }
+  /* ── underground, cut away toward the camera ── */
+  under() { const G = this.ug = new THREE.Group(); G.visible = false; this.scene.add(G); this.tun = new THREE.Group(); G.add(this.tun); const g = new Sculpt(3), K = METAL('#26242d', { r: .5 }), y = railY - .1; for (const z of [-GAUGE, GAUGE]) { g.at(mx([0, y, z]), () => g.box(60, .16, .05, K, 0)); g.at(mx([0, railY - .025, z]), () => g.box(60, .05, .09, METAL('#aeb4c6', { r: .2 }), .01)); } this.tun.add(new THREE.Mesh(g.geo(), this.mat)); this.wl = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ffc98a', 0, 8, 1.5); G.add(l); return l; }); this.fl = new THREE.PointLight('#fff', 0, 9, 1.5); G.add(this.fl); this.zk = null; }
+  strata(z) {
+    if (this.zk === z) return; this.zk = z; if (this.segs) { this.segs.forEach(m => this.tun.remove(m)); this.segs[0].geometry.dispose(); this.tun.remove(this.face, this.vein); this.face.geometry.dispose(); this.vein.geometry.dispose(); }
+    const s = ROCK(TROCK[z], { j: .22 }), c = ROCK(mixHex(TROCK[z], '#000', .45), { j: .16 }), T = METAL('#6c6877', { r: .42 }), D = METAL('#2b2933', { r: .5 }), W = st('#4e3b30', { j: .24 }), g = new Sculpt(90 + z), n = 8, A0 = -.72, A1 = 2.02, m = 9, noise = {};
+    const N = (i, j) => noise[i % n + ',' + j] ||= [(g.r() - .5) * .3, (g.r() - .5) * .34], pt = (i, j) => { const [a, b] = N(i, j), t = lerp(A0, A1, j / m), R = TR + b + .1; return [i / n * TL + (i % n ? a : 0), Math.sin(t) * R, -Math.cos(t) * R]; }, q2 = (a, b, c_, d, s) => { g.tri(a, b, c_, s, g.r()); g.tri(a, c_, d, s, g.r()); };
+    for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) q2(pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), s); const e = pt(i, m), f = pt(i + 1, m), up = p => [p[0], p[1] + 1.5, p[2] + .5]; q2(e, f, up(f), up(e), c); const y = railY - .2, F = (i, k) => { const [a, b] = N(i, 20 + k); return [i / n * TL + (i % n ? a : 0), y + b * .3, [-1.5, .1, 1.35 + b][k]]; }; for (let k = 0; k < 2; k++) q2(F(i, k), F(i, k + 1), F(i + 1, k + 1), F(i + 1, k), ROCK(mixHex(TROCK[z], '#1a1720', .4), { j: .16 })); const a = F(i, 2), b = F(i + 1, 2); q2(a, [a[0], a[1] - 1.6, a[2] - .3], [b[0], b[1] - 1.6, b[2] - .3], b, c); }
+    for (const x of [.01, TL / 2]) for (let i = 0; i < 8; i++) { const a = lerp(-.62, 1.95, (i + .5) / 8); g.at(mx([x, Math.sin(a) * 1.86, -Math.cos(a) * 1.86], [a - HALF, 0, 0]), () => { g.box(.2, .13, .63, T, .03); g.at(mx([0, .05, 0]), () => g.box(.34, .06, .6, D, .01)); }); }
+    for (let i = 0; i < 10; i++) g.at(mx([(i + .5) * TL / 10, railY - .16, 0], [0, (g.r() - .5) * .08, 0]), () => g.box(.24, .1, 1.75, W, .02));
+    g.at(mx([TL * .25, 1.02, -1.42], [.62, 0, 0]), () => { g.box(.5, .14, .24, D, .04); g.at(mx([0, -.02, .1]), () => g.box(.38, .09, .1, GLOW('#ffd6a0', 2.1), .02)); }); for (const y of [.2, .38]) g.at(mx([TL / 2, y, -1.76], [0, 0, HALF]), () => g.at(mx([0, -TL / 2, 0]), () => g.prism(6, .045, .045, TL, D)));
+    const top = Object.entries(ZONES[z].t).filter(([k]) => RAR[ORES[k].r].o >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => CRYS(ORES[k].c, { g: .4 }));
+    for (let i = 0; i < 6; i++) { const a = [.05, .75, 1.3, -.2, .5, 1.05][i], x = (i * .97 + .6) % TL; g.at(mx([x, Math.sin(a) * 2.02, -Math.cos(a) * 2.02], [a + HALF, 0, 0]), () => { for (let k = 0; k < 3; k++) g.at(mx([k * .13 - .13, 0, (k % 2) * .1], [0, k, (k - 1) * -.5]), () => g.shard(5, .08, .3 - k * .05, top[i % top.length])); }); }
+    const geo = g.geo(); this.segs = Array.from({ length: TN }, () => { const M = new THREE.Mesh(geo, this.mat); M.receiveShadow = true; this.tun.add(M); return M; });
+    const f = new Sculpt(8); f.rock(.8, 13, s, [1, 1, 1], .2); this.face = new THREE.InstancedMesh(f.geo(), this.mat, 54); const v = new Sculpt(6); for (let k = 0; k < 4; k++) v.at(mx([0, 0, 0], [k * 1.3 - 1.9, 0, .7 - k * .4]), () => v.shard(5, .12, .5, top[k % top.length])); this.vein = new THREE.InstancedMesh(v.geo(), this.mat, 14); this.face.frustumCulled = this.vein.frustumCulled = false; this.tun.add(this.face, this.vein);
+    this.rocks = Array.from({ length: 54 }, (_, i) => ({ x: Math.floor(i / 6) * .98 + g.r() * .3, y: railY - .2 + (i % 6) * .86 + g.r() * .3, z: -.35 - g.r() * .5, r: [g.r() * 6, g.r() * 6, 0], s: .95 + g.r() * .35 })); this.crys = Array.from({ length: 14 }, (_, i) => ({ x: i * .63, y: -1.1 + g.r() * 2.3, z: .3 + g.r() * .14, r: [HALF - .3 + g.r() * .6, 0, g.r() * 6], s: .7 + g.r() * .7 }));
+    const L = LOOK[z]; this.zl = { fog: new THREE.Color(L.fog).multiplyScalar(.42), hemi: L.hemi, key: L.key[0], rim: L.rim[0], lamp: new THREE.Color(L.key[0]) };
+  }
+  effects() {
+    const n = this.N = 110; this.ch = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), n); this.ch.frustumCulled = false; this.cq = Array.from({ length: n }, () => ({ l: 0, m: 1, p: new V3(), v: new V3(), s: 0, h: 0 })); const Z = new M4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.ch.setMatrixAt(i, Z); this.ch.setColorAt(i, new THREE.Color('#fff')); } this.scene.add(this.ch); this.ci = 0;
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 44), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); this.ring.rotation.x = -HALF; this.ring.visible = false; this.scene.add(this.ring);
+    this.cable = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 14, 5), new THREE.MeshStandardMaterial({ color: '#22202a' })); this.cable.visible = false; this.scene.add(this.cable);
+    const o = new Sculpt(2); o.rock(.1, 9, ROCK('#c9c4d4')); this.ore = new THREE.InstancedMesh(o.geo(), solidMat(), 12); this.ore.frustumCulled = false; this.scene.add(this.ore); for (let i = 0; i < 12; i++) { this.ore.setMatrixAt(i, Z); this.ore.setColorAt(i, new THREE.Color('#fff')); }
+  }
+  puff(p, n, col, v, hot, dir = 0) { const c = this._c ||= new THREE.Color(); for (let i = 0; i < n; i++) { const k = this.ci = (this.ci + 1) % this.N, q = this.cq[k]; q.l = q.m = hot ? .25 + Math.random() * .35 : .6 + Math.random() * .6; q.h = hot; q.p.copy(p); q.v.set((Math.random() - .5 + dir) * v, (Math.random() - .1) * v, (Math.random() - .3) * v); q.s = hot ? .02 : .03 + Math.random() * .06; c.set(col).multiplyScalar(hot ? 2.6 : .55 + Math.random() * .5); this.ch.setColorAt(k, c); } this.ch.instanceColor.needsUpdate = true; }
+
+  /* ── what is on the rails ── */
+  sync(i, b, o) {
+    const mode = b.on ? 'run' : 'yard', key = i + JSON.stringify(b.f); if (this.seq === 'launch' && i === this.i) { this.b = b; this.o = o; return; } this.b = b; this.o = o;
+    if (i !== this.i || mode !== this.mode || !this.zk && b.on) { const first = !this.key_; this.i = i; this.mode = mode; this.seq = null; this.off.y = this.off.p = 0; this.c = null; this.fade = first ? .6 : 1; this.key_ = ''; this.fill = 0; }
+    if (mode === 'run') this.strata(o.z); if (key !== this.key_) this.rebuild(b, key); this.place();
+  }
+  rebuild(b, key) { this.key_ = key; if (this.bore) { this.scene.remove(this.bore.G); this.bore.dispose(); this.bore = null; } const n = Object.keys(b.f).length; if (n) { this.bore = buildBore(b.f, b.on ? null : '#7c74a8'); this.scene.add(this.bore.G); } this.heap(true); }
+  fitted(slot) { const p = this.bore && this.bore.parts[slot]; if (!p) return; this.drop = { slot, t: 0, x: p.G.position.x + p.len / 2, hit: false }; }
+  heap(force) {
+    const B = this.bore, b = this.b; const ids = b && B && b.on ? Object.entries(b.h).filter(([k, n]) => n >= 1).sort((x, y) => y[1] - x[1]).slice(0, 5).map(x => x[0]) : [], k = ids.join(); if (!force && k === this.hk) return; this.hk = k; if (this.hp) { this.hp.forEach(m => m.removeFromParent()); this.hp[0] && this.hp[0].geometry.dispose(); } this.hp = []; if (!ids.length) return;
+    const g = new Sculpt(17), S = ids.map(i => ITEMS[i].kind === 'ore' && RAR[ITEMS[i].r].o < 2 ? ROCK(ITEMS[i].c, { m: .4, r: .5 }) : CRYS(ITEMS[i].c, { g: .22 })); for (let i = 0; i < 26; i++) { const x = (g.r() * 2 - 1) * .4, z = (g.r() * 2 - 1) * .58, h = (1 - (x * x / .2 + z * z / .42) * .8) * .26; g.at(mx([x, Math.max(.0, h), z], [g.r() * 6, g.r() * 6, 0]), () => g.rock(.13 + g.r() * .07, 9, S[Math.floor(g.r() * g.r() * S.length)])); }
+    const geo = g.geo(); this.hp = B.loads.filter(l => l[2]).map(l => { const m = new THREE.Mesh(geo, this.mat); m.castShadow = true; m.position.set(l[0], l[1], 0); m.userData.y = l[1]; B.G.add(m); return m; });
+  }
+  place() {
+    const run = this.mode === 'run'; this.hg.visible = !run; this.ug.visible = run; const n = Core.S.bores.length, S = this.bore ? this.bore.S : 1; this.lines.forEach((L, q) => { const open = q < n; L.board.visible = !open; L.line.forEach(m => { m.visible = open; }); L.rails.forEach(m => { m.position.z = m.userData.z * GAUGE * (q === this.i ? S : 1); }); }); this.hl.forEach(l => { l.position.z = l.userData.z - this.i * SLOTZ; }); this.tun.scale.setScalar(S);
+    if (this.bore) { const B = this.bore, nose = Math.max(B.nose, .8 * S); this.bx = run ? 0 : HX + nose; B.G.position.set(this.bx, run ? 0 : .15 + 1.3 * S, run ? 0 : -this.i * SLOTZ); }
+  }
+  launch(i) { this.seq = 'launch'; this.st = 0; this.off.y = 0; }
+  claim(L) { const B = this.bore; if (!B) return; this.fill0 = 0; const ls = B.loads.filter(l => l[2]); let n = 0; for (const x of L.slice(0, 8)) for (let k = 0; k < (L.length < 5 ? 4 : 2); k++) { const l = ls[n % ls.length], m = new THREE.Mesh(itemGeo(x.id), gemMat); m.position.set(l[0] + (Math.random() - .5) * .6, l[1] + .1, (Math.random() - .5) * .8).multiplyScalar(B.S).add(B.G.position); this.scene.add(m); this.fx.push({ m, t: -n * .035, p: m.position.clone(), v: new V3((Math.random() - .6) * 2.4, 4.2 + Math.random() * 2, 1.4 + Math.random() * 1.6), s: .2 * Math.max(1, B.S) }); n++; } this.puff(new V3(ls[0][0] * B.S, B.S * .5, .3).add(B.G.position), 24, '#ffdf9a', 4, 1); }
+  drag(dx, dy) { this.off.y = clamp(this.off.y - dx * .0065, -1.15, 1.35); this.off.p = clamp(this.off.p + dy * .004, -.22, .55); this.off.idle = 0; }
+  resize(a) { this.cam.aspect = a; this.cam.fov = a < .8 ? 54 : a < 1.15 ? 45 : 38; this.cam.updateProjectionMatrix(); this.asp = a; }
+
+  tick(dt, shakeOn) {
+    this.t += dt; const t = this.t, b = this.b, o = this.o, B = this.bore, run = this.mode === 'run', S = B ? B.S : 1, L = this.seq === 'launch'; if (!b) return; const full = run && b.t >= o.cap - .01;
+    this.pw += ((L ? clamp(this.st / 1.1) : run && !full && o.ready ? 1 : B && o.ready && !run ? .12 : .03) - this.pw) * Math.min(1, dt * (L ? 5 : 1.8)); const v = run ? this.pw * (.9 + .22 * (B ? B.k : 1)) : 0; this.V = v; this.a += dt * (this.pw * 7.5 / Math.sqrt(S)); this.shake *= Math.exp(-dt * 7);
+    const z0 = run ? 0 : -this.i * SLOTZ; let bx = this.bx || 0;
+    /* launch: spin up, roll, vanish */
+    if (L) { const q = this.st += dt, m = Math.max(0, q - 1.25), d = 3.1 * m * m; bx -= d; this.roll += dt * m * 6.2 / (.155 * S); this.shake = Math.max(this.shake, .012 + .02 * clamp(q)); this.fade = clamp((q - 3.0) / .55); if (B && Math.random() < .7) this.puff(new V3(bx + B.len * .5, .3, z0 + .8), 1, '#8d8696', 1.6); if (q > 3.6) { this.seq = null; this.mode = 'run'; this.strata(o.z); this.key_ = ''; this.rebuild(b, this.i + JSON.stringify(b.f)); this.place(); bx = 0; this.c = null; this.fade = 1; this.intro = 1; this.arrived && this.arrived(); } }
+    else this.fade = Math.max(0, this.fade - dt * 1.9);
+    if (run) this.roll += dt * v / .155;
+    if (B) {
+      B.G.position.x = bx; B.G.position.y = (run ? 0 : .15 + 1.3 * S) + (this.pw > .5 ? Math.sin(t * 41) * .004 * S : 0); B.anim(t, this.pw, this.a, this.roll);
+      const D = this.drop; if (D) { const p = B.parts[D.slot]; if (!p) this.drop = null; else { D.t += dt; const k = clamp(D.t / .62), y = (1 - k * k) * 3.6; p.G.position.y = y; this.cable.visible = k < 1; this.cable.position.set(bx + D.x * S, B.G.position.y + (y + .9) * S + 7, z0); if (k >= 1) { if (!D.hit) { D.hit = 1; this.shake = .09; const P = new V3(bx + D.x * S, run ? railY * S : .2, z0); this.ring.visible = true; this.ring.position.copy(P); this.ring.userData.t = 0; this.ring.material.color.set(BT[p.k].e).multiplyScalar(1.5); this.puff(P.clone().add(new V3(0, .2, .7 * S)), 22, '#9a94a8', 3); this.puff(P.clone().add(new V3(0, .6, .8 * S)), 14, BT[p.k].e, 4, 1); } p.G.position.y = Math.sin((D.t - .62) * 26) * .06 * Math.exp(-(D.t - .62) * 9); if (D.t > 1.3) { p.G.position.y = 0; this.drop = null; } } } }
+      const f = b.on ? clamp(b.t / Math.max(1, o.cap)) : 0; if (this.fill0 !== undefined) { this.fill += (0 - this.fill) * Math.min(1, dt * 7); if (this.fill < .02) this.fill0 = undefined; } else this.fill += (f - this.fill) * Math.min(1, dt * 2.5); if ((this.ht = (this.ht || 0) + dt) > 1.5) { this.ht = 0; this.heap(); }
+      this.hp && this.hp.forEach((m, i) => { const q = clamp(this.fill * this.hp.length * 1.02 - i); m.visible = q > .01; m.scale.set(.6 + .4 * Math.min(1, q * 3), .25 + q * 1.0, .6 + .4 * Math.min(1, q * 3)); });
+    }
+    if (this.ring.visible) { const u = this.ring.userData.t += dt; this.ring.scale.setScalar(.6 + ease.out(clamp(u / .6)) * 2.6 * S); this.ring.material.opacity = 1 - clamp(u / .6); if (u > .6) this.ring.visible = false; }
+    if (run) this.runTick(dt, t, v, full, S, B);
+    this.parts(dt); this.light(run, full, z0, bx, S); this.camera(dt, t, run, L, bx, z0, S, B, shakeOn);
+  }
+  runTick(dt, t, v, full, S, B) {
+    this.sc += v * dt; const X = this._X ||= { m: new M4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new V3(), s: new V3() }, fx = -(B ? NOSE[B.k] : .8) + .42, off = this.sc % TL; this.segs.forEach((m, i) => { m.position.x = fx - .9 + (i - 1) * TL + off; });
+    const put = (M, L, W, near) => { L.forEach((r, i) => { const u = (r.x + this.sc) % W, x = fx - W + u; X.p.set(x, r.y, r.z); X.q.setFromEuler(X.e.set(...r.r)); X.s.setScalar(r.s * clamp((W - u) / near) * clamp(u / .5)); X.m.compose(X.p, X.q, X.s); M.setMatrixAt(i, X.m); }); M.instanceMatrix.needsUpdate = true; }; put(this.face, this.rocks, 8.82, .5); put(this.vein, this.crys, 8.82, .3);
+    this.wl.forEach((l, k) => { const x = fx - .9 + TL * .25 + off + (k - 1) * TL + TL; l.position.set(x * S, .95 * S, -1.0 * S); const w = clamp(Math.min((x - fx + .9) / 3, (fx + 16 - x) / 4)); l.color.set(full ? '#ff8a3a' : '#ffcb92'); l.intensity = (full ? 7 : 17) * w * S; l.distance = 6.5 * S; }); this.fl.position.set((fx - .1) * S, .5 * S, 1.5 * S); this.fl.color.set(BT[B ? B.parts.head ? B.parts.head.k : B.k : 1].e); this.fl.intensity = this.pw * (5.5 + Math.random() * 3) * S;
+    if (v > .3 && B) { const k = B.parts.head ? B.parts.head.k : 1; if (Math.random() < dt * 34) { const a = Math.random() * TAU, r = (.35 + Math.random() * .6) * S; this.puff(new V3((fx - .15 + (1 - r / S) * -.2) * S, Math.sin(a) * r, Math.abs(Math.cos(a)) * r), 2, Math.random() < .5 ? BT[k].e : '#ffd9a0', 4 * S, 1, .5); } if (Math.random() < dt * 14) this.puff(new V3(fx * S, (Math.random() - .3) * S, .8 * S), 1, TROCK[this.zk], 2.6 * S, 0, .6); }
+    /* ore thrown from the machine into its cars */
+    const ls = B ? B.loads.filter(l => l[2]) : [], c = this._c ||= new THREE.Color(); this.os ||= Array.from({ length: 12 }, (_, i) => ({ u: i / 12, k: 0 })); this.os.forEach((q, i) => { const go = ls.length && !full; q.u += dt * (go ? .75 : 0) * this.pw; if (q.u >= 1) { q.u -= 1; q.k = (q.k + 1 + i) % Math.max(1, ls.length); const ids = (this.hk || '').split(',').filter(Boolean); this.ore.setColorAt(i, c.set(ids.length ? ITEMS[ids[Math.floor(Math.random() * ids.length)]].c : '#a8a2b4')); this.ore.instanceColor.needsUpdate = true; } const l = ls[q.k] || [0, 0]; const x0 = B ? B.chute : 0, u = q.u; X.p.set(lerp(x0 - .1, l[0], u), lerp(.52, l[1] + .1, u) + Math.sin(u * Math.PI) * (.4 + q.k * .22), Math.sin(i * 7) * .22).multiplyScalar(S); X.q.setFromEuler(X.e.set(u * 9 + i, u * 6, 0)); X.s.setScalar(go ? S * .8 * clamp(u * 8) * clamp((1 - u) * 8) : 0); X.m.compose(X.p, X.q, X.s); this.ore.setMatrixAt(i, X.m); }); this.ore.instanceMatrix.needsUpdate = true;
+  }
+  parts(dt) {
+    this.ore.visible = this.mode === 'run'; const X = this._Y ||= { m: new M4(), q: new THREE.Quaternion(), s: new V3(), f: new V3(1, 0, 0), d: new V3() }; let any = false; for (let i = 0; i < this.N; i++) { const q = this.cq[i]; if (q.l <= 0) continue; any = true; q.l -= dt; q.v.y -= 9 * dt; q.p.addScaledVector(q.v, dt); X.q.setFromUnitVectors(X.f, X.d.copy(q.v).normalize()); const k = Math.max(0, q.l / q.m); if (q.h) X.s.set(.03 + q.v.length() * .024, q.s * k, q.s * k); else X.s.setScalar(q.s * Math.min(1, k * 2)); X.m.compose(q.p, X.q, X.s); this.ch.setMatrixAt(i, X.m); } if (any) this.ch.instanceMatrix.needsUpdate = true;
+    for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; f.m.visible = f.t > 0; if (f.t < 0) continue; f.v.y -= 6.5 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.set(f.t * 4 + i, f.t * 5, 0); const e = clamp((f.t - .75) / .5); if (e > 0) { const T = X.d.set(-.55, -.62, .5).unproject(this.cam).sub(this.cam.position).normalize().multiplyScalar(5).add(this.cam.position); f.m.position.lerp(T, e * e * .5); } f.m.scale.setScalar(f.s * Math.min(1, f.t * 7) * (1 - e * .7)); if (f.t > 1.25) { this.scene.remove(f.m); this.fx.splice(i, 1); } }
+  }
+  light(run, full, z0, bx, S) {
+    const s = this.scene, k = this.key, cx = run ? (this.bore ? this.bore.len * .25 : 0) : bx + 3; if (run) { const l = this.zl; s.fog.color.copy(l.fog); s.background.copy(l.fog); s.fog.near = 11 * S; s.fog.far = 26 * S; this.hemi.color.set(l.hemi[0]); this.hemi.groundColor.set(l.hemi[1]); this.hemi.intensity = full ? .5 : .75; k.color.set(l.key).lerp(this._w ||= new THREE.Color('#fff'), .5); k.intensity = full ? 1.5 : 2.2; this.rim.color.set(l.rim); k.position.set(cx - 4 * S, 7 * S, 9 * S); this.rim.position.set(cx + 9, 6, -5); } else { s.fog.color.set('#0c0b12'); s.background.set('#0c0b12'); s.fog.near = 17; s.fog.far = 44; this.hemi.color.set('#8d94c4'); this.hemi.groundColor.set('#17131c'); this.hemi.intensity = .62; k.color.set('#ffe3c4'); k.intensity = this.bore ? 2.4 : 1.1; this.rim.color.set('#8fa2ff'); k.position.set(cx - 1, 11, z0 + 9); this.rim.position.set(cx + 9, 6, z0 - 8); }
+    k.target.position.set(cx, 0, z0); this.rim.target.position.copy(k.target.position); this.mat.userData.u.uGlow.value = 1;
+  }
+  camera(dt, t, run, L, bx, z0, S, B, shakeOn) {
+    const O = this.off, a = this.asp || 1.3, tf = Math.tan(this.cam.fov * Math.PI / 360); if ((O.idle += dt) > 4) { const e = Math.exp(-dt * .8); O.y *= e; O.p *= e; } let yaw, pit, D, x, y, lift = .1;
+    if (!B && !run) { yaw = 1.36 + Math.sin(t * .22) * .05; pit = .12; D = a < 1 ? 17 : 14.5; x = PORT + .6; y = 2.3; lift = .1; } else { const nose = Math.max(B.nose, .6), W = nose + Math.min(B.len, 3.4 + B.len * .42); yaw = -.46 + Math.sin(t * .17) * .1; pit = run ? .2 : .2; D = W * .92 / (2 * tf * Math.min(a, 1.6) * .86) + S * .6; D = Math.max(D, S * (run ? 5 : 6.4)); x = -nose + W * .5; y = run ? -.1 * S : 1.25 * S; if (!run) { x += HX + nose; if (L) { const m = clamp((this.st - 1.1) / 2); yaw = lerp(yaw, 1.05, ease.inout(m)); x = lerp(x, PORT + 2, ease.inout(m)); D = lerp(D, D * .8 + 3, m); } } }
+    yaw += O.y; pit = clamp(pit + O.p, .02, 1.1); const T = [yaw, pit, D, x, y - D * tf * lift, z0]; if (!this.c) { this.c = T.slice(); if (this.intro) { this.c[2] *= 1.35; this.c[0] -= .35; this.intro = 0; } } else { const k = 1 - Math.exp(-dt * (O.idle < .4 ? 12 : 2.6)); for (let i = 0; i < 6; i++) this.c[i] = lerp(this.c[i], T[i], k); }
+    const [Y, P, R, cx, cy, cz] = this.c, j = shakeOn ? this.shake + (this.pw > .6 ? .004 * S : 0) : 0, r = () => (Math.random() - .5) * j; this.cam.position.set(cx + Math.sin(Y) * Math.cos(P) * R + r(), Math.max(run ? -1.1 * S : .4, cy + Math.sin(P) * R + r()), cz + Math.cos(Y) * Math.cos(P) * R); this.cam.lookAt(cx, cy, cz); this.cam.updateMatrixWorld();
   }
 }
 
@@ -1843,6 +2270,11 @@ class Sound {
   event(k) { const v = k === 'void'; (v ? [110, 116.5, 164.8, 233] : [294, 370, 440, 587]).forEach((f, i) => this.tone(f, v ? 3.4 : 1.4, { type: v ? 'sawtooth' : 'triangle', g: v ? .05 : .08, a: v ? .7 : .01, at: i * (v ? .24 : .1), wet: .9 })); if (v) this.tone(41, 4, { g: .5, a: .8, wet: .5 }); }
   impact() { this.tone(70, 1.1, { g: .9, to: 24 }); this.noise(1.2, { f: 1800, to: 120, type: 'lowpass', q: .4, g: .8, wet: .5 }); }
   prestige() { this.craft(1.6, true); this.tone(110, 6, { type: 'triangle', g: .12, a: 1.5, wet: .9 }); }
+  /* the press: hiss, slam, then a chime that climbs with the grade and with every quick repeat */
+  press(g, combo) { const k = Math.pow(2, Math.min(12, combo) / 12), B = [262, 294, 330, 392, 440, 523][g - 1] * k; this.noise(.24, { f: 500, to: 2600, q: .7, g: .1, a: .16 }); this.tone(74, .4, { g: .7, to: 30, at: .27 }); this.noise(.16, { f: 1500, to: 240, type: 'lowpass', q: .4, g: .5, at: .27, wet: .2 }); this.clang(.27, .55); (g > 4 ? [1, 1.25, 1.5, 2, 2.5, 3] : g > 2 ? [1, 1.5, 2, 2.5] : [1, 1.5, 2]).forEach((q, i) => this.tone(B * q, .5 + g * .16, { type: 'triangle', g: .075, at: .36 + i * .05, wet: .25 + g * .08 })); }
+  dock() { this.noise(.55, { f: 900, to: 300, q: 2, g: .05 }); this.tone(66, .5, { g: .8, to: 28, at: .6 }); this.noise(.3, { f: 1300, to: 180, type: 'lowpass', q: .4, g: .55, at: .6, wet: .3 }); this.clang(.6, 1); this.clang(.72, .35); }
+  depart(g) { this.tone(40, 3.6, { type: 'sawtooth', g: .12, to: 118, a: 1.2 }); this.noise(3.6, { f: 160, to: 1900, q: .5, type: 'lowpass', g: .34, a: 2.1, wet: .4 }); for (let i = 0; i < 9; i++) this.noise(.06, { f: 420, q: 1.4, g: .16, at: 1.3 + 1.7 * Math.sqrt(i / 9) }); [196, 294, 392, 494, 587].slice(0, 2 + Math.ceil(g / 2)).forEach((f, i) => this.tone(f, 2.4, { type: 'triangle', g: .07, at: 3.4 + i * .1, wet: .8 })); }
+  haul(n, g) { this.noise(.7, { f: 700, to: 2300, q: .6, g: .3, a: .06, wet: .15 }); for (let i = 0; i < 12; i++) this.noise(.05, { f: 800 + Math.random() * 1600, q: 2, g: .13, at: i * .05 }); [523, 659, 784, 1047, 1319].slice(0, 3 + Math.floor(g / 3)).forEach((f, i) => this.tone(f, .7, { type: 'triangle', g: .085, at: .12 + i * .075, wet: .45 })); this.gate('cn', 0); [0, 1, 2, 3, 4].forEach(i => this.tone(1800 + i * 160, .12, { type: 'triangle', g: .06, at: .5 + i * .06 })); }
   ach() { [784, 988, 1175].forEach((f, i) => this.tone(f, .5, { type: 'triangle', g: .07, at: i * .07, wet: .4 })); }
   motor(v, p) { if (!this.on) return; const t = this.x.currentTime; this.mg.gain.setTargetAtTime(v * .13, t, .05); this.mo.forEach(([o, k]) => o.frequency.setTargetAtTime((38 + v * 74) * k * p, t, .06)); this.mf.frequency.setTargetAtTime(320 + v * 1500, t, .08); }
   zone(z) {
@@ -1868,9 +2300,9 @@ class Viewer {
     let dn = null; canvas.addEventListener('pointerdown', e => { dn = e.clientX; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { if (dn !== null) { this.rot += (e.clientX - dn) * .012; this.idle = 0; dn = e.clientX; } }); canvas.addEventListener('pointerup', () => { dn = null; });
   }
   async icons(progress) {
-    const S = 104, ids = [...Object.keys(ITEMS), ...TOOLS.map(t => t.id)], r = this.r; r.setPixelRatio(1); r.setSize(S, S, false); const M = gemMat; let n = 0;
+    const S = 104, ids = [...Object.keys(ITEMS), ...TOOLS.map(t => t.id), ...Core.PARTS.map(p => p.id)], r = this.r; r.setPixelRatio(1); r.setSize(S, S, false); const M = gemMat; let n = 0;
     for (const id of ids) {
-      let o, own; if (TOOLI[id]) { own = buildTool(id); own.anim(1, { v: 0, angle: 0 }); o = new THREE.Group(); const d = TOOLI[id].type === 'drill'; own.root.position.set(d ? .42 : 0, d ? 0 : -1.08, 0); own.root.scale.setScalar(1); const p = new THREE.Group(); p.add(own.root); p.rotation.set(d ? .1 : 0, d ? .42 : .2, d ? .3 : -.62); p.scale.setScalar(d ? .47 : .72); o.add(p); } else { o = new THREE.Mesh(itemGeo(id), M); o.scale.setScalar(ITEMS[id].kind === 'gem' ? .84 : .95); }
+      let o, own; if (PARTI[id]) { own = partShow(id, PARTI[id].slot === 'cargo' ? .96 : .78); own.anim(1, { v: .7, angle: .5 }); o = new THREE.Group(); o.rotation.set(.08, PARTI[id].slot === 'head' ? .75 : .5, 0); o.add(own.root); } else if (TOOLI[id]) { own = buildTool(id); own.anim(1, { v: 0, angle: 0 }); o = new THREE.Group(); const d = TOOLI[id].type === 'drill'; own.root.position.set(d ? .42 : 0, d ? 0 : -1.08, 0); own.root.scale.setScalar(1); const p = new THREE.Group(); p.add(own.root); p.rotation.set(d ? .1 : 0, d ? .42 : .2, d ? .3 : -.62); p.scale.setScalar(d ? .47 : .72); o.add(p); } else { o = new THREE.Mesh(itemGeo(id), M); o.scale.setScalar(ITEMS[id].kind === 'gem' ? .84 : .95); }
       this.si.add(o); r.render(this.si, this.co); this.si.remove(o); const b = await new Promise(f => this.c.toBlob(f)); ICON[id] = URL.createObjectURL(b); if (own) own.dispose(); progress(++n / ids.length);
     }
     this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 })); this.comp.addPass(this.rp = new RenderPass(this.st, this.cp)); this.comp.addPass(this.bl = new UnrealBloomPass(new THREE.Vector2(2, 2), .4, .55, .9)); this.comp.addPass(new OutputPass()); this.w = 0;
@@ -1879,10 +2311,13 @@ class Viewer {
   tool(id, sock, fin) {
     const key = id + fin; if (this.tk !== key) { if (this.tl) { this.st.remove(this.tg); this.tl.dispose(); } this.tl = buildTool(id, fin); this.tg = new THREE.Group(); const d = TOOLI[id].type === 'drill'; this.tl.root.position.set(d ? .42 : 0, d ? -.02 : -1.02, 0); this.tg.add(this.tl.root); this.st.add(this.tg); this.tk = key; this.rot = 0; this.pop = 0; this.st.userData.rim.color.set(TOOLI[id].c); this.dr = d; } this.tl.setGems(sock);
   }
+  part(id) { if (this.tk !== id) { if (this.tl) { this.st.remove(this.tg); this.tl.dispose(); } this.tl = partShow(id, 1.5); this.tg = new THREE.Group(); this.tg.add(this.tl.root); this.st.add(this.tg); this.tk = id; this.rot = 0; this.pop = 0; this.dr = 2; this.st.userData.rim.color.set(PARTI[id].c); } }
+  press(id) { this.pid = id; this.pr && this.pr.press(id); }
   frame(dt) {
     if (!this.mode || !this.comp || !this.size()) return; dt = Math.min(dt, .05); this.t += dt; const t = this.t;
     if (this.mode === 'forge') { this.fg ||= (() => { const f = buildForge(); this.sf.add(f.root); return f; })(); const j = Core.S.q[0]; this.flash *= Math.exp(-dt * 4); this.fg.tick(t, dt, j, j && RECI[j.r], this.flash); this.rp.scene = this.sf; const a = this.w / this.h; this.cp.position.set(Math.sin(t * .15) * .5 + .2, 2.3, a > 1.4 ? 7.6 : 9); this.cp.lookAt(.1, 1.42, 0); }
-    else if (this.tl) { this.pop = Math.min(1, (this.pop || 0) + dt * 2.4); this.rp.scene = this.st; this.idle = (this.idle ?? 9) + dt; if (this.idle > 2.5) this.rot += (0 - ((this.rot + Math.PI) % TAU + TAU) % TAU + Math.PI) * dt * .8; const d = this.dr, k = ease.back(this.pop); this.tg.scale.setScalar(k * (d ? .9 : .94)); this.tg.rotation.set(d ? .1 : 0, (d ? .42 : .3) + Math.sin(t * .5) * .32 + this.rot, d ? .17 : -.85); this.act ||= { v: 0, angle: 0 }; this.act.angle += dt * .6; this.tl.anim(t, this.act); this.cp.position.set(0, .25, 5.3); this.cp.lookAt(0, -.12, 0); }
+    else if (this.mode === 'press') { this.pr ||= (() => { const p = buildPress(); this.sf2 = new THREE.Scene(); const s = this.sf2; s.environment = this.env; s.environmentIntensity = .5; s.background = new THREE.Color('#0d0b13'); s.fog = new THREE.Fog('#0d0b13', 8, 15); s.add(new THREE.HemisphereLight('#c4bce8', '#1c1624', .5)); const a = new THREE.DirectionalLight('#fff', 1.6); a.position.set(-3, 6, 5); s.add(a, p.root); return p; })(); this.pr.tick(t, dt, this.pid); this.rp.scene = this.sf2; this.idle = (this.idle ?? 9) + dt; if (this.idle > 2.5) this.rot *= Math.exp(-dt); const A = Math.sin(t * .2) * .22 + this.rot; this.cp.position.set(Math.sin(A) * 5.6, 2.35, Math.cos(A) * 5.6); this.cp.lookAt(0, 1.3, 0); }
+    else if (this.tl) { this.pop = Math.min(1, (this.pop || 0) + dt * 2.4); this.rp.scene = this.st; this.idle = (this.idle ?? 9) + dt; if (this.idle > 2.5) this.rot += (0 - ((this.rot + Math.PI) % TAU + TAU) % TAU + Math.PI) * dt * .8; const d = this.dr, k = ease.back(this.pop); this.tg.scale.setScalar(k * (d ? .9 : .94)); this.tg.rotation.set(d ? .1 : 0, (d === 2 ? PARTI[this.tk].slot === 'head' ? .62 : .1 : d ? .42 : .3) + Math.sin(t * .5) * .32 + this.rot, d === 2 ? 0 : d ? .17 : -.85); this.act ||= { v: 0, angle: 0 }; this.act.angle += dt * .6; this.tl.anim(t, this.act); this.cp.position.set(0, .25, 5.3); this.cp.lookAt(0, -.12, 0); }
     this.comp.render();
   }
 }
@@ -1891,7 +2326,7 @@ class Viewer {
    INTERFACE
    ════════════════════════════════════════════════════════════════ */
 const $ = id => document.getElementById(id), ico = (n, c = '') => `<svg class="i ${c}"><use href="#s-${n}"/></svg>`, img = id => ICON[id] ? `<img src="${ICON[id]}" alt="">` : '', rc = r => RAR[r].c, C = Core, SV = () => Core.S;
-const UI = { tab: 'up', amt: 1, sel: null, isel: null, slot: 0, card: null, zcard: null, bag: 'ore', rec: 'metal', modal: null, jr: 'book', att: null, dirty: true };
+const UI = { tab: 'up', amt: 1, sel: null, isel: null, slot: 0, card: null, zcard: null, bag: 'ore', rec: 'metal', modal: null, jr: 'book', att: null, dirty: true, bi: 0, bt: 'bore', part: null, comp: 'f1' };
 
 /* patch the page in place, so buttons keep their focus and presses are never lost */
 function morph(el, html) { if (el._h === html) return; el._h = html; const t = document.createElement('template'); t.innerHTML = html; sync(el, t.content); }
@@ -1901,15 +2336,15 @@ function sync(a, b) {
     const x = A[i], y = B[i]; if (!y) { x.remove(); continue; } if (!x) { a.append(y); continue; }
     if (x.nodeName !== y.nodeName || (x.dataset && x.dataset.k !== y.dataset.k)) { x.replaceWith(y); continue; }
     if (x.nodeType === 3) { if (x.data !== y.data) x.data = y.data; continue; } if (x.nodeType !== 1) continue;
-    for (const n of y.attributes) if (x.getAttribute(n.name) !== n.value) x.setAttribute(n.name, n.value); for (const n of [...x.attributes]) if (!y.hasAttribute(n.name) && n.name !== 'style') x.removeAttribute(n.name); sync(x, y);
+    for (const n of y.attributes) if (x.getAttribute(n.name) !== n.value) x.setAttribute(n.name, n.value); for (const n of [...x.attributes]) if (!y.hasAttribute(n.name) && !(n.name === 'style' && x.dataset.job)) x.removeAttribute(n.name); sync(x, y);
   }
 }
 const time = s => s < 60 ? Math.ceil(s) + 's' : s < 3600 ? Math.floor(s / 60) + 'm ' + String(Math.ceil(s % 60)).padStart(2, '0') + 's' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm';
 
 /* ── right panel ── */
-const TABS = { up: 'Upgrades', forge: 'Forge', equip: 'Equipment', infuse: 'Infusion' };
+const TABS = { up: 'Upgrades', forge: 'Forge', equip: 'Equipment', infuse: 'Infusion', bore: 'Tunnels' };
 function renderTabs() {
-  const s = SV(), hot = { forge: Object.keys(s.ready).length > 0, equip: TOOLS.some(C.canCraft), infuse: (s.sock[s.eq] || [0, 0, 0]).some(x => !x) && Object.keys(s.inv).some(i => ITEMS[i].kind === 'gem') };
+  const s = SV(), hot = { forge: Object.keys(s.ready).length > 0, equip: TOOLS.some(C.canCraft), infuse: (s.sock[s.eq] || [0, 0, 0]).some(x => !x) && Object.keys(s.inv).some(i => ITEMS[i].kind === 'gem'), bore: s.zbest >= C.BORE_ZONE && (C.canSlot() || s.bores.some(b => b.on ? b.t >= C.boreCalc(b).cap * .95 : !C.missing(b).length)) };
   morph($('tabs'), Object.entries(TABS).map(([k, n]) => `<button role="tab" aria-selected="${UI.tab === k}" class="${UI.tab === k ? 'on' : ''}" data-a="tab" data-i="${k}">${n}${hot[k] ? '<em></em>' : ''}</button>`).join(''));
 }
 function pUp() {
@@ -1924,7 +2359,7 @@ function pUp() {
   return h;
 }
 const RG = { metal: ['Metals', r => ITEMS[r.id].kind === 'refined' && r.tier < 3], adv: ['Advanced', r => ITEMS[r.id].kind === 'refined' && r.tier >= 3], gem: ['Gemstones', r => ITEMS[r.id].kind === 'gem' && !r.cut], cut: ['Cutting', r => r.cut] };
-const ing = r => `<div class="ing">${Object.entries(r.in).map(([k, n]) => `<span class="${C.have(k) >= n ? '' : 'no'}" title="${ITEMS[k].name}">${img(k)}${fmt(C.have(k))}/${n}</span>`).join('')}</div>`;
+const ing = r => `<div class="ing">${Object.entries(r.in).map(([k, n]) => `<button class="${C.have(k) >= n ? '' : 'no'}" title="${ITEMS[k].name}" aria-label="${ITEMS[k].name}, ${C.have(k)} of ${n}" data-a="src" data-i="${k}">${img(k)}${fmt(C.have(k))}/${n}</button>`).join('')}</div>`;
 function pForge() {
   const s = SV(), c = C.calc(), rd = Object.entries(s.ready); let h = '';
   if (rd.length) h += `<div class="tray"><div>${rd.map(([k, n]) => `<span title="${ITEMS[k].name}">${img(k)}×${n}</span>`).join('')}</div><button class="btn" data-a="claim">Claim</button></div>`;
@@ -1942,7 +2377,7 @@ function pForge() {
 function curTool() { const s = SV(); if (UI.sel && TOOLI[UI.sel]) return UI.sel; return s.eq; }
 function pEquip() {
   const s = SV(), id = curTool(), t = TOOLI[id], own = s.tools[id], c = C.calc(id), m = C.mastery(id), mn = C.masteryNext(id);
-  const row = ty => `<div class="line">${TOOLS.filter(x => x.type === ty).map(x => `<button class="${id === x.id ? 'on' : ''} ${s.tools[x.id] || s.made[x.id] ? '' : 'no'} ${s.eq === x.id ? 'eq' : ''}" data-a="sel" data-i="${x.id}" title="${x.name}" aria-label="${x.name}">${img(x.id)}</button>`).join('')}</div>`;
+  const row = ty => `<div class="line">${TOOLS.filter(x => x.type === ty).map(x => `<button class="${id === x.id ? 'on' : ''} ${s.tools[x.id] || s.made[x.id] ? '' : 'no'} ${s.eq === x.id ? 'eq' : ''}" style="--rc:${rc(x.r)}" data-a="sel" data-i="${x.id}" title="${x.name}, ${RAR[x.r].name.toLowerCase()}" aria-label="${x.name}">${img(x.id)}</button>`).join('')}</div>`;
   let h = row('pick') + row('drill') + `<p class="note">${t.d}</p>`;
   const cur = C.calc(); const cmp = !own || id !== s.eq ? c.dps / cur.dps : 0;
   h += `<div class="kv"><div><b>${fmt(c.dmg)}</b><span>${t.type === 'drill' ? 'per bite' : 'per strike'}</span></div><div><b>${(1 / c.cd).toFixed(1)}/s</b><span>${t.type === 'drill' ? 'bite rate' : 'top speed'}</span></div><div><b>${cmp ? '×' + (cmp >= 10 ? Math.round(cmp) : cmp.toFixed(2)) : pct(c.crit)}</b><span>${cmp ? 'versus equipped' : 'critical chance'}</span></div></div>`;
@@ -1958,7 +2393,7 @@ function pEquip() {
 function infTool() { const s = SV(); return UI.isel && s.tools[UI.isel] ? UI.isel : s.eq; }
 function pInfuse() {
   const s = SV(), id = infTool(), sk = s.sock[id] || [null, null, null], own = TOOLS.filter(t => s.tools[t.id]);
-  let h = `<div class="line">${own.map(x => `<button class="${id === x.id ? 'on' : ''} ${s.eq === x.id ? 'eq' : ''}" data-a="isel" data-i="${x.id}" title="${x.name}" aria-label="${x.name}">${img(x.id)}</button>`).join('')}</div>`;
+  let h = `<div class="line">${own.map(x => `<button class="${id === x.id ? 'on' : ''} ${s.eq === x.id ? 'eq' : ''}" style="--rc:${rc(x.r)}" data-a="isel" data-i="${x.id}" title="${x.name}" aria-label="${x.name}">${img(x.id)}</button>`).join('')}</div>`;
   h += `<div class="slots">${sk.map((g, i) => `<button class="${UI.slot === i ? 'on' : ''}" data-a="slot" data-i="${i}">${g ? `${img(g)}<b style="color:${rc(ITEMS[g].r)}">${ITEMS[g].name}</b>${C.gemText(ITEMS[g].gem, ITEMS[g].q)}` : `<i></i>Empty socket`}</button>`).join('')}</div>`;
   if (sk[UI.slot]) h += `<button class="btn alt big" style="min-height:42px;font-size:14px" data-a="unsock">Remove ${ITEMS[sk[UI.slot]].name}</button>`;
   const gems = Object.keys(s.inv).filter(k => ITEMS[k].kind === 'gem').sort((a, b) => ITEMS[b].v - ITEMS[a].v);
@@ -1966,17 +2401,58 @@ function pInfuse() {
   h += gems.length ? gems.map(k => { const g = ITEMS[k]; return `<div class="gem" data-k="${k}">${img(k)}<div><b style="color:${rc(g.r)}">${g.name}</b> <span style="color:var(--mut)">×${s.inv[k]}</span><p>${C.gemText(g.gem, g.q)}</p></div><button class="btn" data-a="infuse" data-i="${k}">${sk[UI.slot] ? 'Swap' : 'Infuse'}</button></div>`; }).join('') : `<p class="note">No cut gemstones yet. Raw stones found while mining are refined in the forge under Gemstones, then three of a kind can be cut into a stronger one. Gems can be removed and reused at any time.</p>`;
   return h;
 }
+/* ── tunnel bores ── */
+const need = (o, cost) => `<div class="need">${Object.entries(o).map(([k, n]) => `<button class="${C.have(k) >= n ? 'ok' : ''}" data-a="src" data-i="${k}">${img(k)}${ITEMS[k].name}<span>${fmt(C.have(k))} / ${n}</span></button>`).join('')}<div class="${SV().coins >= cost ? 'ok' : ''}"><svg class="i" style="width:32px;height:20px;color:var(--gold)"><use href="#s-coin"/></svg>Coins<span>${fmt(SV().coins)} / ${fmt(cost)}</span></div></div>`;
+const ingots = (() => { const M = {}; return id => M[id] ||= COMPI[id] ? Object.entries(COMPI[id].in).reduce((a, [k, n]) => a + n * ingots(k), 0) : 1; })();
+const boreOpen = () => SV().zbest >= C.BORE_ZONE, curBore = () => SV().bores[UI.bi] || SV().bores[UI.bi = 0];
+function curPart() { if (UI.part) return UI.part; const f = curBore().f, k = Object.keys(BSLOT).find(q => !f[q]) || 'head', g = f[k] ? PARTI[f[k]].g : 0; return UI.part = k + Math.min(6, g + 1); }
+const spare = slot => Object.keys(SV().parts).filter(i => PARTI[i].slot === slot).sort((a, b) => PARTI[b].g - PARTI[a].g)[0];
+function pBore() {
+  const s = SV(); if (!boreOpen()) return `<h2 class="sec">A sealed line</h2><p class="note">Past these boards a rail runs into the dark. Tunnel bores work it on their own, cutting ore and earning coins while you mine or while you are away.</p><p class="note">The line opens once you reach the ${ZONES[C.BORE_ZONE].name}.</p>`;
+  return `<div class="chips" style="margin-top:0;margin-bottom:12px">${[['bore', 'Bore'], ['parts', 'Parts'], ['press', 'Condenser']].map(([k, n]) => `<button class="${UI.bt === k ? 'on' : ''}" data-a="bt" data-i="${k}">${n}</button>`).join('')}</div>` + { bore: bMain, parts: bParts, press: bPress }[UI.bt]();
+}
+function bMain() {
+  const s = SV(), b = curBore(), o = C.boreCalc(b);
+  let h = `<div class="tun">${[0, 1, 2].map(i => { const q = s.bores[i]; if (!q) return `<button ${i === s.bores.length ? 'data-a="toslot"' : 'class="off" disabled'}><b>${ico('lock')} Tunnel ${i + 1}</b>${i === s.bores.length ? 'See the cost' : 'Sealed'}</button>`; const c = C.boreCalc(q); return `<button class="${UI.bi === i ? 'on' : ''}" style="${c.r ? `--rc:${rc(c.r)}` : ''}" data-a="bi" data-i="${i}"><b>Tunnel ${i + 1}</b>${q.on ? q.t >= c.cap ? 'Full' : `${Math.floor(q.t / c.cap * 100)}% full` : c.ready ? 'Ready to launch' : Object.keys(q.f).length ? 'Unfinished' : 'Empty rail'}</button>`; }).join('')}</div>`;
+  if (o.ready) h += `<div class="kv"><div><b>${fmt(o.rate * 3600)}</b><span>ore an hour</span></div><div><b style="color:var(--gold)">${fmt(o.pay * 3600)}</b><span>coins an hour</span></div><div><b>${o.cap / 3600} h</b><span>before it is full</span></div></div>${o.set ? `<p class="note" style="color:var(--good)">Matched set: +25% output</p>` : `<p class="note">Five parts of one rarity add 25% output.</p>`}`;
+  h += `<h2 class="sec">Parts</h2>` + Object.entries(BSLOT).map(([k, B]) => { const id = b.f[k], p = id && PARTI[id], sp = spare(k), up = sp && (!p || PARTI[sp].g > p.g); return `<div class="bp" data-k="${k}" style="--rc:${p ? rc(p.r) : 'var(--ink)'}">${p ? img(id) : '<i></i>'}<div><h3>${p ? p.name : B.name}</h3><p>${p ? `${RAR[p.r].name}, ${C.partText(p)[0]}` : B.opt ? 'Optional. Refines ore on board.' : B.d.split(',')[0].replace(/\.$/, '') + '.'}</p></div>${up ? `<button class="btn" data-a="fit" data-i="${sp}">Fit ${BTIER[PARTI[sp].g - 1].name}</button>` : p && p.g === 6 ? '<span></span>' : `<button class="btn alt" data-a="topart" data-i="${k + (p ? p.g + 1 : 1)}">${p ? 'Upgrade' : 'Build'}</button>`}</div>`; }).join('');
+  if (o.reach) { const z = o.z, T = o.T || { w: ZONES[z].t }, ids = Object.entries(T.w).sort((x, y) => y[1] - x[1]).map(x => x[0]).filter(k => s.disc[k]).slice(0, 7);
+    h += `<h2 class="sec">Stratum<small>${ZONES[z].name}</small></h2><div class="zs">${ZONES.map((Z, i) => i <= Math.min(s.zmax, o.reach) ? `<button class="${i === z ? 'on' : ''}" style="--c1:${mixHex(Z.c, '#0a0810', .2)};--c2:${mixHex(Z.c, '#0a0810', .45)}" data-a="route" data-i="${i}" title="${Z.name}" aria-label="Bore the ${Z.name}"></button>` : `<button class="no" disabled title="${i > o.reach ? 'Needs a better cutterhead' : 'Not reached yet'}">${ico('lock')}</button>`).join('')}</div><div class="ing" style="color:var(--mut)">${ids.map(k => `<span>${img(k)}${ITEMS[k].name.replace(' Ore', '')}</span>`).join('')}</div>`; }
+  if (b.on) { const L = C.haul(b); h += `<h2 class="sec">On board<small>${fmt(L.reduce((a, x) => a + x.n, 0))} pieces</small></h2>` + (L.length ? `<div class="odds">${L.slice(0, 16).map(x => `<div>${img(x.id)}${s.disc[x.id] || ITEMS[x.id].kind !== 'ore' ? ITEMS[x.id].name.replace(' Ore', '') : 'Undiscovered'}<span>${fmt(x.n)}</span></div>`).join('')}</div>` : '<p class="note">The cars are empty. Ore appears here as it is cut.</p>'); }
+  const q = C.slotReq(); if (q) h += `<div id="newslot"><h2 class="sec">Open tunnel ${s.bores.length + 1}</h2><p class="note">Clears another portal, so one more bore can run at the same time.</p>${need(q.need, q.cost)}<button class="btn big ${C.canSlot() ? '' : 'off'}" data-a="openslot">Open tunnel ${s.bores.length + 1}</button></div>`;
+  return h;
+}
+function bParts() {
+  const s = SV(), id = curPart(), p = PARTI[id], B = BSLOT[p.slot], own = s.parts[id] || 0, b = curBore(), on = b.f[p.slot] === id, cur = b.f[p.slot] && PARTI[b.f[p.slot]];
+  let h = `<div class="chips" style="margin-top:0">${Object.entries(BSLOT).map(([k, q]) => `<button class="${k === p.slot ? 'on' : ''}" data-a="part" data-i="${k + p.g}">${q.name}</button>`).join('')}</div><div class="line six">${C.PARTS.filter(q => q.slot === p.slot).map(q => `<button class="${q.id === id ? 'on' : ''} ${s.made[q.id] ? '' : 'no'} ${b.f[p.slot] === q.id ? 'eq' : ''}" style="--rc:${rc(q.r)}" data-a="part" data-i="${q.id}" title="${q.name}, ${RAR[q.r].name.toLowerCase()}" aria-label="${q.name}">${img(q.id)}</button>`).join('')}</div>`;
+  h += `<p class="note">${B.d}</p><ul class="attrs">${C.partText(p).map(t => `<li>${t}</li>`).join('')}</ul>`;
+  if (own) h += `<button class="btn big ${on ? 'off' : ''}" data-a="fit" data-i="${id}">${on ? `Fitted, ${own} spare` : `Fit to tunnel ${UI.bi + 1}`}</button>`; else if (on) h += `<p class="note" style="color:var(--good)">Fitted in tunnel ${UI.bi + 1}.</p>`; else if (cur && cur.g > p.g) h += `<p class="note">Tunnel ${UI.bi + 1} already carries a better one.</p>`;
+  h += `<h2 class="sec">${own || on ? 'Build another' : 'Recipe'}</h2>${need(p.need, p.cost)}<button class="btn ${own ? 'alt' : ''} big ${C.canPart(p) ? '' : 'off'}" data-a="build" data-i="${id}">Build the ${p.name}</button>`; return h;
+}
+function bPress() {
+  const s = SV(); return [['frame', 'Frames', 'the body of a bore'], ['core', 'Cores', 'its power']].map(([l, n, d]) => { const L = C.COMP.filter(c => c.line === l), top = Math.max(0, ...L.filter(c => s.made[c.id]).map(c => c.g)) + 1; return `<h2 class="sec">${n}<small>${d}</small></h2>` + L.map(c => { if (c.g > top) return ''; const m = C.condMax(c), it = ITEMS[c.id], q = Math.min(99, m); return `<div class="rec new" id="c-${c.id}" data-k="${c.id}" style="--rc:${rc(it.r)}">${img(c.id)}<div><h3><b>${c.name}</b>${C.have(c.id) ? `<span>own ${fmt(C.have(c.id))}</span>` : ''}</h3>${ing(c)}</div><div class="row"><button class="btn ${m ? '' : 'off'}" data-a="cond" data-i="${c.id}" data-n="1">Press</button>${m > 1 ? `<button class="btn alt" data-a="cond" data-i="${c.id}" data-n="${q}">×${q}</button>` : ''}</div></div>`; }).join('') + (top < 6 ? `<p class="shut">${ico('lock')} Next: ${L.filter(c => c.g > top).map(c => c.name).join(', ')}</p>` : ''); }).join('');
+}
+const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+function renderYard() {
+  const s = SV(), b = curBore(), o = C.boreCalc(b), n = $('y-name'), any = Object.keys(b.f).length; n.style.setProperty('--rc', o.ready && o.tier > 1 ? rc(o.r) : 'var(--ink)');
+  if (!boreOpen()) { morph(n, `<h2>Sealed line</h2><p>Opens at the ${ZONES[C.BORE_ZONE].name}</p>`); morph($('y-bar'), ''); return; }
+  morph(n, `<h2>${any ? o.name : 'Tunnel ' + (UI.bi + 1)}</h2><p>${any ? `${o.r ? `<b>${RAR[o.r].name}</b>, ` : ''}tunnel ${UI.bi + 1}${b.on ? `, <span id="y-m">${fmt(b.m)}</span> m through the ${ZONES[o.z].name}` : ''}` : 'One rail, going into the dark'}</p>`);
+  const L = b.on ? C.haul(b) : [], N = L.reduce((a, x) => a + x.n, 0), ms = C.missing(b), full = b.on && b.t >= o.cap - 1;
+  morph($('y-bar'), b.on ? `<div class="hold"><b>${full ? 'Hold full' : `Hold ${Math.floor(b.t / o.cap * 100)}%`}</b><span>${full ? 'The bore has stopped' : `full in ${time(o.cap - b.t)}`}</span><div class="pb"><i style="transform:scaleX(${clamp(b.t / o.cap).toFixed(4)})"></i></div></div><button class="btn gold ${N || b.c >= 1 ? '' : 'off'}" id="y-claim" data-a="haul">Claim<small>${fmt(N)} ore, ${fmt(b.c)} coins</small></button>`
+    : !ms.length ? `<button class="btn" data-a="launch">Launch the bore</button>` : any ? `<p>Still needs ${ms.map(k => k === 'cargo' ? 'cargo cars' : an(BSLOT[k].name.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : `<button class="btn" data-a="topart" data-i="${ms.map(k => spare(k)).find(Boolean) || 'head1'}">Build the first part<small>Four parts make a bore</small></button>`);
+}
 function renderPanel() {
-  renderTabs(); const b = $('body'), v = UI.tab !== 'up'; $('view').hidden = !v; morph(b, { up: pUp, forge: pForge, equip: pEquip, infuse: pInfuse }[UI.tab]());
+  renderTabs(); const b = $('body'), v = UI.tab !== 'up'; $('view').hidden = !v; morph(b, { up: pUp, forge: pForge, equip: pEquip, infuse: pInfuse, bore: pBore }[UI.tab]());
+  if (UI.tab === 'bore') { const pr = UI.bt === 'press', show = boreOpen() && UI.bt !== 'bore'; $('view').hidden = !show; renderYard(); if (!viewer) return; viewer.mode = show ? pr ? 'press' : 'part' : null; if (!show) return; if (pr) { viewer.pid = UI.comp; const c = COMPI[UI.comp], it = ITEMS[UI.comp]; morph($('vcap'), `<h2>${c.name}</h2><span style="color:${rc(it.r)}">${fmt(ingots(c.id))} ${c.g > 1 ? 'pieces' : 'ingots'} in one</span>`); } else { const p = PARTI[curPart()]; viewer.part(p.id); morph($('vcap'), `<h2>${p.name}</h2><span style="color:${rc(p.r)};font-weight:700">${RAR[p.r].name}</span>`); } return; }
   if (!viewer) return; viewer.mode = UI.tab === 'up' ? null : UI.tab === 'forge' ? 'forge' : 'tool'; const s = SV();
   if (UI.tab === 'forge') { const j = s.q[0]; morph($('vcap'), `<h2>${j ? (/^Refined /.test(ITEMS[j.r].name) ? 'Refining ' + ITEMS[j.r].name.slice(8).toLowerCase() : 'Making ' + ITEMS[j.r].name.toLowerCase()) : 'The forge'}</h2><span>${C.calc().fspeed > 1 ? pct(C.calc().fspeed) + ' speed' : ''}</span>`); }
-  else if (v) { const id = UI.tab === 'equip' ? curTool() : infTool(); viewer.tool(id, s.sock[id], s.fin); morph($('vcap'), `<h2>${TOOLI[id].name}</h2><span>${s.tools[id] ? '' : 'Not crafted'}</span>`); }
+  else if (v) { const id = UI.tab === 'equip' ? curTool() : infTool(); viewer.tool(id, s.sock[id], s.fin); morph($('vcap'), `<h2>${TOOLI[id].name}</h2><span style="color:${rc(TOOLI[id].r)};font-weight:700">${RAR[TOOLI[id].r].name}</span>`); }
 }
 /* ── stage overlay ── */
 let shownCoins = 0;
 function renderTop(dt) {
   const s = SV(); shownCoins += (s.coins - shownCoins) * Math.min(1, dt * 9); if (Math.abs(s.coins - shownCoins) < .6) shownCoins = s.coins; const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
-  set('t-coins', fmt(shownCoins)); set('t-pow', fmt(C.calc().dmg)); set('t-life', fmt(s.total)); set('t-zone', ZONES[s.zone].name); set('t-pres', String(s.pres)); morph($('t-eq'), img(s.eq) + TOOLI[s.eq].name);
+  set('t-coins', fmt(shownCoins)); set('t-pow', fmt(C.calc().dmg)); set('t-life', fmt(s.total)); set('t-zone', ZONES[s.zone].name); set('t-pres', String(s.pres)); morph($('t-eq'), `${img(s.eq)}<span style="color:${rc(TOOLI[s.eq].r)}">${TOOLI[s.eq].name}</span>`);
   $('b-pres').classList.toggle('hot', C.canPrestige()); const n = C.daily().l.filter(j => !j.c && j.p >= j.n).length + ZONES.filter((z, i) => s.sclaim[i] < 3 && s.survey[i] >= C.SURV[s.sclaim[i]]).length; morph($('b-journal'), `${ico('book')}<span>Journal</span>${n ? `<b class="n">${n}</b>` : ''}`); morph($('b-mute'), ico(s.set.mute ? 'mute' : 'snd'));
 }
 let lagT = 0;
@@ -1986,7 +2462,7 @@ function renderHud() {
   morph($('strata'), ZONES.map((z, i) => `<button style="--c1:${mixHex(z.c, '#0a0810', .15)};--c2:${mixHex(z.c, '#0a0810', .42)};--c3:${mixHex(z.c, '#0a0810', .6)}" class="${i <= s.zmax ? 'open' : ''} ${i === s.zone ? 'now' : ''} ${i === s.zmax + 1 && can ? 'can' : ''}" data-a="zcard" data-i="${i}" title="${z.name}, ${z.depth.toLocaleString('en-US')} m" aria-label="${z.name}"></button>`).join(''));
   morph($('goals'), C.goals().map((g, i) => `<button class="${g.hot ? 'hot' : ''}" data-a="goal" data-i="${i}">${g.t}<i style="--p:${clamp(g.p / g.n).toFixed(3)}"></i></button>`).join('')); UI.goalList = C.goals();
   const e = s.ev, el = $('event'); el.classList.toggle('off', !e); if (e) { el.style.setProperty('--ec', C.EVENTS[e.k].c); morph(el, `${C.EVENTS[e.k].name}<span>${time(e.t)}</span>`); }
-  const kinds = { ore: 'Ore', refined: 'Refined', gem: 'Gems' }, ids = k => Object.keys(s.inv).filter(i => ITEMS[i].kind === k && s.inv[i] > 0).sort((a, b) => ITEMS[a].v - ITEMS[b].v);
+  const kinds = { ore: 'Ore', refined: 'Refined', gem: 'Gems', ...(Object.keys(s.inv).some(i => ITEMS[i].kind === 'comp') ? { comp: 'Assemblies' } : {}) }; if (!kinds[UI.bag]) UI.bag = 'ore'; const ids = k => Object.keys(s.inv).filter(i => ITEMS[i].kind === k && s.inv[i] > 0).sort((a, b) => ITEMS[a].v - ITEMS[b].v);
   morph($('shtabs'), Object.entries(kinds).map(([k, n]) => `<button class="${UI.bag === k ? 'on' : ''}" data-a="bag" data-i="${k}">${n} ${ids(k).length || ''}</button>`).join(''));
   const L = ids(UI.bag); morph($('bag'), L.length ? L.map(i => `<button class="tile ${UI.card === i ? 'on' : ''}" data-k="${i}" id="b-${i}" style="--rc:${rc(ITEMS[i].r)}" data-a="card" data-i="${i}" title="${ITEMS[i].name}" aria-label="${ITEMS[i].name}">${img(i)}<b>${fmt(s.inv[i])}</b>${s.mode[i] === 'lock' ? ico('lock') : s.mode[i] === 'auto' ? ico('auto') : ''}</button>`).join('') : `<p>${{ ore: 'Ore you mine collects here.', refined: 'Refined stock from the forge collects here.', gem: 'Cut gemstones collect here.' }[UI.bag]}</p>`);
   const v = C.sellAllValue(); $('sellall').classList.toggle('off', v <= 0); $('sellall').classList.toggle('gold', v > 0); morph($('sellall'), `<span>Sell ore</span><b>${fmt(v)}</b>`);
@@ -1995,7 +2471,7 @@ function renderHud() {
 function renderCards() {
   const s = SV(), c = $('card'), z = $('zcard'); c.hidden = !UI.card; z.hidden = UI.zcard === null;
   if (UI.card) {
-    const it = ITEMS[UI.card], n = C.have(it.id), m = s.mode[it.id] || 'sell', lk = m === 'lock', p = C.price(it.id), uses = C.REC.filter(r => r.in[it.id]).map(r => ITEMS[r.id].name).slice(0, 3);
+    const it = ITEMS[UI.card], n = C.have(it.id), m = s.mode[it.id] || 'sell', lk = m === 'lock', p = C.price(it.id), uses = [...C.REC, ...C.COMP].filter(r => r.in[it.id]).map(r => ITEMS[r.id].name).slice(0, 3); if (it.kind === 'comp') uses.push('tunnel bore parts');
     morph(c, `<div class="hd" style="--rc:${rc(it.r)}">${img(it.id)}<div><h3>${it.name}</h3><span class="rar">${RAR[it.r].name}</span>, ${fmt(p)} coins each<br><span style="color:var(--mut)">${fmt(n)} held</span></div></div><p>${it.d}${uses.length ? ` Used for ${uses.join(', ')}.` : ''}</p>${it.kind === 'ore' ? `<div class="seg" style="margin-bottom:10px">${[['lock', 'Lock'], ['sell', 'Sell'], ['auto', 'Auto']].map(([k, t]) => `<button class="${m === k ? 'on' : ''}" data-a="mode" data-i="${k}" title="${{ lock: 'Never sold, even by Sell ore', sell: 'Sold when you press Sell ore', auto: C.lv('auto') ? 'Sold the moment it is mined' : 'Needs the Auto-Sell upgrade' }[k]}">${k === 'auto' && !C.lv('auto') ? ico('lock') + ' ' : ''}${t}</button>`).join('')}</div>` : ''}<div class="row">${[1, 10, n].map((q, i) => `<button class="btn alt ${lk || n < q || n < 1 ? 'off' : ''}" data-a="sell" data-i="${i === 2 ? 'all' : q}">${i === 2 ? 'Sell all' : 'Sell ' + q}</button>`).join('')}</div>`);
   }
   if (UI.zcard !== null) {
@@ -2013,18 +2489,18 @@ function renderModal() {
     if (UI.jr === 'ach') h = `<p class="note">${Object.keys(s.ach).length} of ${C.ACH.length} earned. Each adds 1% selling value, through every prestige.</p><div class="ach">${C.ACH.map(a => `<div class="${s.ach[a.id] ? 'ok' : ''}"><b>${a.name}</b>${a.d}</div>`).join('')}</div>`;
     if (UI.jr === 'daily') h = `<p class="note">Three jobs a day. Each pays ${fmt(C.dailyReward())} coins.</p>${C.daily().l.map((j, i) => `<div class="job2"><b>${C.DAILY[j.id].t(j.n)}</b><div class="pb a"><i style="transform:scaleX(${(j.p / j.n).toFixed(3)})"></i></div><button class="btn ${j.p >= j.n && !j.c ? '' : 'off'}" data-a="daily" data-i="${i}">${j.c ? 'Paid' : j.p >= j.n ? 'Collect' : `${j.p} / ${j.n}`}</button></div>`).join('')}`;
     if (UI.jr === 'survey') h = `<p class="note">Survey a zone by breaking its deposits. Progress carries through prestige.</p>${ZONES.map((z, i) => { const k = s.sclaim[i], g = C.SURV[Math.min(2, k)], r = k < 3 ? C.surveyReward(i, k).coins : 0; return `<div class="job2"><b style="color:${i <= s.zbest ? z.c : 'var(--mut)'}">${i <= s.zbest ? z.name : 'Unknown stratum'}</b><div class="pb a"><i style="transform:scaleX(${k > 2 ? 1 : clamp(s.survey[i] / g).toFixed(3)})"></i></div><button class="btn ${k < 3 && s.survey[i] >= g ? '' : 'off'}" data-a="survey" data-i="${i}">${k > 2 ? 'Surveyed' : s.survey[i] >= g ? `Collect ${fmt(r)}` : `${fmt(s.survey[i])} / ${g} for ${fmt(r)}`}</button></div>`; }).join('')}`;
-    if (UI.jr === 'stats') { const t = s.stats; h = `<div class="kv">${[[fmt(t.breaks), 'deposits broken'], [fmt(t.hits), 'strikes'], [fmt(t.crits), 'critical strikes'], [fmt(t.sold), 'coins from sales'], [fmt(s.total), 'value mined'], [fmt(t.refined), 'materials refined'], [t.crafted, 'tools crafted'], [t.streak, 'longest streak'], [t.events, 'events seen'], [s.pres, 'prestiges'], [Object.keys(s.disc).length, 'ores found'], [time(t.play), 'time underground']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`; }
+    if (UI.jr === 'stats') { const t = s.stats; h = `<div class="kv">${[[fmt(t.breaks), 'deposits broken'], [fmt(t.hits), 'strikes'], [fmt(t.crits), 'critical strikes'], [fmt(t.sold), 'coins from sales'], [fmt(s.total), 'value mined'], [fmt(t.refined), 'materials refined'], [t.crafted, 'tools and parts crafted'], [fmt(t.condensed), 'assemblies condensed'], [fmt(t.hauls), 'bore hauls claimed'], [fmt(t.hauled), 'pieces hauled by bores'], [t.streak, 'longest streak'], [t.events, 'events seen'], [s.pres, 'prestiges'], [Object.keys(s.disc).length, 'ores found'], [time(t.play), 'time underground']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`; }
     morph(dc, h);
   }
   if (m === 'prestige') {
     const n = C.presNeed(), ok = C.canPrestige(); morph(head, `<h2>Prestige ${s.pres + 1}</h2>${x}`);
-    morph(dc, `<p class="note">Seal the shaft and sink a new one. You begin again at the quarry, permanently stronger: +15% damage, +12% selling value, +8% rare discovery and +10% forge speed for every prestige, plus one attunement of your choice.</p><ul class="req"><li class="${s.zmax >= n.z ? 'ok' : ''}">${ico(s.zmax >= n.z ? 'ok' : 'no')}Reach the ${ZONES[n.z].name}</li><li class="${s.run >= n.v ? 'ok' : ''}">${ico(s.run >= n.v ? 'ok' : 'no')}Mine ${fmt(n.v)} of value this run, ${fmt(s.run)} so far</li></ul><h2 class="sec">Choose an attunement</h2><div class="att">${C.ATT.map(a => { const l = C.at(a.id); return `<button class="${UI.att === a.id ? 'on' : ''}" data-a="att" data-i="${a.id}"><b>${a.name}${l ? ' ' + l : ''}</b>${a.fx(l + 1)}</button>`; }).join('')}</div><div class="two"><div><h3>You leave behind</h3><ul><li>Coins and upgrades</li><li>Ordinary ore and refined metal</li><li>Equipment and opened zones</li></ul></div><div><h3>You keep</h3><ul><li>Cut gemstones and pink diamonds</li><li>Event ores and their alloys</li><li>The collection, achievements and mastery</li><li>The Pink Diamond Drill, once made</li></ul></div></div><h2 class="sec">Milestones</h2><ul class="req">${C.PRES_MS.map(p => `<li class="${s.pres >= p.at ? 'ok' : ''}">${ico(s.pres >= p.at ? 'ok' : 'no')}Prestige ${p.at}: ${p.t}</li>`).join('')}</ul><button class="btn big ${ok && UI.att ? '' : 'off'}" data-a="prestige">${!ok ? 'Not ready yet' : UI.att ? `Prestige with ${C.ATT.find(a => a.id === UI.att).name}` : 'Choose an attunement first'}</button>`);
+    morph(dc, `<p class="note">Seal the shaft and sink a new one. You begin again at the quarry, permanently stronger: +15% damage, +12% selling value, +8% rare discovery and +10% forge speed for every prestige, plus one attunement of your choice.</p><ul class="req"><li class="${s.zmax >= n.z ? 'ok' : ''}">${ico(s.zmax >= n.z ? 'ok' : 'no')}Reach the ${ZONES[n.z].name}</li><li class="${s.run >= n.v ? 'ok' : ''}">${ico(s.run >= n.v ? 'ok' : 'no')}Mine ${fmt(n.v)} of value this run, ${fmt(s.run)} so far</li></ul><h2 class="sec">Choose an attunement</h2><div class="att">${C.ATT.map(a => { const l = C.at(a.id); return `<button class="${UI.att === a.id ? 'on' : ''}" data-a="att" data-i="${a.id}"><b>${a.name}${l ? ' ' + l : ''}</b>${a.fx(l + 1)}</button>`; }).join('')}</div><div class="two"><div><h3>You leave behind</h3><ul><li>Coins and upgrades</li><li>Ordinary ore and refined metal</li><li>Equipment and opened zones</li><li>Unclaimed ore aboard your bores</li></ul></div><div><h3>You keep</h3><ul><li>Cut gemstones and pink diamonds</li><li>Event ores and their alloys</li><li>The collection, achievements and mastery</li><li>Tunnel bores, their parts and assemblies</li><li>The Pink Diamond Drill, once made</li></ul></div></div><h2 class="sec">Milestones</h2><ul class="req">${C.PRES_MS.map(p => `<li class="${s.pres >= p.at ? 'ok' : ''}">${ico(s.pres >= p.at ? 'ok' : 'no')}Prestige ${p.at}: ${p.t}</li>`).join('')}</ul><button class="btn big ${ok && UI.att ? '' : 'off'}" data-a="prestige">${!ok ? 'Not ready yet' : UI.att ? `Prestige with ${C.ATT.find(a => a.id === UI.att).name}` : 'Choose an attunement first'}</button>`);
   }
   if (m === 'settings') {
     const t = s.set; morph(head, `<h2>Settings</h2>${x}`); morph(dc, `<div class="set"><label for="v-sfx">Effects volume</label><input type="range" id="v-sfx" min="0" max="1" step=".05" value="${t.sfx}"><label for="v-amb">Ambience volume</label><input type="range" id="v-amb" min="0" max="1" step=".05" value="${t.amb}"><label>All sound</label><div class="seg"><button class="${t.mute ? '' : 'on'}" data-a="mute" data-i="0">On</button><button class="${t.mute ? 'on' : ''}" data-a="mute" data-i="1">Muted</button></div><label>Camera shake</label><div class="seg"><button class="${t.shake ? 'on' : ''}" data-a="shake" data-i="1">On</button><button class="${t.shake ? '' : 'on'}" data-a="shake" data-i="0">Off</button></div><label>Quality</label><div class="seg">${['auto', 'high', 'medium', 'low'].map(q => `<button class="${t.quality === q ? 'on' : ''}" data-a="quality" data-i="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div><h2 class="sec">Save</h2><p class="note">The game saves itself in this browser every few seconds. Copy the text below to move it somewhere else, or paste a save over it and load it.</p><textarea id="savebox" spellcheck="false" aria-label="Save text"></textarea><div class="row" style="margin:10px 0 22px"><button class="btn alt" data-a="export">Copy save</button><button class="btn alt" data-a="import">Load save</button></div><button class="btn alt" data-a="modal" data-i="reset" style="color:var(--bad)">Erase everything</button>`);
   }
   if (m === 'reset') { morph(head, `<h2>Erase everything?</h2>${x}`); morph(dc, `<p class="note">This deletes the save in this browser: coins, equipment, gemstones, collection, achievements and every prestige. It cannot be undone.</p><div class="row"><button class="btn alt" data-a="modal" data-i="settings">Keep my save</button><button class="btn" style="background:var(--bad);color:#2a0808" data-a="reset">Erase it</button></div>`); }
-  if (m === 'offline') { const o = UI.off, L = [...Object.entries(o.refined), ...Object.entries(o.ores)]; morph(head, `<h2>While you were away</h2>${x}`); morph(dc, `<p class="note">${time(o.sec)} passed. ${Object.keys(o.refined).length ? 'The forge kept burning. ' : ''}${Object.keys(o.ores).length ? 'The auto-rig kept drilling at half pace.' : ''}</p><div class="odds">${L.map(([k, n]) => `<div>${img(k)}${ITEMS[k].name}<span>+${fmt(n)}</span></div>`).join('')}</div><button class="btn big" data-a="close">Back to work</button>`); }
+  if (m === 'offline') { const o = UI.off, L = [...Object.entries(o.refined), ...Object.entries(o.ores)]; morph(head, `<h2>While you were away</h2>${x}`); morph(dc, `<p class="note">${time(o.sec)} passed. ${Object.keys(o.refined).length ? 'The forge kept burning. ' : ''}${Object.keys(o.ores).length ? 'The auto-rig kept drilling at half pace.' : ''}</p>${(o.bores || []).map(q => `<p class="note" style="color:var(--gold)">Tunnel ${q.i + 1} worked ${time(q.d)}${q.full ? ' and its hold is full' : ''}. Its haul is waiting.</p>`).join('')}<div class="odds">${L.map(([k, n]) => `<div>${img(k)}${ITEMS[k].name}<span>+${fmt(n)}</span></div>`).join('')}</div><button class="btn big" data-a="close">Back to work</button>`); }
 }
 function openModal(m) { UI.modal = m; $('dc')._h = null; renderModal(); $('dc').scrollTop = 0; const f = $('dlg').querySelector('.x'); f && f.focus({ preventScroll: true }); }
 
@@ -2032,7 +2508,7 @@ function openModal(m) { UI.modal = m; $('dc')._h = null; renderModal(); $('dc').
 function toast(t, sub, icon, col) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = `${icon ? img(icon) : ''}<div${col ? ` style="color:${col}"` : ''}>${t}${sub ? `<small>${sub}</small>` : ''}</div>`; const T = $('toasts'); T.append(e); while (T.children.length > 3) T.firstChild.remove(); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 260); }, 3400); }
 let bT; function banner(t, sub, col, ms = 3200) { const b = $('banner'); b.style.setProperty('--bc', col); b.innerHTML = `<b>${t}</b><span>${sub}</span>`; b.classList.add('on'); clearTimeout(bT); bT = setTimeout(() => b.classList.remove('on'), ms); }
 function float(x, y, t, cls = '', col, dy = -62, ms = 760) { const F = $('floats'); if (F.children.length > 26) F.firstChild.remove(); const e = document.createElement('div'); e.className = 'fl ' + cls; e.textContent = t; if (col) e.style.color = col; F.append(e); const dx = (Math.random() - .5) * 44; x -= e.offsetWidth / 2; e.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x + dx * .3}px,${y + dy * .5}px) scale(1.12)`, opacity: 1, offset: .18 }, { transform: `translate(${x + dx * .7}px,${y + dy * .85}px) scale(1)`, opacity: 1, offset: .6 }, { transform: `translate(${x + dx}px,${y + dy}px) scale(.94)`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => e.remove(); }
-function flyCoins(n) { const a = $('sellall').getBoundingClientRect(), b = $('coins').getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'fly'; document.body.append(e); const x = a.left + a.width * Math.random(), y = a.top + a.height * .5, X = b.left + 12, Y = b.top + b.height * .65; e.animate([{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x + (Math.random() - .5) * 90}px,${y - 40 - Math.random() * 60}px) scale(1.2)`, opacity: 1, offset: .3 }, { transform: `translate(${X}px,${Y}px) scale(.7)`, opacity: 1 }], { duration: 520 + i * 45, easing: 'cubic-bezier(.5,0,.7,1)' }).onfinish = () => { e.remove(); const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }; } }
+function flyCoins(n, from = 'sellall') { const a = ($(from) || $('coins')).getBoundingClientRect(), b = $('coins').getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'fly'; document.body.append(e); const x = a.left + a.width * Math.random(), y = a.top + a.height * .5, X = b.left + 12, Y = b.top + b.height * .65; e.animate([{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { transform: `translate(${x + (Math.random() - .5) * 90}px,${y - 40 - Math.random() * 60}px) scale(1.2)`, opacity: 1, offset: .3 }, { transform: `translate(${X}px,${Y}px) scale(.7)`, opacity: 1 }], { duration: 520 + i * 45, easing: 'cubic-bezier(.5,0,.7,1)' }).onfinish = () => { e.remove(); const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }; } }
 
 /* ════════════════════════════════════════════════════════════════
    GAME LOOP · input, reactions, cinematics, saving
@@ -2044,10 +2520,11 @@ const wait = ms => new Promise(f => setTimeout(f, ms));
 
 /* ── mining ── */
 function act() { // one action with the equipped tool
-  const d = SV().dep; if (busy || !d || d.hp <= 0 || world.dep.fall) return false; const drill = C.tool().type === 'drill', c = C.calc(); if (!drill) { if (cool > 0) { queued = 1; return false; } cool = c.cd; }
+  const d = SV().dep; if (world.yardOn || busy || !d || d.hp <= 0 || world.dep.fall) return false; const drill = C.tool().type === 'drill', c = C.calc(); if (!drill) { if (cool > 0) { queued = 1; return false; } cool = c.cd; }
   const h = world.pick(ptr.x, ptr.y); if (h) world.hitP.copy(h.p); if (!drill) world.sw = 0; C.hit(drill ? 1 + .5 * C.spin : 1); return true;
 }
 C.on('hit', r => {
+  if (world.yardOn) { if (r.broke) respawn = .4; UI.dirty = true; return; }
   const rig = r.rig, s = SV(), drill = C.tool().type === 'drill' && !rig, p = rig ? new V3(-1.15, .28, .75) : world.hitP.clone();
   world.strike(p, r, frac()); if (rig) { world.rigK = 1; snd.rig(); } else snd.hit(s.zone, r.crit, drill);
   if (!rig) { if (drill) { acc.d += r.dmg; acc.c ||= r.crit; } else { const [x, y] = world.toScreen(p); float(x, y - 24, fmt(r.dmg) + (r.echo ? ' ×2' : ''), r.crit ? 'c' : ''); } }
@@ -2064,10 +2541,10 @@ function found(f, i, p) {
 }
 let cineT = 0;
 function cineTick(dt) {
-  if (cineT > 0) { if ((cineT -= dt) <= 0) { $('cine').classList.remove('on'); $('stage').classList.remove('cin'); } return; } if (!showQ.length || busy || world.reveal) return;
+  if (cineT > 0) { if ((cineT -= dt) <= 0) { $('cine').classList.remove('on'); $('stage').classList.remove('cin'); } return; } if (!showQ.length || busy || world.reveal || world.yardOn) return;
   const q = showQ.shift(), it = ITEMS[q.id], o = RAR[it.r].o, d = o >= 5 ? 4.4 : o === 4 ? 3.2 : 2.3; cineT = d; world.showcase(q.id, d + .2); snd.exalted(o); const c = $('cine'); c.style.setProperty('--cc', it.c === '#39445c' ? '#8fb4d8' : it.c); c.firstElementChild.innerHTML = `<b>${it.name}</b><span>${q.first ? 'First discovery, ' : ''}${q.first ? RAR[it.r].name.toLowerCase() : RAR[it.r].name}. Worth ${fmt(C.price(q.id))} coins.</span>`; c.classList.add('on'); $('stage').classList.add('cin');
 }
-C.on('deposit', d => { if (!world || busy) return; if (world.zone === SV().zone) world.setDeposit(d, zoneVeins(SV().zone)); });
+C.on('deposit', d => { if (!world || busy || world.yardOn) return; if (world.zone === SV().zone) world.setDeposit(d, zoneVeins(SV().zone)); });
 C.on('mastery', m => toast(`${TOOLI[m.id].name}, mastery ${m.l}`, `+${m.l * 2}% damage with it`, m.id));
 
 /* ── moving between zones ── */
@@ -2086,8 +2563,30 @@ C.on('forge', () => { snd.forge(); if (viewer) viewer.flash = 1; UI.dirty = true
 C.on('refined', e => { if (viewer) viewer.flash = .7; if (world && !document.hidden) { if (UI.tab === 'forge' || e.last) snd.done(); if (e.last) toast(`${ITEMS[e.id].name} is ready`, 'Claim it at the forge', e.id); } UI.dirty = true; });
 C.on('crafted', async ({ id }) => {
   const t = TOOLI[id], pink = id === 'd_pink', dur = pink ? 4.6 : t.tier >= 6 ? 1.9 : 1.25, s = SV(); busy = true; held = false; UI.sel = null; UI.card = null; UI.zcard = null; $('app').classList.add('reveal'); world.startReveal(id, s.sock[id], s.fin, dur); snd.craft(dur, t.tier >= 7);
-  const R = $('rev'); R.style.setProperty('--rvc', t.c === '#46546f' ? '#8fb4d8' : t.c); R.innerHTML = `<h2>${t.name}</h2><p>${t.d}</p><ul>${[`${fmt(C.calc(id).dmg)} damage`, ...C.toolAttrs(t)].map(a => `<li>${a}</li>`).join('')}</ul><button class="btn" data-a="takeup">${t.type === 'drill' ? 'Take the drill' : 'Take it up'}</button>`; while (world.reveal && world.reveal.t < dur + (pink ? 1.8 : .75)) await wait(60); if (world.reveal) { R.classList.add('on'); R.querySelector('.btn').focus({ preventScroll: true }); }
+  const R = $('rev'); R.style.setProperty('--rvc', t.c === '#46546f' ? '#8fb4d8' : t.c); R.innerHTML = `<h4 style="color:${rc(t.r)}">${RAR[t.r].name}</h4><h2>${t.name}</h2><p>${t.d}</p><ul>${[`${fmt(C.calc(id).dmg)} damage`, ...C.toolAttrs(t)].map(a => `<li>${a}</li>`).join('')}</ul><button class="btn" data-a="takeup">${t.type === 'drill' ? 'Take the drill' : 'Take it up'}</button>`; while (world.reveal && world.reveal.t < dur + (pink ? 1.8 : .75)) await wait(60); if (world.reveal) { R.classList.add('on'); R.querySelector('.btn').focus({ preventScroll: true }); }
 });
+/* ── tunnels ── */
+let combo = 0, comboT = 0, yardT = 0;
+const yardSync = () => { if (!world.yardOn) return; const b = curBore(); world.yard.sync(UI.bi, b, C.boreCalc(b)); world.yard.lines[0].board.visible = !boreOpen(); };
+function yardSwitch() { const on = UI.tab === 'bore'; if (world.yardOn === on || !!world.yardOn === on) return; held = false; UI.card = UI.zcard = null; world.showYard(on); $('stage').classList.toggle('yard', on); if (on) { world.yard.arrived = () => { $('stage').classList.remove('go'); UI.dirty = UI.now = true; }; yardSync(); } else { $('yfade').style.opacity = 0; if (SV().dep) world.setDeposit(SV().dep, zoneVeins(SV().zone)); } }
+C.on('condensed', ({ id, n, first }) => { combo = performance.now() - comboT < 1600 ? combo + 1 : 0; comboT = performance.now(); UI.comp = id; if (viewer) viewer.press(id); snd.press(COMPI[id].g, combo + Math.min(5, Math.floor(Math.log2(n)))); if (first && COMPI[id].g > 1) toast(ITEMS[id].name, 'Condensed for the first time', id, rc(ITEMS[id].r)); UI.dirty = true; });
+C.on('partMade', async ({ id, firstEver }) => {
+  const p = PARTI[id]; UI.part = id; if (!firstEver) { snd.clang(0, 1); snd.done(); toast(p.name, 'Ready to fit', id, rc(p.r)); UI.dirty = true; return; }
+  const dur = [.8, .9, 1.2, 1.6, 2.2, 4.4][p.g - 1]; busy = true; held = false; $('app').classList.add('reveal'); world.startReveal(id, null, null, dur); snd.craft(dur, p.g >= 5); const R = $('rev'); R.style.setProperty('--rvc', p.g === 1 ? '#dfe5f2' : p.c);
+  R.innerHTML = `<h4 style="color:${rc(p.r)}">${RAR[p.r].name}</h4><h2>${p.name}</h2><ul>${C.partText(p).map(a => `<li>${a}</li>`).join('')}</ul><button class="btn" data-a="partok" data-i="${id}">Fit to tunnel ${UI.bi + 1}</button>`; while (world.reveal && world.reveal.t < dur + (p.g === 6 ? 1.6 : .6)) await wait(60); if (world.reveal) { R.classList.add('on'); R.querySelector('.btn').focus({ preventScroll: true }); }
+});
+C.on('fitted', ({ i, id }) => { UI.bi = i; UI.dirty = UI.now = true; if (!world || !world.yardOn) return; yardSync(); world.yard.fitted(PARTI[id].slot); snd.dock(); });
+C.on('launched', ({ i }) => { UI.bi = i; if (world.yardOn) { world.yard.launch(i); $('stage').classList.add('go'); snd.depart(C.boreCalc(SV().bores[i]).tier); } UI.dirty = UI.now = true; save(); });
+C.on('routed', () => { yardSync(); if (world.yardOn) world.yard.fade = 1; UI.dirty = true; });
+C.on('slotOpen', ({ i }) => { UI.bi = i; UI.bt = 'bore'; UI.part = null; $('body').scrollTop = 0; yardSync(); snd.break(1); snd.zoneIn(); banner(`Tunnel ${i + 1} is open`, 'Another rail, another bore.', '#d8cbff'); UI.dirty = true; save(); });
+C.on('boreFull', i => { if (!world || document.hidden) return; toast(`Tunnel ${i + 1} is full`, 'Claim its haul to start it again'); snd.done(); UI.dirty = true; });
+C.on('hauled', ({ i, list, c, n }) => { const o = C.boreCalc(SV().bores[i]); snd.haul(n, o.tier); if (world.yardOn) world.yard.claim(list); flyCoins(12, 'y-claim'); const r = gl.getBoundingClientRect(); float(r.width * .5, r.height * .62, `+${fmt(n)} ore`, 'c', null, -90, 1500); if (c) setTimeout(() => float(r.width * .5, r.height * .7, `+${fmt(c)} coins`, 'c', '#ffcf7d', -90, 1500), 180); list.filter(x => x.first).slice(0, 3).forEach(x => toast(ITEMS[x.id].name, 'New ore for the collection', x.id, rc(ITEMS[x.id].r))); UI.dirty = UI.now = true; save(); });
+/* where to get more of something */
+function source(id) {
+  const it = ITEMS[id]; if (it.kind === 'comp') { UI.tab = 'bore'; UI.bt = 'press'; UI.comp = id; renderPanel(); const e = $('c-' + id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('ping'); setTimeout(() => e.classList.remove('ping'), 1200); } else toast(it.name, 'Press the grade below it first', id); return; }
+  if (it.kind === 'ore') { const z = ZONES.map((q, i) => [q.t[id] || 0, i]).filter(x => x[0]).map(x => x[1]), o = z.filter(i => i <= SV().zbest).map(i => ZONES[i].name); toast(SV().disc[id] ? it.name : 'Undiscovered ore', it.ev ? `Only during a ${C.EVENTS[it.ev].name}` : o.length ? `Found in the ${o.slice(-3).join(', ')}` : 'Found deeper down', SV().disc[id] ? id : null); return; }
+  const r = RECI[id]; if (!r) return; UI.tab = 'forge'; UI.rec = Object.keys(RG).find(k => RG[k][1](r)) || UI.rec; renderPanel(); const e = [...document.querySelectorAll('#body .rec')].find(x => x.dataset.k === id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('ping'); setTimeout(() => e.classList.remove('ping'), 1200); } else toast(it.name, `Opens with Advanced Refining ${r.tier}`, id);
+}
 function takeUp() { if (!world.reveal) return; $('rev').classList.remove('on'); $('app').classList.remove('reveal'); world.stopReveal(); busy = false; syncTool(); if (C.tool().type === 'drill' && !SV().seen.drill) { SV().seen.drill = 1; banner('Hold to drill', 'It builds to one and a half times its power as it spins up.', C.tool().c, 5200); } UI.dirty = true; }
 function syncTool() { const s = SV(); world.setTool(s.eq, s.sock[s.eq], s.fin); UI.dirty = true; }
 C.on('equip', () => { syncTool(); snd.clang(0, .5); });
@@ -2098,11 +2597,13 @@ C.on('sold', ({ c, n, all }) => { snd.coin(all ? 6 : 2); flyCoins(all ? Math.min
 C.on('ach', a => { if (!world) return; snd.ach(); toast(a.name, a.d); UI.dirty = true; });
 C.on('daily', j => toast('Daily work done', C.DAILY[j.id].t(j.n)));
 C.on('reward', r => { snd.coin(6); toast(r.t, `+${fmt(r.c)} coins`); UI.dirty = true; });
-C.on('prestige', ({ l }) => { snd.prestige(); UI.modal = null; UI.att = null; UI.sel = UI.isel = UI.card = null; renderModal(); shift(`Prestige ${l}`, 'The shaft is sealed. A new one begins.', '#d8cbff', () => { enterZone(0); syncTool(); world.rig.visible = C.calc().rig > 0; save(); }, 2600); });
-C.on('reset', () => { UI.modal = null; UI.sel = UI.isel = UI.card = UI.zcard = null; UI.tab = 'up'; shownCoins = 0; renderModal(); shift('Deepcore', 'A fresh claim', '#d8cbff', () => { enterZone(0); syncTool(); world.rig.visible = false; }, 700); });
+C.on('prestige', ({ l }) => { snd.prestige(); UI.modal = null; UI.att = null; UI.sel = UI.isel = UI.card = null; if (UI.tab === 'bore') UI.tab = 'up'; renderModal(); shift(`Prestige ${l}`, 'The shaft is sealed. A new one begins.', '#d8cbff', () => { enterZone(0); syncTool(); world.rig.visible = C.calc().rig > 0; save(); }, 2600); });
+C.on('reset', () => { UI.modal = null; UI.sel = UI.isel = UI.card = UI.zcard = null; UI.tab = 'up'; UI.bi = 0; UI.bt = 'bore'; UI.part = null; UI.comp = 'f1'; shownCoins = 0; renderModal(); shift('Deepcore', 'A fresh claim', '#d8cbff', () => { enterZone(0); syncTool(); world.rig.visible = false; }, 700); });
 
 /* ── every button in the game ── */
 const DO = {
+  bt: i => { UI.bt = i; $('body').scrollTop = 0; if (i === 'parts') UI.part = null; snd.ui(); }, bi: i => { UI.bi = +i; UI.part = null; yardSync(); snd.ui(); }, part: i => { UI.part = i; snd.ui(); }, topart: i => { UI.bt = 'parts'; UI.part = i; $('body').scrollTop = 0; snd.ui(); }, toslot: () => { snd.ui(); const e = $('newslot'); e && e.scrollIntoView({ block: 'end', behavior: 'smooth' }); },
+  build: i => { if (!C.craftPart(i)) snd.no(); }, fit: i => { UI.bt = 'bore'; $('body').scrollTop = 0; if (!C.fitPart(UI.bi, i)) snd.no(); }, partok: i => { takeUp(); if (C.fitPart(UI.bi, i)) { UI.bt = 'bore'; UI.part = null; $('body').scrollTop = 0; } }, cond: (i, e) => { if (!C.condense(i, +e.dataset.n)) snd.no(); }, haul: () => { if (!C.claimBore(UI.bi)) snd.no(); }, launch: () => { if (!C.launch(UI.bi)) snd.no(); }, route: i => { if (C.route(UI.bi, +i)) snd.ui(); }, openslot: () => { if (!C.openSlot()) snd.no(); }, src: i => { snd.ui(); source(i); },
   tab: i => { UI.tab = i; UI.sel = null; $('body').scrollTop = 0; snd.ui(); }, amt: i => { UI.amt = i === 'max' ? 'max' : +i; snd.ui(); }, buy: i => { if (!C.buy(i, UI.amt)) snd.no(); },
   rec: i => { UI.rec = i; snd.ui(); }, refine: (i, e) => { if (!C.enqueue(i, +e.dataset.n)) snd.no(); }, claim: () => C.claim(), cancel: i => { C.cancelJob(+i); snd.ui(); },
   sel: i => { UI.sel = i; snd.ui(); }, equip: i => C.equip(i), craft: i => { if (!C.craft(i)) snd.no(); }, takeup: takeUp, fin: i => { const f = C.FINISH[i]; if (!f.ok(SV())) { snd.no(); toast(f.name + ' finish', f.how); return; } SV().fin = i; syncTool(); snd.clang(0, .5); },
@@ -2110,22 +2611,22 @@ const DO = {
   bag: i => { UI.bag = i; UI.card = null; snd.ui(); }, card: i => { UI.card = UI.card === i ? null : i; UI.zcard = null; snd.ui(); }, sellall: () => { if (!C.sellAll()) snd.no(); },
   sell: i => { if (!C.sell(UI.card, i === 'all' ? Infinity : +i)) snd.no(); if (!C.have(UI.card)) UI.card = null; }, mode: i => { if (i === 'auto' && !C.lv('auto')) { snd.no(); toast('Auto-Sell needed', 'Buy it under Trade upgrades'); return; } SV().mode[UI.card] = i; snd.ui(); },
   zcard: i => { UI.zcard = UI.zcard === +i ? null : +i; UI.card = null; snd.ui(); }, zclose: () => { UI.zcard = null; snd.ui(); }, travel: i => { if (+i !== SV().zone) C.travel(+i); }, descend: () => { if (!C.unlockZone()) snd.no(); },
-  goal: i => { const g = UI.goalList[+i]; if (!g) return; snd.ui(); if (g.go === 'zone') { UI.zcard = SV().zmax + 1; UI.card = null; } else if (g.go === 'journal') { UI.jr = 'daily'; openModal('journal'); } else if (g.go === 'prestige') openModal('prestige'); else if (g.go) { UI.tab = g.go; if (g.go === 'equip') UI.sel = g.id; if (g.go === 'forge' && g.id) { const r = RECI[g.id]; if (r) UI.rec = Object.keys(RG).find(k => RG[k][1](r)) || UI.rec; } renderPanel(); if (g.go === 'up') { const e = $('u-' + g.id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('ping'); setTimeout(() => e.classList.remove('ping'), 1200); } } } },
+  goal: i => { const g = UI.goalList[+i]; if (!g) return; snd.ui(); if (g.go === 'zone') { UI.zcard = SV().zmax + 1; UI.card = null; } else if (g.go === 'journal') { UI.jr = 'daily'; openModal('journal'); } else if (g.go === 'prestige') openModal('prestige'); else if (g.go === 'bore') { UI.tab = 'bore'; UI.bi = g.bore || 0; UI.part = null; UI.bt = g.hot || !C.missing(SV().bores[UI.bi]).some(k => !spare(k)) ? 'bore' : 'parts'; } else if (g.go) { UI.tab = g.go; if (g.go === 'equip') UI.sel = g.id; if (g.go === 'forge' && g.id) { const r = RECI[g.id]; if (r) UI.rec = Object.keys(RG).find(k => RG[k][1](r)) || UI.rec; } renderPanel(); if (g.go === 'up') { const e = $('u-' + g.id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('ping'); setTimeout(() => e.classList.remove('ping'), 1200); } } } },
   modal: i => { snd.ui(); openModal(i); }, close: () => { snd.ui(); UI.modal = null; renderModal(); }, jr: i => { UI.jr = i; snd.ui(); }, daily: i => { if (!C.claimDaily(+i)) snd.no(); }, survey: i => { if (!C.claimSurvey(+i)) snd.no(); }, att: i => { UI.att = i; snd.ui(); }, prestige: () => { if (!UI.att || !C.prestige(UI.att)) snd.no(); },
   mute: i => { const s = SV().set; s.mute = i === undefined ? !s.mute : i === '1'; snd.levels(); snd.ui(); }, shake: i => { SV().set.shake = i === '1'; snd.ui(); }, quality: i => { SV().set.quality = i; world.setQuality(i); snd.ui(); },
-  export: async () => { const t = C.exportSave(), b = $('savebox'); b.value = t; b.select(); try { await navigator.clipboard.writeText(t); toast('Save copied'); } catch (e) { toast('Save text is selected', 'Copy it from the box'); } }, import: () => { const v = $('savebox').value; if (!v.trim() || !C.importSave(v)) { snd.no(); toast('That is not a Deepcore save'); return; } UI.modal = null; UI.sel = UI.isel = UI.card = null; renderModal(); shift('Deepcore', 'Save loaded', '#d8cbff', () => { enterZone(SV().zone); syncTool(); world.setQuality(SV().set.quality); snd.levels(); world.rig.visible = C.calc().rig > 0; save(); }, 600); }, reset: () => C.reset(),
+  export: async () => { const t = C.exportSave(), b = $('savebox'); b.value = t; b.select(); try { await navigator.clipboard.writeText(t); toast('Save copied'); } catch (e) { toast('Save text is selected', 'Copy it from the box'); } }, import: () => { const v = $('savebox').value; if (!v.trim() || !C.importSave(v)) { snd.no(); toast('That is not a Deepcore save'); return; } UI.modal = null; UI.sel = UI.isel = UI.card = UI.part = null; UI.bi = 0; renderModal(); shift('Deepcore', 'Save loaded', '#d8cbff', () => { enterZone(SV().zone); syncTool(); world.setQuality(SV().set.quality); snd.levels(); world.rig.visible = C.calc().rig > 0; save(); }, 600); }, reset: () => C.reset(),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'modal') DO.close(); return; } snd.start(); if (b.classList.contains('off')) { snd.no(); return; } DO[b.dataset.a](b.dataset.i, b); UI.dirty = true; UI.now = true; });
 document.addEventListener('input', e => { const s = SV().set; if (e.target.id === 'v-sfx') s.sfx = +e.target.value; else if (e.target.id === 'v-amb') s.amb = +e.target.value; else return; snd.start(); snd.levels(); if (e.target.id === 'v-sfx') snd.ui(); });
 const gl = $('gl');
 const at = e => { const r = gl.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; };
-gl.addEventListener('pointerdown', e => { if (e.button) return; snd.start(); at(e); held = true; try { gl.setPointerCapture(e.pointerId); } catch (_) {} if (UI.card || UI.zcard !== null) { UI.card = UI.zcard = null; UI.dirty = UI.now = true; } if (C.tool().type !== 'drill') act(); });
-gl.addEventListener('pointermove', e => { at(e); if (world) { world.mouse.x = ptr.x / world.w * 2 - 1; world.mouse.y = ptr.y / world.h * 2 - 1; } });
-for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) gl.addEventListener(k, () => { held = false; }); addEventListener('blur', () => { held = false; }); gl.addEventListener('contextmenu', e => e.preventDefault());
+gl.addEventListener('pointerdown', e => { if (e.button) return; snd.start(); at(e); if (world.yardOn) { dragY = [e.clientX, e.clientY]; try { gl.setPointerCapture(e.pointerId); } catch (_) {} return; } held = true; try { gl.setPointerCapture(e.pointerId); } catch (_) {} if (UI.card || UI.zcard !== null) { UI.card = UI.zcard = null; UI.dirty = UI.now = true; } if (C.tool().type !== 'drill') act(); });
+let dragY = null; gl.addEventListener('pointermove', e => { at(e); if (dragY && world.yardOn) { world.yard.drag(e.clientX - dragY[0], e.clientY - dragY[1]); dragY = [e.clientX, e.clientY]; } if (world) { world.mouse.x = ptr.x / world.w * 2 - 1; world.mouse.y = ptr.y / world.h * 2 - 1; } });
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) gl.addEventListener(k, () => { held = false; dragY = null; }); addEventListener('blur', () => { held = false; }); gl.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.target.matches('input,textarea')) return; if (e.key === 'Escape') { if (world.reveal) takeUp(); else if (UI.modal) DO.close(); else UI.card = UI.zcard = null; UI.dirty = UI.now = true; return; } if (UI.modal || world.reveal) return;
-  if (e.code === 'Space' && !(e.target.closest && e.target.closest('button') && e.target.matches(':focus-visible'))) { e.preventDefault(); if (e.repeat) return; snd.start(); ptr.x = world.w * (.47 + Math.random() * .06); ptr.y = world.h * (.5 + Math.random() * .08); held = true; if (C.tool().type !== 'drill') act(); }
-  const n = { 1: 'up', 2: 'forge', 3: 'equip', 4: 'infuse' }[e.key]; if (n) { snd.start(); DO.tab(n); UI.dirty = UI.now = true; }
+  if (e.target.matches('input,textarea')) return; if (e.key === 'Escape') { if (world.reveal) { const b = $('rev').querySelector('.btn'); b ? DO[b.dataset.a](b.dataset.i, b) : takeUp(); } else if (UI.modal) DO.close(); else UI.card = UI.zcard = null; UI.dirty = UI.now = true; return; } if (UI.modal || world.reveal) return;
+  if (e.code === 'Space' && !(e.target.closest && e.target.closest('button') && e.target.matches(':focus-visible'))) { e.preventDefault(); if (e.repeat || world.yardOn) return; snd.start(); ptr.x = world.w * (.47 + Math.random() * .06); ptr.y = world.h * (.5 + Math.random() * .08); held = true; if (C.tool().type !== 'drill') act(); }
+  const n = { 1: 'up', 2: 'forge', 3: 'equip', 4: 'infuse', 5: 'bore' }[e.key]; if (n) { snd.start(); DO.tab(n); UI.dirty = UI.now = true; }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') held = false; });
 
@@ -2135,13 +2636,14 @@ const save = () => C.save();
 function loop(ms) {
   requestAnimationFrame(loop); const raw = Math.min(1, (ms - last) / 1000 || .016), dt = Math.min(raw, .1); last = ms; if (document.hidden) return;
   if (!world.reveal && !busy) C.tick(raw); else C.S.stats.play += raw;
-  const drill = C.tool().type === 'drill', c = C.calc(), going = held && drill && !busy && !world.dep.fall; C.spin = clamp(C.spin + (going ? dt / 3.2 : -dt * 1.1)); cool = Math.max(drill ? -.2 : 0, cool - dt);
+  yardSwitch(); if (world.yardOn) { if ((yardT += raw) > .3 || UI.now) { yardT = 0; yardSync(); } $('yfade').style.opacity = world.yard.fade.toFixed(3); }
+  const drill = C.tool().type === 'drill', c = C.calc(), going = held && drill && !busy && !world.yardOn && !world.dep.fall; C.spin = clamp(C.spin + (going ? dt / 3.2 : -dt * 1.1)); cool = Math.max(drill ? -.2 : 0, cool - dt);
   if (drill) { if (going) { let n = 0; while (cool <= 0 && n++ < 4) { cool += c.cd; if (!act()) { cool = Math.max(cool, 0); break; } } } }
   else if (cool <= 0) { if (queued) { queued = 0; act(); } else if (held && !busy && world.sw > c.cd * 2.1) act(); }
   if (acc.d > 0 && (acc.t += dt) > .2) { const [x, y] = world.toScreen(world.hitP); float(x, y - 30, fmt(acc.d), acc.c ? 'c' : ''); acc.d = acc.t = 0; acc.c = false; }
   if (SV().dep && SV().dep.hp <= 0 && !busy && (respawn -= dt) <= 0) C.newDeposit();
   if (world.dropping) { world.drop *= Math.exp(-dt * 4.2); if (world.drop < .01) { world.drop = 0; world.dropping = false; } }
-  snd.motor(drill ? (going ? .35 + C.spin * .65 : C.spin * .4) : 0, 1 + (C.tool().tier - 7) * .06); snd.tick(dt); cineTick(Math.min(dt, .05));
+  if (world.yardOn && !world.reveal) snd.motor(Math.max(0, world.yard.pw - .15) * .42, .62 + (world.yard.bore ? world.yard.bore.k * .03 : 0)); else snd.motor(drill ? (going ? .35 + C.spin * .65 : C.spin * .4) : 0, 1 + (C.tool().tier - 7) * .06); snd.tick(dt); cineTick(Math.min(dt, .05));
   world.frame(dt, { frac: frac(), drilling: going, shake: SV().set.shake && !reduce }); if (viewer && !UI.modal) viewer.frame(dt);
   renderTop(dt); renderPlate(); const s = SV(); document.querySelectorAll('[data-job]').forEach(e => { const j = s.q[+e.dataset.job]; if (j) e.style.transform = `scaleX(${(j.t / RECI[j.r].t).toFixed(3)})`; });
   const st_ = $('streak'), on = C.streak >= 8; st_.classList.toggle('on', on); if (on) { st_.firstElementChild.textContent = C.streak; st_.lastElementChild.textContent = `streak, +${Math.round(C.streakBonus() * 100)}% damage`; }
@@ -2157,7 +2659,7 @@ world_boot: {
   try { world = new World(gl); viewer = new Viewer($('pv')); } catch (e) { msg.textContent = 'Deepcore needs WebGL 2, which this browser has switched off or does not support.'; console.error(e); break world_boot; }
   const ld = C.load(), away = ld ? C.offline(ld.away) : null; C.calc(); msg.textContent = 'Cutting the specimens'; bar(.2); await viewer.icons(p => bar(.2 + p * .65)); msg.textContent = 'Lighting the lamps'; await wait(20);
   world.setQuality(SV().set.quality); if (!SV().dep || SV().dep.hp <= 0) C.newDeposit(); enterZone(SV().zone); syncTool(); world.rig.visible = C.calc().rig > 0; shownCoins = SV().coins; new ResizeObserver(() => world.resize()).observe($('stage')); C.checkAch(); renderHud(); renderPanel(); bar(1); requestAnimationFrame(loop); await wait(260); $('boot').classList.add('out'); setTimeout(() => $('boot').remove(), 800); if (away) { UI.off = away; openModal('offline'); }
-  if (location.hash === '#dev') window.DC = { C, UI, world, viewer, snd, get held() { return held; } };
+  if (location.hash === '#dev') window.ICONS = ICON; window.DC = { C, UI, world, viewer, snd, get held() { return held; } };
 }
 </script>
 </body>
