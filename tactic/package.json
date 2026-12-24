@@ -1,0 +1,40 @@
+{
+  "name": "tactic",
+  "private": true,
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,cyan \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p web",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.ts",
+    "calibrate": "node scripts/calibrate-bots.ts",
+    "data:openings": "node scripts/build-openings.ts",
+    "data:puzzles": "node scripts/build-puzzles.ts",
+    "data:verify-puzzles": "node scripts/verify-puzzles.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

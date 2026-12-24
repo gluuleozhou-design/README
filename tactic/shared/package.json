@@ -1,0 +1,13 @@
+{
+  "name": "@tactic/shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@tactic/server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/index.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=../.env src/index.ts",
+    "premium": "node --env-file-if-exists=../.env src/cli/premium.ts",
+    "fairplay": "node --env-file-if-exists=../.env src/cli/fairplay.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "stockfish": "^19.0.2",
+    "stripe": "^23.4.0",
+    "ws": "^8.23.4"
+  }
+}
