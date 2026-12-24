@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { BOT_LEVELS } from '@tactic/shared/bots';
 import { DEFAULT_RATING, PLACEMENT_GAMES, PROVISIONAL_RD } from '@tactic/shared/glicko2';
-import { buildProfile } from '@tactic/shared/insights';
+import { buildProfile, QUIET } from '@tactic/shared/insights';
 import { CATEGORIES } from '@tactic/shared/timeControls';
 import { requireUser } from '../auth.ts';
 import type { Db, Row } from '../db.ts';
@@ -28,8 +28,10 @@ export async function statistics(db: Db, userId: string, f: StatFilter) {
   const rows = (await db.q(
     `SELECT g.id, g.mode, g.category, g.result, g.reason, g.opening, g.plies, g.created_at, g.ended_at, g.white_rating, g.black_rating, g.white_name, g.black_name, ${SIDE} AS side, r.accuracy, r.acpl,
             (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE x->>'cls'='blunder') AS blunders,
-            (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE jsonb_array_length(x->'found') > 0) AS found,
-            (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE jsonb_array_length(x->'missed') > 0) AS missed
+            (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE NOT (x->>'book')::boolean AND jsonb_array_length(x->'found') > 0) AS found,
+            (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE NOT (x->>'book')::boolean AND jsonb_array_length(x->'found') = 0
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(x->'missed') t WHERE t NOT IN (${QUIET.map((q) => `'${q}'`).join(',')}))) AS missed,
+            jsonb_array_length(r.facts) AS moves, (SELECT sum((x->>'cpl')::numeric)::float FROM jsonb_array_elements(r.facts) x) AS lost
        FROM games g LEFT JOIN reviews r ON r.game_id=g.id AND r.user_id=$1 WHERE ${w.join(' AND ')} ORDER BY g.created_at DESC LIMIT 5000`, p)).filter((g) => g.side);
   const wins = rows.filter((g) => outcome(g) === 1).length;
   const draws = rows.filter((g) => outcome(g) === 0.5).length;
@@ -56,11 +58,12 @@ export async function statistics(db: Db, userId: string, f: StatFilter) {
     }
     return Object.fromEntries(m);
   };
+  const moves = reviewed.reduce((s, g) => s + (g.moves ?? 0), 0);
   const chances = reviewed.reduce((s, g) => s + g.found + g.missed, 0);
   return {
     total: rows.length, wins, draws, losses: rows.length - wins - draws, reviewed: reviewed.length,
     winRate: rows.length ? Math.round((wins / rows.length) * 1000) / 10 : null,
-    accuracy: mean(reviewed.map((g) => g.accuracy)), acpl: mean(reviewed.filter((g) => g.acpl != null).map((g) => g.acpl)),
+    accuracy: mean(reviewed.map((g) => g.accuracy)), acpl: moves ? Math.round(reviewed.reduce((s, g) => s + (g.lost ?? 0), 0) / moves) : null,
     durationSec: mean(timed.map((g) => (new Date(g.ended_at).getTime() - new Date(g.created_at).getTime()) / 1000).filter((x) => x >= 0 && x < 4 * 3600)),
     blundersPerGame: mean(reviewed.map((g) => g.blunders)), tacticsFound: chances ? Math.round((reviewed.reduce((s, g) => s + g.found, 0) / chances) * 100) : null, tacticalChances: chances,
     bestWin: best ? { gameId: best.g.id, opponent: best.g.side === 'w' ? best.g.black_name : best.g.white_name, rating: best.r } : null,
@@ -135,7 +138,7 @@ export function userRoutes(app: FastifyInstance, db: Db, counts: () => { online:
     const ratings = Object.fromEntries(await Promise.all([...CATEGORIES, 'puzzle'].map(async (c) => [c, publicRating(await getRating(db, t.id, c))])));
     // Others see results against people; bot games, imports and training stay private.
     const s = await statistics(db, t.id, mine ? {} : { opponent: 'human' });
-    const recent = await db.q(`SELECT g.id, g.mode, g.category, g.result, g.reason, g.opening, g.white_name, g.black_name, g.white_rating, g.black_rating, g.created_at, g.plies, ${SIDE} AS side FROM games g WHERE (g.white_id=$1 OR g.black_id=$1) AND g.status='finished' AND ($2 OR g.mode IN ('ranked','casual')) ORDER BY g.created_at DESC LIMIT 10`, [t.id, mine]);
+    const recent = await db.q(`SELECT g.id, g.mode, g.category, g.result, g.reason, g.opening, g.white_name, g.black_name, g.white_rating, g.black_rating, g.created_at, g.plies, ${SIDE} AS side FROM games g WHERE (g.white_id=$1 OR g.black_id=$1 OR ($2 AND g.owner_id=$1)) AND g.status='finished' AND ($2 OR g.mode IN ('ranked','casual')) ORDER BY g.created_at DESC LIMIT 10`, [t.id, mine]);
     return {
       id: t.id, username: t.username, bio: t.bio, avatarRev: t.avatar_rev, createdAt: t.created_at, mine, ratings,
       stats: { total: s.total, wins: s.wins, draws: s.draws, losses: s.losses, winRate: s.winRate, accuracy: mine ? s.accuracy : null }, openings: s.openings.slice(0, 5), recent, achievements: await achievements(db, t.id),

@@ -33,8 +33,8 @@ export interface BotLevel {
 }
 
 export const BOT_LEVELS: BotLevel[] = [
-  { id: 'beginner', name: 'Beginner', elo: 500, blurb: 'Knows the rules and grabs what it sees, but often misses your threats.', uciElo: null, limits: { depth: 1 }, multipv: 16, temperature: 22, oversight: 0.72 },
-  { id: 'casual', name: 'Casual', elo: 850, blurb: 'Develops sensibly and drops a piece now and then.', uciElo: null, limits: { depth: 2 }, multipv: 10, temperature: 9, oversight: 0.24 },
+  { id: 'beginner', name: 'Beginner', elo: 500, blurb: 'Knows the rules and grabs what it sees, but often misses your threats.', uciElo: null, limits: { depth: 1 }, multipv: 14, temperature: 14, oversight: 0.5 },
+  { id: 'casual', name: 'Casual', elo: 850, blurb: 'Develops sensibly and drops a piece now and then.', uciElo: null, limits: { depth: 3 }, multipv: 10, temperature: 7, oversight: 0.15 },
   { id: 'intermediate', name: 'Intermediate', elo: 1200, blurb: 'Sees simple tactics and punishes loose pieces.', uciElo: null, limits: { depth: 4 }, multipv: 8, temperature: 5, oversight: 0.09 },
   { id: 'advanced', name: 'Advanced', elo: 1600, blurb: 'Solid club play. Mistakes are positional more than tactical.', uciElo: null, limits: { depth: 6 }, multipv: 6, temperature: 3, oversight: 0.03 },
   { id: 'expert', name: 'Expert', elo: 2000, blurb: 'Rarely blunders and converts small advantages.', uciElo: null, limits: { depth: 7 }, multipv: 5, temperature: 2.4, oversight: 0.012 },

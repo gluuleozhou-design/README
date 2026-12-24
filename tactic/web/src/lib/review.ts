@@ -7,12 +7,12 @@ import { inBook, loadBook } from './book';
 import { cached, EnginePool, remember } from './engine';
 import type { AnalysisMode } from './store';
 
-interface Pass { label: string; depth: number; multipv: number; which: 'all' | 'critical'; max?: number }
+interface Pass { label: string; depth: number; multipv: number; which: 'all' | 'critical'; max?: number; /** Longest time for one position in ms; a few sharp ones would otherwise take most of the wait. */ cap?: number }
 /** Every mode starts with the same fast sweep, so something useful appears within a second or two. */
 export const PASSES: Record<AnalysisMode, Pass[]> = {
   quick: [
     { label: 'First look', depth: 10, multipv: 2, which: 'all' },
-    { label: 'Checking key moments', depth: 15, multipv: 3, which: 'critical', max: 16 },
+    { label: 'Checking key moments', depth: 15, multipv: 3, which: 'critical', max: 16, cap: 1200 },
   ],
   deep: [
     { label: 'First look', depth: 10, multipv: 2, which: 'all' },
@@ -87,9 +87,9 @@ export function useReview(moves: GameMove[] | null, viewer: Color | null, mode: 
         meta = { progress: before / total, label: pass.label };
         await p.run(todo, async (engine, i) => {
           const hit = await cached(fens[i], pass.multipv, pass.depth);
-          const e = hit ?? (await engine.analyse({ fen: fens[i], limits: { depth: pass.depth }, multipv: pass.multipv, signal: ctl.signal }));
+          const e = hit ?? (await engine.analyse({ fen: fens[i], limits: { depth: pass.depth, movetime: pass.cap }, multipv: pass.multipv, signal: ctl.signal }));
           if (!hit) remember(e, pass.multipv);
-          evals[i] = e;
+          if (!evals[i] || e.depth >= evals[i]!.depth) evals[i] = e;
           dirty.add(i);
           n++;
           meta = { progress: (before + (estimate[k] * n) / todo.length) / total, label: pass.label };

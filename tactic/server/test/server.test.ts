@@ -97,6 +97,13 @@ describe('accounts', () => {
     expect((await c.api('GET', '/api/me')).body.user).toBeNull();
     expect((await c.api('POST', '/api/auth/login', { login: 'alma@example.org', password: 'correct horse' })).status).toBe(200);
   });
+  it('limits API calls per account, not page loads or neighbours', async () => {
+    const [c, d] = [await new Client('Greedy').register(), await new Client('Neighbour').register()];
+    const many = async (path: string, n: number) => { const codes = new Set<number>(); for (let i = 0; i < n; i += 50) for (const r of await Promise.all(Array.from({ length: 50 }, () => c.api('GET', path)))) codes.add(r.status); return codes; };
+    expect((await many('/icon.svg', 700)).has(429)).toBe(false);
+    expect((await many('/api/status', 700)).has(429)).toBe(true);
+    expect((await d.api('GET', '/api/status')).status).toBe(200);
+  });
   it('refuses cross-site writes and anonymous sockets', async () => {
     const c = new Client('x');
     expect((await c.api('POST', '/api/puzzles/next', {}, { origin: 'https://evil.example' })).status).toBe(403);
@@ -179,7 +186,7 @@ describe('ranked play', () => {
     black.send({ t: 'move', id: game.id, uci: 'd7d5', ply: 1 });
     await white.next('moved', (m) => m.ply === 2);
     white.send({ t: 'resign', id: game.id });
-    const e = await black.next('ended');
+    const [e] = await Promise.all([black.next('ended'), white.next('ended')]);
     expect(e.end).toEqual({ result: '0-1', reason: 'resignation' });
     expect(e.ratings).toBeNull(); // casual games never touch ratings
   });
@@ -191,7 +198,7 @@ describe('ranked play', () => {
     const g = await a.next('game');
     expect(g.game).toMatchObject({ you: 'w', mode: 'casual', category: 'rapid' });
     a.send({ t: 'resign', id: g.game.id });
-    expect((await b.next('ended')).end).toEqual({ result: null, reason: 'aborted' });
+    for (const { end } of await Promise.all([a.next('ended'), b.next('ended')])) expect(end).toEqual({ result: null, reason: 'aborted' });
   });
 
   it('keeps distant ratings apart and widens gradually', async () => {

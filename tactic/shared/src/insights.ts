@@ -32,7 +32,8 @@ export interface MoveFact {
   best?: string;
 }
 
-const QUIET: Theme[] = ['endgame', 'defense', 'sacrifice', 'pin'];
+/** Themes that describe a position more than a tactic, so they do not count as chances found or missed. */
+export const QUIET: Theme[] = ['endgame', 'defense', 'sacrifice', 'pin'];
 export const isTactic = (t: Theme) => !QUIET.includes(t);
 
 export function toFacts(moves: (ReviewedMove | null)[], color: Color): MoveFact[] {

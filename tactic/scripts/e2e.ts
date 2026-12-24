@@ -65,7 +65,7 @@ async function play(p: Page, uci: string, flipped = false) {
   }
   if (uci[4]) await p.click(`.promo button[aria-label*="${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[uci[4]]}"]`);
 }
-const until = async (what: string, test: () => Promise<boolean> | boolean, ms = 15_000) => { const end = Date.now() + ms; while (!(await test())) { if (Date.now() > end) throw new Error(`Timed out: ${what}`); await new Promise((r) => setTimeout(r, 80)); } };
+const until = async (what: string, test: () => Promise<boolean> | boolean, ms = 15_000, every = 80) => { const end = Date.now() + ms; while (!(await test())) { if (Date.now() > end) throw new Error(`Timed out: ${what}`); await new Promise((r) => setTimeout(r, every)); } };
 
 /** A short game between two weak bots, as a PGN with real mistakes in it. */
 async function botGame(i: number): Promise<string> {
@@ -201,13 +201,15 @@ const flows: Record<string, () => Promise<Page[]>> = {
     const p = await open('lena');
     const games = await Promise.all([0, 1, 2, 3].map((i) => botGame(i)));
     for (const [i, g] of games.entries()) {
+      const t = Date.now();
       await p.goto(`${base}/games`);
       await p.click('text=Import PGN');
       await p.fill('textarea', g);
       await p.click('text=Save and review');
       await p.waitForURL('**/review/*');
       await p.click(`.side-pick button:text-is("${i % 2 ? 'Black' : 'White'}")`);
-      await until('review saved', async () => (await p.evaluate(async (id: string) => (await fetch(`/api/games/${id}/review`)).status, p.url().split('/').pop())) === 200, 90_000);
+      await until('review saved', async () => (await p.evaluate(async (id: string) => (await fetch(`/api/games/${id}/review`)).status, p.url().split('/').pop())) === 200, 90_000, 500);
+      if (process.env.TIMES) console.log(`  game ${i}: ${g.split("\n").pop()!.split(" ").length} tokens, ${Date.now() - t} ms`);
     }
     await p.goto(`${base}/learn`);
     await p.waitForSelector('text=Based on 4 reviewed games');
@@ -218,11 +220,15 @@ const flows: Record<string, () => Promise<Page[]>> = {
     await p.waitForSelector('.results .resultbar');
     await p.waitForTimeout(300);
     await shot(p, 'statistics');
-    await p.goto(`${base}/settings`);
+    // The same games must give the same numbers on both screens.
+    const [learn, stats]: any = await p.evaluate(() => Promise.all(['/api/learn', '/api/stats'].map(async (u) => (await fetch(u)).json())));
+    const metric = (k: string) => learn.metrics.find((m: any) => m.key === k).value;
+    assert.deepEqual([metric('tactical'), metric('acpl')], [stats.tacticsFound, stats.acpl]);
+    await p.goto(`${base}/player/lena_${stamp}`);
     await p.setInputFiles('input[type=file]', { name: 'me.png', mimeType: 'image/png', buffer: await p.screenshot() });
     await until('avatar saved', () => p.evaluate(async () => { const { user } = (await (await fetch('/api/me')).json()) as { user: { id: string } }; return (await fetch(`/api/users/${user.id}/avatar`)).ok; }));
     await p.goto(`${base}/player/lena_${stamp}`);
-    await p.waitForSelector('.tiles');
+    await p.waitForSelector('.gamerow');
     await p.waitForTimeout(200);
     await shot(p, 'profile');
     await p.goto(base);
@@ -339,18 +345,26 @@ const flows: Record<string, () => Promise<Page[]>> = {
 };
 
 let failed = 0;
+for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { server.kill(); process.exit(1); });
 try {
   await until('server', () => log.includes('is running on'), 20_000).catch(() => { throw new Error(`The server did not start:\n${log}`); });
   const chosen = Object.entries(flows).filter(([n]) => !process.argv[2] || n.includes(process.argv[2]));
-  await Promise.all(chosen.map(async ([name, run]) => {
+  // Three at a time: each flow runs its own engines, and more would only wait for the processor.
+  await Promise.all([0, 1, 2].map(async () => {
+    for (let next = chosen.shift(); next; next = chosen.shift()) await runFlow(...next);
+  }));
+  async function runFlow(name: string, run: () => Promise<Page[]>) {
     const t = Date.now();
     try {
       const pages = await run();
       const problems = pages.flatMap((p) => p.problems);
       assert.deepEqual(problems, [], 'browser errors');
       console.log(`ok    ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
-    } catch (e) { failed++; console.log(`FAIL  ${name}\n${(e as Error).message}\n${(e as Error).stack?.split('\n').filter((l) => l.includes('e2e.ts')).slice(0, 2).join('\n')}`); }
-  }));
+    } catch (e) {
+      failed++;
+      if (shots) for (const [i, p] of (await Promise.all(browser.contexts().map((c: any) => c.pages()))).flat().entries()) await p.screenshot({ path: join(shots, `fail-${i}.png`) }).catch(() => undefined);
+      console.log(`FAIL  ${name}\n${(e as Error).message}\n${(e as Error).stack?.split('\n').filter((l) => l.includes('e2e.ts')).slice(0, 2).join('\n')}`); }
+  }
 } finally {
   await browser.close();
   server.kill();

@@ -25,7 +25,9 @@ export interface App { http: FastifyInstance; hub: Hub; close(): Promise<void> }
 export async function buildApp(db: Db, config: Config): Promise<App> {
   const app = Fastify({ bodyLimit: 256 * 1024, trustProxy: config.production, logger: false });
   await app.register(cookie);
-  await app.register(rateLimit, { max: 600, timeWindow: '1 minute' });
+  // Counts API calls only, per account, or per address for visitors. Otherwise a school or office
+  // behind one address would run out by loading pages.
+  await app.register(rateLimit, { max: 600, timeWindow: '1 minute', allowList: (req) => !req.url.startsWith('/api/'), keyGenerator: (req) => (req.user ? `user:${req.user.id}` : req.ip) });
 
   // Same-origin only: SameSite cookies plus an Origin check on anything that changes state.
   const sameOrigin = (origin: string | undefined, host: string | undefined) => {
