@@ -1,7 +1,8 @@
-import { BarChart3, BookOpen, Crown, GraduationCap, House, Play as PlayIcon, Puzzle, Settings as Cog, TrendingUp } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { Component, lazy, Suspense, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link, Route, Switch, useLocation } from 'wouter';
+import { AnalysisIcon, BookIcon, GearIcon, HomeIcon, LearnIcon, PlayIcon, PuzzleIcon, StatsIcon } from './components/Icons';
 import { Avatar, Loading, Problem, Toasts } from './components/ui';
 import { useLive } from './lib/live';
 import { useApi, useSession } from './lib/store';
@@ -27,8 +28,8 @@ const Auth = lazy(() => import('./pages/Auth'));
 export type Ratings = Record<string, { rating: number; provisional: boolean; games: number; wins: number; losses: number; draws: number }>;
 
 const NAV = [
-  ['/', 'Home', House], ['/play', 'Play', PlayIcon], ['/puzzles', 'Puzzles', Puzzle], ['/analysis', 'Analysis', BarChart3], ['/learn', 'Learn', GraduationCap],
-  ['/openings', 'Opening Explorer', BookOpen], ['/statistics', 'Statistics', TrendingUp], ['/settings', 'Settings', Cog],
+  ['/', 'Home', HomeIcon], ['/play', 'Play', PlayIcon], ['/puzzles', 'Puzzles', PuzzleIcon], ['/analysis', 'Analysis', AnalysisIcon], ['/learn', 'Learn', LearnIcon],
+  ['/openings', 'Opening Explorer', BookIcon], ['/statistics', 'Statistics', StatsIcon], ['/settings', 'Settings', GearIcon],
 ] as const;
 /** Pages that live under another entry in the sidebar. */
 const PARENT: Record<string, string> = { '/bots': '/play', '/join': '/play', '/review': '/analysis', '/practice': '/learn', '/games': '/statistics', '/leaderboard': '/statistics' };
@@ -37,15 +38,17 @@ function Sidebar() {
   const [path] = useLocation();
   const user = useSession((s) => s.user);
   const playing = useLive((s) => !!s.game && !s.game.end);
-  const { data: ratings } = useApi<Ratings>(user ? '/api/ratings' : null);
+  const { data: ratings, reload } = useApi<Ratings>(user ? '/api/ratings' : null);
+  const rated = useLive((s) => s.rated);
+  useEffect(() => { if (rated) reload(); }, [rated, reload]);
   const root = `/${path.split('/')[1]}`;
   const active = PARENT[root] ?? root;
   const best = ratings && Object.entries(ratings).filter(([k, r]) => k !== 'puzzle' && r.games).sort((a, b) => b[1].games - a[1].games)[0];
   return (
     <nav className="sidebar" aria-label="Main">
-      <Link href="/" className="brand"><img src="/pieces/wN.svg" alt="" /><span>TACTIC</span></Link>
+      <Link href="/" className="brand"><i className="logo" /><span>TACTIC</span></Link>
       <ul>{NAV.map(([href, name, Icon]) => (
-        <li key={href}><Link href={href} className={active === href ? 'on' : ''} aria-current={active === href ? 'page' : undefined} title={name}><Icon size={21} fill={['/play', '/puzzles'].includes(href) ? 'currentColor' : 'none'} /><span>{name}</span>{href === '/play' && playing && <em>Live</em>}</Link></li>
+        <li key={href}><Link href={href} className={active === href ? 'on' : ''} aria-current={active === href ? 'page' : undefined} title={name}><Icon size={22} /><span>{name}</span>{href === '/play' && playing && <em>Live</em>}</Link></li>
       ))}</ul>
       <div className="side-foot">
         {user ? (

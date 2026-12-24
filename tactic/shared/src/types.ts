@@ -24,6 +24,8 @@ export interface PositionEval {
   depth: number;
   lines: PvLine[];
   terminal?: Terminal;
+  /** The move the engine announced. Differs from the top line only when its strength is limited. */
+  best?: string;
   nodes?: number;
   nps?: number;
 }

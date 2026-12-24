@@ -187,6 +187,7 @@ export class UciEngine implements Analyser {
             if (req.signal?.aborted) return reject(abortError());
             snapshot();
             const best = line.split(' ')[1];
+            if (best && best !== '(none)') result.best = best;
             if (result.lines.length === 0 && best && best !== '(none)') {
               result.lines = [{ rank: 1, depth: 0, score: { t: 'cp', v: 0 }, moves: [best] }];
             }

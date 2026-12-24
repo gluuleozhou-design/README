@@ -115,7 +115,7 @@ function Trainer({ theme, setTheme, daily, setDaily }: { theme: string | null; s
             <>
               <p className="pv">{a && numberedLine(a.fen, lineToSan(a.fen, moves, 30))}</p>
               <BoardNav ply={at} max={moves.length} go={setPly} />
-              {end.themes.slice(0, 2).map((t) => <div className="concept" key={t.id}><Lightbulb size={18} /><div><b>{t.name}</b><p>{t.about}</p></div></div>)}
+              {[...end.themes].sort((a, b) => Number(b.id === theme) - Number(a.id === theme)).slice(0, 2).map((t) => <div className="concept" key={t.id}><Lightbulb size={18} /><div><b>{t.name}</b><p>{t.about}</p></div></div>)}
               <button className="btn primary big wide" onClick={() => (daily ? setDaily(false) : void next())}><SkipForward size={17} /> {daily ? 'Keep training' : 'Next puzzle'}</button>
               <div className="row"><Link className="btn quiet" href={`/analysis?fen=${encodeURIComponent(fens[1])}`}>Analyse</Link><a className="btn quiet" href={end.game} target="_blank" rel="noreferrer">Original game <ExternalLink size={14} /></a></div>
             </>

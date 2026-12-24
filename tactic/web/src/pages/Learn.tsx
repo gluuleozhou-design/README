@@ -46,9 +46,14 @@ function WeakRow({ w }: { w: Weakness }) {
   const [I, label] = TREND[w.trend];
   return <li><div className="weak-head"><b>{w.title}</b><span className={`trend ${w.trend}`}><I size={14} />{label}</span></div><p>{w.detail}</p>{w.evidence.length > 0 && <div className="chips small">{w.evidence.slice(0, 5).map((e) => <Link key={`${e.gameId}${e.ply}`} href={`/review/${e.gameId}?ply=${e.ply}`} title="Open this moment">{Math.floor(e.ply / 2) + 1}{e.ply % 2 ? '…' : '.'} {e.san}</Link>)}{w.theme && <Link className="go" href={`/puzzles?theme=${w.theme}`}>Train it</Link>}</div>}</li>;
 }
+/** Counts, not scores out of 100, so they get no bar and a rise is bad news. */
+const LOWER_IS_BETTER = ['blunders', 'missedPerGame', 'acpl'];
 function MetricTile({ m }: { m: Metric }) {
-  const d = m.value != null && m.previous != null ? Math.round(m.value - m.previous) : 0;
-  return <div className="metric" title={m.help}><span>{m.label}</span><strong>{m.value == null ? '–' : Math.round(m.value)}{d !== 0 && <small className={d > 0 ? 'up' : 'down'}>{d > 0 ? '+' : ''}{d}</small>}</strong><Meter value={m.value ?? 0} /><small>{m.value == null ? 'Not enough data yet' : m.help}</small></div>;
+  const step = m.key === 'blunders' || m.key === 'missedPerGame' ? 10 : 1;
+  const d = m.value != null && m.previous != null ? Math.round((m.value - m.previous) * step) / step : 0;
+  const count = LOWER_IS_BETTER.includes(m.key);
+  const shown = (v: number) => (count && m.key !== 'acpl' ? v.toFixed(1) : Math.round(v));
+  return <div className="metric" title={m.help}><span>{m.label}</span><strong>{m.value == null ? '–' : shown(m.value)}{d !== 0 && <small className={d > 0 !== count ? 'up' : 'down'}>{d > 0 ? '+' : ''}{d}</small>}</strong>{!count && <Meter value={m.value ?? 0} />}<small>{m.value == null ? 'Not enough data yet' : m.help}</small></div>;
 }
 export function RatingChart({ history }: { history: { category: string; rating: number; at: string }[] }) {
   const cats = [...CATEGORIES, 'puzzle'].filter((c) => history.some((h) => h.category === c));

@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 export interface IceServer { urls: string | string[]; username?: string; credential?: string }
 
 export interface Config {
@@ -24,7 +26,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: env.HOST ?? '127.0.0.1',
     origin: env.PUBLIC_ORIGIN ?? null,
     databaseUrl: env.DATABASE_URL ?? null,
-    dataDir: env.DATA_DIR ?? new URL('../../.data', import.meta.url).pathname,
+    dataDir: env.DATA_DIR ?? fileURLToPath(new URL('../../.data', import.meta.url)),
     production: env.NODE_ENV === 'production',
     ice,
     fairPlay: env.FAIRPLAY !== 'off',

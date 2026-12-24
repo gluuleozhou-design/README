@@ -83,7 +83,7 @@ export function LineChart({ points, height = 200, unit = '', min, max }: { point
 }
 
 /** Won / drawn / lost as one bar with 2px gaps; numbers stay readable as text beside it. */
-export function ResultBar({ w, d, b, labels = ['Won', 'Drawn', 'Lost'], tone = 'result' }: { w: number; d: number; b: number; labels?: [string, string, string]; tone?: 'result' | 'colors' }) {
+export function ResultBar({ w, d, b, labels = ['Won', 'Drawn', 'Lost'], tone = 'outcome' }: { w: number; d: number; b: number; labels?: [string, string, string]; tone?: 'outcome' | 'colors' }) {
   const total = w + d + b || 1;
   const pct = (v: number) => Math.round((v / total) * 100);
   return (

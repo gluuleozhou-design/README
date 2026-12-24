@@ -1,9 +1,10 @@
-import { BarChart3, ChevronRight, GraduationCap, Puzzle, Swords, Zap } from 'lucide-react';
+import { ChevronRight, Zap } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Link, useLocation } from 'wouter';
 import type { Ratings } from '../App';
 import { MiniBoard } from '../components/Board';
 import { GameRow } from '../components/GameRow';
+import { AnalysisIcon, LearnIcon, PuzzleIcon, SwordsIcon } from '../components/Icons';
 import { useLive } from '../lib/live';
 import { useApi, useSession } from '../lib/store';
 import type { GameRecord } from '../lib/types';
@@ -11,10 +12,10 @@ import type { GameRecord } from '../lib/types';
 const HeroScene = lazy(() => import('../components/HeroScene'));
 
 const CARDS = [
-  ['/play', Swords, 'Play', 'Battle online or against a bot'],
-  ['/puzzles', Puzzle, 'Puzzles', 'Train your tactics'],
-  ['/analysis', BarChart3, 'Analysis', 'Review your games'],
-  ['/learn', GraduationCap, 'Learn', 'Improve your chess'],
+  ['/play', SwordsIcon, 'Play', 'Battle online or against a bot'],
+  ['/puzzles', PuzzleIcon, 'Puzzles', 'Train your tactics'],
+  ['/analysis', AnalysisIcon, 'Analysis', 'Review your games'],
+  ['/learn', LearnIcon, 'Learn', 'Improve your chess'],
 ] as const;
 
 export default function Home() {
@@ -38,7 +39,7 @@ export default function Home() {
         <Suspense fallback={null}><HeroScene /></Suspense>
         <div className="hero-body">
           <div className="hero-title"><h1>TACTIC</h1><p>Precision above all</p></div>
-          <div className="hero-cards">{CARDS.map(([href, Icon, name, text]) => <Link key={href} href={href}><Icon size={46} strokeWidth={1.6} /><b>{name}</b><span>{text}</span></Link>)}</div>
+          <div className="hero-cards">{CARDS.map(([href, Icon, name, text]) => <Link key={href} href={href}><Icon size={52} /><b>{name}</b><span>{text}</span></Link>)}</div>
         </div>
         <div className="hero-foot">
           <div className="quick"><Zap size={34} fill="currentColor" /><div><b>Quick Match</b><span>{user ? 'Ranked 5+0 blitz against someone near your rating' : 'Play a bot now, no account needed'}</span></div><button className="btn primary big" onClick={quick}>Play Now <ChevronRight size={18} /></button></div>

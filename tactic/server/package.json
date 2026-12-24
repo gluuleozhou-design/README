@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../.env src/index.ts",
-    "start": "NODE_ENV=production node --env-file-if-exists=../.env src/index.ts",
+    "start": "node --env-file-if-exists=../.env src/index.ts",
     "premium": "node --env-file-if-exists=../.env src/cli/premium.ts",
+    "password": "node --env-file-if-exists=../.env src/cli/password.ts",
     "fairplay": "node --env-file-if-exists=../.env src/cli/fairplay.ts"
   },
   "dependencies": {

@@ -128,7 +128,7 @@ function Repertoires({ data, reload, line, here, go, drill }: { data: { repertoi
     <>
       <Panel title="Your repertoires">
         {data.repertoires.length ? <ul className="reps">{data.repertoires.map((r) => { const own = r.moves.filter((m) => m.epd.split(' ')[1] === r.color); const known = own.filter((m) => m.known >= 2).length; return (
-          <li key={r.id}><div><b><i className={`dot-${r.color}`} />{r.name}</b><small>{own.length} positions, {known} well known</small></div>
+          <li key={r.id}><div><b><i className={`dot-${r.color}`} />{r.name}</b><small>{own.length} position{own.length === 1 ? '' : 's'}, {known} well known</small></div>
             <div className="row"><button className="btn primary" disabled={!own.length} onClick={() => drill(r)}><GraduationCap size={16} /> Drill</button><button className="btn" disabled={!line.length} title={line.length ? 'Add the moves on the board' : 'Play the line on the board first'} onClick={() => void add(r)}><Plus size={16} /> Add line</button><button className="icon-btn" aria-label={`Delete ${r.name}`} title="Delete" onClick={() => { if (confirm(`Delete “${r.name}” and its lines?`)) api('DELETE', `/api/repertoires/${r.id}`).then(reload, fail); }}><Trash2 size={16} /></button></div></li>); })}</ul>
           : <Empty title="No repertoire yet">Create one, play a line on the board and add it.</Empty>}
         <form className="row new-rep" onSubmit={create}><input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, such as White with e4" aria-label="Repertoire name" /><Segmented label="Colour" value={color} onChange={setColor} options={[{ id: 'w', name: 'White' }, { id: 'b', name: 'Black' }]} /><button className="btn">Create</button></form>

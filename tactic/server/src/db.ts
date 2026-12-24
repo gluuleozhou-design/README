@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 export type Row = Record<string, any>;
 export interface Queryable { q<T extends Row = Row>(sql: string, params?: unknown[]): Promise<T[]> }
@@ -44,15 +44,29 @@ async function openPostgres(url: string): Promise<Db> {
   };
 }
 
+/** Two processes writing the same embedded database would corrupt it, and PGlite does not prevent that. */
+function lock(dir: string): () => void {
+  mkdirSync(dir, { recursive: true });
+  const file = `${dir}/lock`;
+  const owner = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
+  if (owner && owner !== process.pid) {
+    let alive = true;
+    try { process.kill(owner, 0); } catch (e) { alive = (e as NodeJS.ErrnoException).code === 'EPERM'; }
+    if (alive) throw new Error(`The embedded database in ${dir} is in use by process ${owner}. Stop the TACTIC server first, or delete ${file} if it is not running.`);
+  }
+  writeFileSync(file, String(process.pid));
+  return () => rmSync(file, { force: true });
+}
+
 async function openEmbedded(dataDir: string | null): Promise<Db> {
   const { PGlite } = await import('@electric-sql/pglite');
-  if (dataDir) mkdirSync(dataDir, { recursive: true });
+  const unlock = dataDir ? lock(dataDir) : () => undefined;
   const lite = await PGlite.create(dataDir ? `${dataDir}/pg` : 'memory://');
   return {
     kind: 'embedded',
     q: async (sql, params) => (await lite.query(sql, params as any[])).rows as any,
     tx: (fn) => lite.transaction((t) => fn({ q: async (sql, params) => (await t.query(sql, params as any[])).rows as any })) as any,
-    close: () => lite.close(),
+    close: async () => { await lite.close(); unlock(); },
   };
 }
 

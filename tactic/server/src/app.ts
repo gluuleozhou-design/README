@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import serveStatic from '@fastify/static';
@@ -73,7 +74,7 @@ export async function buildApp(db: Db, config: Config): Promise<App> {
   learnRoutes(app, db);
   premiumRoutes(app, db, config, baseUrl);
 
-  const dist = new URL('../../web/dist/', import.meta.url).pathname;
+  const dist = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   const hasWeb = existsSync(`${dist}index.html`);
   if (hasWeb) await app.register(serveStatic, { root: dist, wildcard: false, setHeaders: (res, path) => { if (/\/(assets|engine)\//.test(path)) void res.header('Cache-Control', 'public, max-age=31536000, immutable'); } });
   app.setNotFoundHandler((req, reply) => {

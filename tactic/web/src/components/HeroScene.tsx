@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useSetting } from '../lib/store';
 
-/** Lathe outlines (radius, height). Few radial segments and flat shading give the cut-stone look. */
+/** Outlines (radius, height) turned around the piece's axis. */
 const OUTLINE: Record<string, [number, number][]> = {
   p: [[0, 0], [0.62, 0], [0.64, 0.12], [0.5, 0.24], [0.42, 0.34], [0.26, 0.55], [0.2, 1.0], [0.36, 1.08], [0.36, 1.16], [0.2, 1.22], [0.3, 1.34], [0.34, 1.5], [0.29, 1.68], [0.14, 1.8], [0, 1.83]],
   r: [[0, 0], [0.72, 0], [0.74, 0.16], [0.58, 0.3], [0.5, 0.42], [0.36, 0.72], [0.33, 1.35], [0.48, 1.46], [0.52, 1.56], [0.52, 1.84], [0.36, 1.84], [0.34, 1.7], [0, 1.7]],
@@ -10,24 +11,32 @@ const OUTLINE: Record<string, [number, number][]> = {
   k: [[0, 0], [0.86, 0], [0.88, 0.16], [0.72, 0.3], [0.62, 0.42], [0.5, 0.56], [0.34, 0.95], [0.26, 1.75], [0.5, 1.84], [0.52, 1.93], [0.34, 2.0], [0.42, 2.06], [0.42, 2.13], [0.3, 2.2], [0.44, 2.7], [0.5, 2.92], [0.2, 3.06], [0.14, 3.14], [0, 3.14]],
 };
 
-function pieceGeometry(kind: string): THREE.BufferGeometry[] {
+/** Smooth around the axis, crisp along the profile, like a turned piece. */
+const turned = (outline: [number, number][]) => outline.slice(1).map(([r1, y1], i) => {
+  const [r0, y0] = outline[i];
+  const h = y1 - y0 || 1e-4;
+  return new THREE.CylinderGeometry(r1, r0, Math.abs(h), 48, 1, true).translate(0, (y0 + y1) / 2, 0);
+});
+const cut = (g: THREE.BufferGeometry) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+const merge = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+
+function pieceGeometry(kind: string): THREE.BufferGeometry {
   if (kind === 'n') {
     const s = new THREE.Shape();
     const pts: [number, number][] = [[-0.42, 0.42], [-0.44, 0.75], [-0.3, 1.1], [-0.42, 1.4], [-0.36, 1.78], [-0.12, 2.08], [-0.06, 2.28], [0.06, 2.1], [0.3, 1.98], [0.44, 1.78], [0.74, 1.5], [0.7, 1.32], [0.54, 1.28], [0.36, 1.4], [0.18, 1.36], [0.34, 1.1], [0.42, 0.78], [0.4, 0.42]];
     pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
     const head = new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 2 });
     head.translate(0, 0, -0.12);
-    const base = new THREE.LatheGeometry(([[0, 0], [0.7, 0], [0.72, 0.15], [0.56, 0.29], [0.52, 0.4], [0.44, 0.46], [0, 0.46]] as [number, number][]).map(([x, y]) => new THREE.Vector2(x, y)), 40);
-    return [head, base];
+    return merge([cut(head), ...turned([[0, 0], [0.7, 0], [0.72, 0.15], [0.56, 0.29], [0.52, 0.4], [0.44, 0.46], [0, 0.46]])]);
   }
-  const parts: THREE.BufferGeometry[] = [new THREE.LatheGeometry(OUTLINE[kind].map(([x, y]) => new THREE.Vector2(x, y)), 40)];
+  const parts: THREE.BufferGeometry[] = turned(OUTLINE[kind]);
   if (kind === 'k') {
     // The crown is a faceted cup, as in the brand artwork.
-    parts.push(new THREE.CylinderGeometry(0.62, 0.33, 0.8, 8).translate(0, 2.6, 0), new THREE.CylinderGeometry(0.16, 0.6, 0.2, 8).translate(0, 3.09, 0));
+    parts.push(cut(new THREE.CylinderGeometry(0.62, 0.33, 0.8, 8).translate(0, 2.6, 0)), cut(new THREE.CylinderGeometry(0.16, 0.6, 0.2, 8).translate(0, 3.09, 0)));
     parts.push(new THREE.BoxGeometry(0.17, 0.62, 0.15).translate(0, 3.46, 0), new THREE.BoxGeometry(0.5, 0.17, 0.15).translate(0, 3.5, 0));
   }
   if (kind === 'r') for (let i = 0; i < 6; i++) parts.push(new THREE.BoxGeometry(0.2, 0.2, 0.16).translate(0, 1.92, 0.44).rotateY((i * Math.PI) / 3));
-  return parts;
+  return merge(parts);
 }
 
 interface Body { obj: THREE.Object3D; spin: THREE.Vector3; fall: number; sway: number; phase: number; home: THREE.Vector3; hero: boolean }
@@ -42,8 +51,8 @@ export default function HeroScene() {
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); } catch { return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#04070f');
@@ -52,23 +61,23 @@ export default function HeroScene() {
     camera.position.set(0, 1.5, 13);
     camera.lookAt(0, 1.4, 0);
 
-    scene.add(new THREE.AmbientLight('#24406f', 1.1));
-    const key = new THREE.DirectionalLight('#6ea4ff', 3.4);
+    scene.add(new THREE.AmbientLight('#7f9bd0', 0.42));
+    const key = new THREE.DirectionalLight('#d6e4ff', 2.3);
     key.position.set(-5, 5, 6);
-    const rim = new THREE.DirectionalLight('#2f6bff', 3);
+    const rim = new THREE.DirectionalLight('#a4c2ff', 2.6);
     rim.position.set(7, 3, -5);
-    const glow = new THREE.PointLight('#4d8dff', 60, 16, 2);
+    const glow = new THREE.PointLight('#8cb6ff', 40, 18, 2);
     glow.position.set(4.5, -1.6, -1);
     scene.add(key, rim, glow);
 
-    const stone = new THREE.MeshStandardMaterial({ color: '#33548f', roughness: 0.42, metalness: 0.35, flatShading: true });
-    const heroMat = new THREE.MeshStandardMaterial({ color: '#3f6dbd', roughness: 0.3, metalness: 0.4, flatShading: true });
-    const dim = new THREE.MeshStandardMaterial({ color: '#1f3157', roughness: 0.6, metalness: 0.25, flatShading: true });
-    const cache = new Map<string, THREE.BufferGeometry[]>();
+    const stone = new THREE.MeshStandardMaterial({ color: '#43597f', roughness: 0.5, metalness: 0.15 });
+    const heroMat = new THREE.MeshStandardMaterial({ color: '#5c7fc0', roughness: 0.38, metalness: 0.15 });
+    const dim = new THREE.MeshStandardMaterial({ color: '#26334d', roughness: 0.65, metalness: 0.1 });
+    const cache = new Map<string, THREE.BufferGeometry>();
     const make = (kind: string, mat: THREE.Material, scale: number) => {
       const geo = cache.get(kind) ?? cache.set(kind, pieceGeometry(kind)).get(kind)!;
       const inner = new THREE.Group();
-      for (const g of geo) inner.add(new THREE.Mesh(g, mat));
+      inner.add(new THREE.Mesh(geo, mat));
       inner.position.y = kind === 'k' ? -1.7 : -1;
       const g = new THREE.Group();
       g.add(inner);
@@ -86,16 +95,16 @@ export default function HeroScene() {
       scene.add(obj);
       bodies.push({ obj, spin: new THREE.Vector3(rnd(-0.1, 0.1), rnd(-0.14, 0.14), rnd(-0.08, 0.08)), fall, sway: rnd(0.05, 0.2), phase: rnd(0, 6), home: new THREE.Vector3(x, y, z), hero });
     };
-    put(make('k', heroMat, 1.38), 3.35, 2.35, 0.4, [0.12, 0.5, -0.32], true, 0);
-    put(make('n', stone, 1.05), -3.6, 3.2, -1.5, [0.1, -0.35, 0.28]);
-    put(make('r', stone, 0.98), 6.7, 3.4, -1.6, [0.2, 0.4, -0.38]);
-    put(make('r', stone, 0.8), 6.9, 0.8, -0.8, [0.1, 0.8, -0.3]);
+    put(make('k', heroMat, 1.3), 2.6, 2.5, 0.2, [0.12, 0.5, -0.32], true, 0);
+    put(make('n', stone, 1.1), -5.1, 3.75, -1.6, [0.1, -0.35, 0.28]);
+    put(make('r', stone, 0.98), 6.1, 3.3, -1.6, [0.2, 0.4, -0.38]);
+    put(make('r', stone, 0.8), 6.2, 0.7, -0.8, [0.1, 0.8, -0.3]);
     put(make('p', stone, 0.66), 4.9, 1.9, -3, [0.2, 0.2, 0.2]);
-    put(make('n', stone, 0.9), 0.4, -1.1, 0.2, [0.1, 0.5, -0.55]);
-    put(make('p', stone, 0.74), -1.7, -1.5, 0, [0.1, 0, 0.2]);
-    put(make('b', stone, 0.8), -5.7, 0.7, -2.4, [0.2, 0.2, 0.5]);
+    put(make('n', stone, 0.8), -0.6, -0.75, 0, [0.1, 0.5, -0.55]);
+    put(make('p', stone, 0.66), -2.5, -0.95, -0.4, [0.1, 0, 0.2]);
+    put(make('b', stone, 0.8), -6.6, 0.5, -2.4, [0.2, 0.2, 0.5]);
     for (let i = 0; i < 9; i++) put(make('prbnpp'[i % 6], dim, rnd(0.5, 0.8)), rnd(-9, 9), rnd(-2, 8), rnd(-12, -5), [rnd(-1, 1), rnd(-3, 3), rnd(-1, 1)]);
-    const shard = new THREE.TetrahedronGeometry(0.2);
+    const shard = cut(new THREE.TetrahedronGeometry(0.2));
     const block = new THREE.BoxGeometry(0.5, 0.8, 0.45);
     for (let i = 0; i < 30; i++) {
       const m = new THREE.Mesh(shard, i % 3 ? stone : heroMat);
@@ -113,7 +122,7 @@ export default function HeroScene() {
     c.width = c.height = 128;
     const g = c.getContext('2d')!;
     g.fillStyle = '#070d1b'; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = '#2c5cb4'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+    g.fillStyle = '#3f6fc4'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(12, 12);
@@ -122,6 +131,7 @@ export default function HeroScene() {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.5 }));
     floor.rotation.set(-Math.PI / 2, 0, 0.42);
     floor.position.y = -2.9;
+    floor.renderOrder = -2;
     scene.add(floor);
     const gc = document.createElement('canvas');
     gc.width = gc.height = 128;
@@ -131,11 +141,14 @@ export default function HeroScene() {
     gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
     const haloTex = new THREE.CanvasTexture(gc);
     const halo = (x: number, y: number, z: number, w: number, h: number, o: number) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, fog: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, fog: false, toneMapped: false, depthTest: false }));
+      // Drawn after the floor and before the pieces, so it lights the horizon without veiling them.
+      s.material.transparent = false; s.renderOrder = -1;
       s.position.set(x, y, z); s.scale.set(w, h, 1); scene.add(s);
     };
-    halo(5, -2.2, -4, 17, 4.5, 0.75);
-    halo(3.4, 2.2, -2.5, 8, 9, 0.3);
+    halo(8, -2.9, -15, 44, 9, 0.5);
+    halo(4.2, -2.6, -6, 13, 2.6, 0.5);
+    halo(3, 2.2, -5, 11, 12, 0.2);
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const size = () => {

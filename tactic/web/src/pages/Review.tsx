@@ -129,7 +129,7 @@ function Session({ game, saved }: { game: GameRecord; saved: { mode: AnalysisMod
   } else if (m && isError(m.cls)) {
     if (m.best) arrows.push({ from: m.best.uci.slice(0, 2), to: m.best.uci.slice(2, 4), tone: 'best' });
     const r = m.reply.line[0];
-    if (r && isSerious(m.cls)) arrows.push({ from: r.slice(0, 2), to: r.slice(2, 4), tone: 'bad' });
+    if (r && punished(m)) arrows.push({ from: r.slice(0, 2), to: r.slice(2, 4), tone: 'bad' });
   }
   const score = view.kind === 'game' ? review?.scores[ply] ?? null : view.kind === 'retry' ? view.m.scoreBefore : null;
   const clockAt = (c: Color) => { for (let i = ply - 1; i >= 0; i--) if (moves[i].color === c) return moves[i].clock ?? null; return game.base != null ? game.base * 1000 : null; };
@@ -198,6 +198,8 @@ function Session({ game, saved }: { game: GameRecord; saved: { mode: AnalysisMod
   );
 }
 
+/** A missed chance hands nothing over, so there is no refutation to show. */
+const punished = (m: ReviewedMove) => m.cls === 'mistake' || m.cls === 'blunder';
 const moveNo = (m: { fenBefore: string; color: Color }, _start: string) => `${m.fenBefore.split(' ')[5]}${m.color === 'w' ? '.' : '…'}`;
 function sansOf(from: string, ucis: string[]): string[] { const c = new Chess(from); return ucis.map((u) => c.move(uciToMove(u)).san); }
 
@@ -242,7 +244,7 @@ function MoveCard({ m, viewer, start, retry, line, next }: { m: ReviewedMove; vi
       {!!missed.length && bad && (
         <section className="missed"><h4>Missed: {missed.map((t) => THEMES[t]).slice(0, 2).join(', ')}</h4><p>{CONCEPTS[missed[0]]}</p><Link href={`/puzzles?theme=${missed[0]}`}>Train {THEMES[missed[0]].toLowerCase()} puzzles</Link></section>
       )}
-      {bad && m.reply.line.length > 0 && isSerious(m.cls) && <button className="btn quiet" onClick={() => line(`After ${m.san}`, m.fenAfter, m.reply.line)}>See how it gets punished: {m.reply.sans.slice(0, 3).join(' ')}</button>}
+      {m.reply.line.length > 0 && punished(m) && <button className="btn quiet" onClick={() => line(`After ${m.san}`, m.fenAfter, m.reply.line)}>See how it gets punished: {m.reply.sans.slice(0, 3).join(' ')}</button>}
       <details open={isSerious(m.cls) || undefined}><summary>Explain in detail <ChevronDown size={16} /></summary>
         <dl>{rows.filter((r) => r[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {x.concept && <aside className="concept"><Lightbulb size={18} /><div><b>{x.concept.label}</b><p>{x.concept.text}</p></div></aside>}
