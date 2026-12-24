@@ -2,7 +2,7 @@
 
 **Precision above all.** A chess platform for playing, reviewing your games with Stockfish, and training on the mistakes you actually make.
 
-![Home screen](docs/home.png)
+![Home screen](docs/home.jpg)
 
 ## Start it
 

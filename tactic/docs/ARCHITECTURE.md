@@ -54,7 +54,25 @@ A direct connection reveals IP addresses, so it needs consent from both players.
 
 A bot asks Stockfish for its candidate moves and then chooses among them. Weaker levels look less far, pick less strictly, and sometimes judge a move only by what it does at once, which is how beginners miss replies. A style adds a small bonus to moves that fit it, only among moves of similar strength.
 
-CALIBRATION
+The ratings come from `scripts/calibrate-bots.ts`: 265 games between neighbouring levels and against Stockfish's own strength limiter (`UCI_Elo`), from twelve openings with both colours, fitted by maximum likelihood with the limiter held at its stated rating.
+
+| Level | Shown | Measured | Margin (two standard errors) |
+| --- | --- | --- | --- |
+| Beginner | 550 | 531 | ± 356 |
+| Casual | 1000 | 1021 | ± 141 |
+| Intermediate | 1250 | 1245 | ± 130 |
+| Advanced | 1850 | 1836 | ± 138 |
+| Expert | 2350 | 2331 | ± 144 |
+| Master | 2800 | 2786 | ± 133 |
+| Grandmaster | 3100 | 3099 | ± 136 |
+| Maximum | full strength | not measured | |
+
+- This is an engine scale, played at 0.1 to 0.25 seconds a move for the limiter. It does not translate to FIDE or to online ratings.
+- Beginner is a rough estimate: the limiter starts at 1320, and Beginner lost all 22 games against it, so its rating rests on one win in 15 games against Casual.
+- Maximum is unrestricted Stockfish. Games it plays are stored with a nominal 3200, just above the limiter's top setting of 3190.
+- Only the Balanced style was measured. Other styles choose among moves of similar strength, so they should be close, but that is not tested.
+
+Results add up in a file, so running `npm run calibrate -- 300 results.json` several times narrows the margins. Start a new file after changing a level.
 
 ## Learning profile
 

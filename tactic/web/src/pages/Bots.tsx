@@ -120,6 +120,7 @@ function BotGame({ initial, leave, again }: { initial: Saved; leave: () => void;
   }, [line, moves, tc, turn]);
 
   // Keep the running game across an accidental reload.
+  useEffect(() => { document.querySelector('main')?.scrollTo(0, 0); }, []);
   useEffect(() => { if (!end) sessionStorage.setItem(KEEP, JSON.stringify({ ...initial, moves, clocks: clocks.current, clock: clock.current })); else sessionStorage.removeItem(KEEP); }, [moves, end, initial]);
 
   useEffect(() => {

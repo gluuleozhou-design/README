@@ -45,14 +45,15 @@ async function openPostgres(url: string): Promise<Db> {
 }
 
 /** Two processes writing the same embedded database would corrupt it, and PGlite does not prevent that. */
-function lock(dir: string): () => void {
+async function lock(dir: string): Promise<() => void> {
   mkdirSync(dir, { recursive: true });
   const file = `${dir}/lock`;
   const owner = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
+  const alive = () => { try { process.kill(owner, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
   if (owner && owner !== process.pid) {
-    let alive = true;
-    try { process.kill(owner, 0); } catch (e) { alive = (e as NodeJS.ErrnoException).code === 'EPERM'; }
-    if (alive) throw new Error(`The embedded database in ${dir} is in use by process ${owner}. Stop the TACTIC server first, or delete ${file} if it is not running.`);
+    // After a quick restart the old server may still be closing.
+    for (let i = 0; i < 25 && alive(); i++) await new Promise((r) => setTimeout(r, 200));
+    if (alive()) throw new Error(`The embedded database in ${dir} is in use by process ${owner}. Stop the TACTIC server first, or delete ${file} if it is not running.`);
   }
   writeFileSync(file, String(process.pid));
   return () => rmSync(file, { force: true });
@@ -60,7 +61,7 @@ function lock(dir: string): () => void {
 
 async function openEmbedded(dataDir: string | null): Promise<Db> {
   const { PGlite } = await import('@electric-sql/pglite');
-  const unlock = dataDir ? lock(dataDir) : () => undefined;
+  const unlock = dataDir ? await lock(dataDir) : () => undefined;
   const lite = await PGlite.create(dataDir ? `${dataDir}/pg` : 'memory://');
   return {
     kind: 'embedded',

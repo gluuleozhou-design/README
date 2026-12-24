@@ -34,13 +34,13 @@ export interface BotLevel {
 }
 
 export const BOT_LEVELS: BotLevel[] = [
-  { id: 'beginner', name: 'Beginner', elo: 500, blurb: 'Knows the rules and grabs what it sees, but often misses your threats.', uciElo: null, limits: { depth: 1 }, multipv: 14, temperature: 14, oversight: 0.5 },
-  { id: 'casual', name: 'Casual', elo: 850, blurb: 'Develops sensibly and drops a piece now and then.', uciElo: null, limits: { depth: 3 }, multipv: 10, temperature: 7, oversight: 0.15 },
-  { id: 'intermediate', name: 'Intermediate', elo: 1200, blurb: 'Sees simple tactics and punishes loose pieces.', uciElo: null, limits: { depth: 4 }, multipv: 8, temperature: 5, oversight: 0.09 },
-  { id: 'advanced', name: 'Advanced', elo: 1600, blurb: 'Solid club play. Mistakes are positional more than tactical.', uciElo: null, limits: { depth: 6 }, multipv: 6, temperature: 3, oversight: 0.03 },
-  { id: 'expert', name: 'Expert', elo: 2000, blurb: 'Rarely blunders and converts small advantages.', uciElo: null, limits: { depth: 7 }, multipv: 5, temperature: 2.4, oversight: 0.012 },
-  { id: 'master', name: 'Master', elo: 2400, blurb: 'Deep calculation with few inaccuracies.', uciElo: null, limits: { depth: 8 }, multipv: 5, temperature: 1.7, oversight: 0 },
-  { id: 'grandmaster', name: 'Grandmaster', elo: 2800, blurb: 'Near-perfect tactics. Expect to be ground down.', uciElo: null, limits: { depth: 10 }, multipv: 4, temperature: 0.9, oversight: 0 },
+  { id: 'beginner', name: 'Beginner', elo: 550, blurb: 'Knows the rules and grabs what it sees, but often misses your threats.', uciElo: null, limits: { depth: 1 }, multipv: 14, temperature: 14, oversight: 0.5 },
+  { id: 'casual', name: 'Casual', elo: 1000, blurb: 'Develops sensibly and drops a piece now and then.', uciElo: null, limits: { depth: 3 }, multipv: 10, temperature: 7, oversight: 0.15 },
+  { id: 'intermediate', name: 'Intermediate', elo: 1250, blurb: 'Sees simple tactics and punishes loose pieces.', uciElo: null, limits: { depth: 4 }, multipv: 8, temperature: 5, oversight: 0.09 },
+  { id: 'advanced', name: 'Advanced', elo: 1850, blurb: 'Solid club play. Mistakes are positional more than tactical.', uciElo: null, limits: { depth: 6 }, multipv: 6, temperature: 3, oversight: 0.03 },
+  { id: 'expert', name: 'Expert', elo: 2350, blurb: 'Rarely blunders and converts small advantages.', uciElo: null, limits: { depth: 7 }, multipv: 5, temperature: 2.4, oversight: 0.012 },
+  { id: 'master', name: 'Master', elo: 2800, blurb: 'Deep calculation with few inaccuracies.', uciElo: null, limits: { depth: 8 }, multipv: 5, temperature: 1.7, oversight: 0 },
+  { id: 'grandmaster', name: 'Grandmaster', elo: 3100, blurb: 'Near-perfect tactics. Expect to be ground down.', uciElo: null, limits: { depth: 10 }, multipv: 4, temperature: 0.9, oversight: 0 },
   { id: 'maximum', name: 'Maximum Strength', elo: 3200, blurb: 'Stockfish without limits.', uciElo: null, limits: { movetime: 1500 }, multipv: 1, temperature: 0, oversight: 0 },
 ];
 

@@ -50,6 +50,8 @@ levels.forEach((l, i) => {
   if (levels[i + 1]) pairs.push([l.id, levels[i + 1].id]);
   for (const e of [...elos].sort((a, b) => Math.abs(a - known[l.id]) - Math.abs(b - known[l.id])).slice(0, 2)) pairs.push([l.id, anchor(e)]);
 });
+/** Games being played right now: they spread the work but are only counted once finished. */
+const playing: Record<string, number> = {};
 const active = pairs.filter((p) => !only || p.some((x) => x.includes(only)));
 
 const OPENINGS = ['e4 e5 Nf3 Nc6', 'e4 c5 Nf3 d6', 'd4 d5 c4 e6', 'd4 Nf6 c4 g6', 'e4 e6 d4 d5', 'e4 c6 d4 d5', 'c4 e5 Nc3 Nf6', 'Nf3 d5 g3 Nf6', 'd4 f5 g3 Nf6', 'e4 d5 exd5 Qxd5', 'd4 d5 Bf4 Nf6', 'e4 Nf6 e5 Nd5'];
@@ -69,9 +71,10 @@ async function worker() {
   };
   while (Date.now() < until) {
     const key = ([a, b]: [string, string]) => `${a} ${b}`;
-    const pair = active.reduce((m, p) => ((tally[key(p)]?.games ?? 0) < (tally[key(m)]?.games ?? 0) ? p : m));
-    const t = (tally[key(pair)] ??= { score: 0, games: 0 });
-    const n = t.games++;
+    const started = (p: [string, string]) => (tally[key(p)]?.games ?? 0) + (playing[key(p)] ?? 0);
+    const pair = active.reduce((m, p) => (started(p) < started(m) ? p : m));
+    const n = started(pair);
+    playing[key(pair)] = (playing[key(pair)] ?? 0) + 1;
     const white = n % 2; // each opening once with either colour
     const movers = await Promise.all(pair.map(mover));
     const c = new Chess();
@@ -86,7 +89,10 @@ async function worker() {
       const s = (await engine.analyse({ fen: c.fen(), limits: { depth: 12 }, multipv: 1 })).lines[0].score;
       w = s.t === 'mate' ? (s.w === 'w' ? 1 : 0) : s.v > 400 ? 1 : s.v < -400 ? 0 : 0.5;
     }
+    const t = (tally[key(pair)] ??= { score: 0, games: 0 });
     t.score += white === 0 ? w : 1 - w;
+    t.games++;
+    playing[key(pair)]--;
     writeFileSync(file, JSON.stringify(tally, null, 1));
   }
   engine.terminate();

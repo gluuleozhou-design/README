@@ -235,4 +235,12 @@ dl { display: grid; gap: 12px; } dt { color: var(--muted); font-size: 13px; } dd
   :root { --side: 0px; } .page { padding: 18px 14px 40px; } .table, .page.wide > .table, .review, .openings, .analysis { --b: calc(100vw - 28px); padding: 12px 14px; } .analysis, .review { --b: calc(100vw - 62px); } .page.wide > .table { padding: 0; } .table { flex-direction: column; align-items: center; } .side-col, .analysis .side-col, .openings .side-col { width: 100%; flex: none; max-height: none; min-width: 0; } .side-col .fill { max-height: 520px; } .review-top { grid-template-columns: minmax(0, 1fr); } .coach { height: auto; max-height: 70dvh; }
   .hero-cards { grid-template-columns: 1fr 1fr; } .hero-cards a { min-height: 140px; } .hero-title { margin: 0 auto; } .hero-foot { flex-direction: column; } .quick { flex-wrap: wrap; } .quick .btn { width: 100%; } .bot-grid, .achievements, .checks, .perks { grid-template-columns: 1fr; } .gamerow > a { grid-template-columns: 1fr 1fr; } .gamerow > a > svg, .gamerow .when { display: none; } .tcs { grid-template-columns: repeat(3, 1fr); } .tc-row { grid-template-columns: 74px 1fr; } .daily-body { grid-template-columns: 120px 1fr; }
 }
+@media (max-width: 860px) {
+  .hero-body { grid-template-columns: minmax(0, 1fr); } .hero-foot .quick { flex: none; } .hero-title { justify-self: center; }
+}
+@media (max-width: 520px) {
+  .hero-title h1 { font-size: 60px; } .hero-title p { font-size: 12px; letter-spacing: .24em; gap: 10px; } .hero-title p::before, .hero-title p::after { min-width: 22px; } .hero-cards b { font-size: 20px; }
+  .sidebar ul { flex: 1; gap: 0; } .sidebar li { flex: 1; min-width: 0; } .sidebar li a { padding: 12px 0; }
+  .under-board { flex-wrap: wrap; } .under-board > .muted { width: 100%; text-align: center; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
