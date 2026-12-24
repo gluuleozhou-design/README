@@ -57,7 +57,7 @@ function Choose({ start, fen, style }: { start: (s: Setup) => void; fen: string 
       <header className="page-head"><div><h1>{fen ? 'Play from this position' : 'Play a bot'}</h1><p>Every bot is Stockfish, limited in how far it looks and how strictly it picks the best move.</p></div></header>
       <div className="bots">
         <div className="bot-grid" role="radiogroup" aria-label="Level">
-          {BOT_LEVELS.map((l) => <button key={l.id} role="radio" aria-checked={id === l.id} className={id === l.id ? 'on' : ''} onClick={() => { setId(l.id); localStorage.setItem('tactic.bot', l.id); }}><img src={`/pieces/${PIECE[l.id]}.svg`} alt="" /><div><b>{l.name}</b><span>about {l.elo}</span><small>{l.blurb}</small></div></button>)}
+          {BOT_LEVELS.map((l) => <button key={l.id} role="radio" aria-checked={id === l.id} className={id === l.id ? 'on' : ''} onClick={() => { setId(l.id); localStorage.setItem('tactic.bot', l.id); }}><img src={`/pieces/${PIECE[l.id]}.svg`} alt="" /><div><b>{l.name}</b><span>{l.id === 'maximum' ? 'full strength' : `about ${l.elo}`}</span><small>{l.blurb}</small></div></button>)}
           <button role="radio" aria-checked={custom} className={custom ? 'on' : ''} disabled={!premium} title={premium ? '' : 'Custom targets are part of Premium'} onClick={() => setId('custom')}><img src="/pieces/bN.svg" alt="" /><div><b>Custom rating</b><span>{premium ? `about ${elo}` : 'Premium'}</span><small>Pick any target between two calibrated levels.</small></div></button>
         </div>
         <Panel title={level.name} className="bot-setup">

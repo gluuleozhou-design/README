@@ -11,7 +11,7 @@ import { api, post } from '../lib/api';
 import { fail, toast, useApi, useSession } from '../lib/store';
 import { localRecord } from '../lib/types';
 
-interface Recent { id: string; mode: 'ranked' | 'casual' | 'bot'; category: string | null; result: string; reason: EndReason; opening: string | null; white_name: string; black_name: string; white_rating: number | null; black_rating: number | null; created_at: string; plies: number; side: Color }
+interface Recent { id: string; mode: 'ranked' | 'casual' | 'bot'; category: string | null; base: number | null; inc: number | null; result: string; reason: EndReason; opening: string | null; white_name: string; black_name: string; white_rating: number | null; black_rating: number | null; created_at: string; plies: number; side: Color }
 interface Data { id: string; username: string; bio: string; avatarRev: number; createdAt: string; mine: boolean; ratings: Ratings; stats: { total: number; wins: number; draws: number; losses: number; winRate: number | null; accuracy: number | null }; openings: { name: string; games: number; wins: number; draws: number }[]; recent: Recent[]; achievements: { id: string; title: string; detail: string; value: number; target: number; earned: boolean }[] }
 
 /** Crops to a square and shrinks in the browser, so only a small picture is uploaded. */

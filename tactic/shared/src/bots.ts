@@ -19,7 +19,8 @@ export const PERSONALITIES: Record<Personality, { name: string; blurb: string }>
 export interface BotLevel {
   id: string;
   name: string;
-  /** Approximate strength, measured with scripts/calibrate-bots.ts. Not a FIDE or online rating. */
+  /** Approximate strength, measured with scripts/calibrate-bots.ts. Not a FIDE or online rating.
+   * Maximum is Stockfish's own ceiling, above everything the measurement can compare it with. */
   elo: number;
   blurb: string;
   /** Stockfish's own strength limiter; null runs the engine unrestricted. */

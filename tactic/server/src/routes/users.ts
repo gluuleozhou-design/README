@@ -26,7 +26,7 @@ export async function statistics(db: Db, userId: string, f: StatFilter) {
   else if (f.opponent) add('g.mode=?', f.opponent);
   if (f.opening) add(`split_part(g.opening, ':', 1)=?`, f.opening);
   const rows = (await db.q(
-    `SELECT g.id, g.mode, g.category, g.result, g.reason, g.opening, g.plies, g.created_at, g.ended_at, g.white_rating, g.black_rating, g.white_name, g.black_name, ${SIDE} AS side, r.accuracy, r.acpl,
+    `SELECT g.id, g.mode, g.category, g.base, g.inc, g.result, g.reason, g.opening, g.plies, g.created_at, g.ended_at, g.white_rating, g.black_rating, g.white_name, g.black_name, ${SIDE} AS side, r.accuracy, r.acpl,
             (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE x->>'cls'='blunder') AS blunders,
             (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE NOT (x->>'book')::boolean AND jsonb_array_length(x->'found') > 0) AS found,
             (SELECT count(*)::int FROM jsonb_array_elements(r.facts) x WHERE NOT (x->>'book')::boolean AND jsonb_array_length(x->'found') = 0
