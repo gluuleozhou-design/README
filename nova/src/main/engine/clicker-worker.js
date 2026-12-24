@@ -20,6 +20,15 @@
 //                      [2] run start (performance.timeOrigin-relative ms)
 //                      [3] worst scheduling lateness (ms)  [4] engine busy flag
 //                      [5] 1 while clicks are held back by the window guard
+//                      [6] 1 while Windows is rejecting our input
+//
+// Press model
+//   Games usually sample the mouse once per rendered frame. A press that starts
+//   and ends between two frames does not exist for them, so by default ("auto")
+//   every press is held for up to AUTO_HOLD_MS, i.e. longer than a 60 fps frame,
+//   with a release gap at least as long. Only above ~500 clicks per second,
+//   where nothing frame-based can follow anyway, are clicks sent as instant
+//   down/up pairs.
 
 const { parentPort, workerData } = require('worker_threads');
 const { performance } = require('perf_hooks');
@@ -43,13 +52,18 @@ parentPort.postMessage({
   hiResTimer: !!backend.hiResTimer,
 });
 
+backend.disableThrottling();
+
+const AUTO_HOLD_MS = 25;
+const MIN_PRESS_MS = 1; // below this, auto falls back to instant pairs
+const GUARD_CACHE_MS = 15;
 const MAX_BATCH = 256; // clicks per SendInput call (each click = clickType * 2 records)
 
 const PROFILES = {
   // spinMs: final stretch that is busy-waited. sleepGuardMs: how early to wake
   // from Atomics.wait before the deadline. preciseSleep: use the hi-res timer.
   efficient: { spinMs: 0, sleepGuardMs: 0, preciseSleep: true, minSleepMs: 0.25 },
-  balanced: { spinMs: 0.35, sleepGuardMs: 2.0, preciseSleep: true, minSleepMs: 0.5 },
+  balanced: { spinMs: 0.9, sleepGuardMs: 2.0, preciseSleep: true, minSleepMs: 1.0 },
   exact: { spinMs: 2.5, sleepGuardMs: 3.0, preciseSleep: false, minSleepMs: 0 },
 };
 
@@ -63,12 +77,26 @@ function sleepMs(token, ms) {
   Atomics.wait(ctrl, 0, token, ms);
 }
 
-function cursorInGuard(fixedPoint) {
+let guardAt = -Infinity;
+let guardHit = false;
+
+/**
+ * True when a click would land on NOVA itself. The rectangle is only a cheap
+ * pre-check: NOVA may well be *behind* the target there (games lock the cursor
+ * to the centre of the screen), so ask Windows which window is on top.
+ */
+function wouldHitNova(fixedPoint) {
   if (ctrl[5] === 0) return false;
   const p = fixedPoint || backend.getCursor();
   if (!p) return false;
   const x = ctrl[1], y = ctrl[2], w = ctrl[3], h = ctrl[4];
-  return p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  if (p.x < x || p.x >= x + w || p.y < y || p.y >= y + h) return false;
+  const now = performance.now();
+  if (now - guardAt > GUARD_CACHE_MS) {
+    guardHit = backend.ownWindowAt(p.x, p.y);
+    guardAt = now;
+  }
+  return guardHit;
 }
 
 function waitUntil(token, target, profile) {
@@ -105,7 +133,7 @@ function waitUntil(token, target, profile) {
 
 function run(token, cfg) {
   const profile = PROFILES[cfg.precision] || PROFILES.balanced;
-  const per = cfg.clickType; // records per click = per * 2
+  const per = cfg.clickType; // presses per tick (single / double / triple)
   let button = cfg.button;
   if (backend.swapButtons() && (button === 'left' || button === 'right')) {
     // With swapped mouse buttons Windows maps LEFTDOWN to the physical left
@@ -115,7 +143,13 @@ function run(token, cfg) {
   const buf = backend.buildInputBuffer(button, MAX_BATCH * per);
   const interval = cfg.intervalMs;
   const jitter = cfg.jitterPct / 100;
-  const holdMs = cfg.holdMs;
+  // How long each press is held; 0 = instant pairs.
+  let holdMs = 0;
+  if (cfg.pressMode === 'custom') holdMs = cfg.holdMs;
+  else if (cfg.pressMode !== 'instant') {
+    holdMs = Math.min(AUTO_HOLD_MS, interval / (2 * per));
+    if (holdMs < MIN_PRESS_MS) holdMs = 0;
+  }
   const fixed = cfg.position.mode === 'fixed';
   const fx = cfg.position.x, fy = cfg.position.y;
   const fixedPoint = { x: fx, y: fy };
@@ -126,34 +160,59 @@ function run(token, cfg) {
     ? () => Math.max(0.001, interval * (1 + jitter * (Math.random() * 2 - 1)))
     : () => interval;
 
-  stats[0] = 0;
+  // A live settings change continues the same run.
+  const carried = cfg.carry || { clicks: 0, elapsedMs: 0 };
+  stats[0] = carried.clicks;
   stats[1] = 0;
   stats[3] = 0;
   stats[4] = 1;
   stats[5] = 0;
+  stats[6] = 0;
+  guardAt = -Infinity;
   backend.timerBegin();
+  backend.boostProcess(true);
   backend.boostThread(cfg.precision === 'exact');
 
   const t0 = performance.now();
   stats[2] = t0;
-  const endAt = cfg.stop.mode === 'time' ? t0 + cfg.stop.seconds * 1000 : Infinity;
+  const endAt = cfg.stop.mode === 'time' ? t0 + cfg.stop.seconds * 1000 - carried.elapsedMs : Infinity;
   let due = t0 + Math.max(0, cfg.startDelayMs || 0);
-  let clicks = 0;
+  let clicks = carried.clicks; // individual presses, so a double click counts as 2
+  let lastUp = -Infinity;
   let worstLate = 0;
   let reason = 'stopped';
 
+  // Returns how many presses really went in (0 when Windows refused them).
+  const press = (first, records) => {
+    const sent = backend.send(buf, first, records);
+    const refused = sent < records ? 1 : 0;
+    if (stats[6] !== refused) stats[6] = refused;
+    return sent;
+  };
+  const aim = () => {
+    if (!fixed) return;
+    const p = backend.getCursor();
+    if (p && p.x === fx && p.y === fy) return;
+    backend.setCursor(fx, fy);
+    backend.nudge();
+  };
+
   try {
     while (running(token)) {
-      let now = performance.now();
+      if (clicks >= maxCount) { reason = 'count'; break; }
+      const now = performance.now();
       if (now >= endAt) { reason = 'time'; break; }
 
-      if (now < due) {
-        waitUntil(token, Math.min(due, endAt), profile);
+      // Never press again before the previous release had time to be seen. The
+      // ideal timeline (due) is untouched, so the average rate stays exact.
+      const at = holdMs > 0 ? Math.max(due, lastUp + holdMs * 0.7) : due;
+      if (now < at) {
+        waitUntil(token, Math.min(at, endAt), profile);
         continue;
       }
 
-      const late = now - due;
-      if (late > maxLag) {
+      const late = now - at;
+      if (now - due > maxLag) {
         // Thread was descheduled (system stall, sleep/resume...). Skip the
         // backlog instead of firing it all at once.
         due = now;
@@ -162,47 +221,48 @@ function run(token, cfg) {
         stats[3] = late;
       }
 
-      let n = 0;
-      while (due <= now && n < MAX_BATCH) { n++; due += nextGap(); }
-      if (clicks + n > maxCount) n = maxCount - clicks;
-
-      if (cursorInGuard(fixed ? fixedPoint : null)) {
-        // Target is NOVA itself: never click our own window.
-        stats[1] += n;
-        stats[5] = 1;
-        continue;
-      }
-      if (stats[5] !== 0) stats[5] = 0;
-      if (fixed) backend.setCursor(fx, fy);
+      const blocked = wouldHitNova(fixed ? fixedPoint : null);
+      if (stats[5] !== (blocked ? 1 : 0)) stats[5] = blocked ? 1 : 0;
 
       if (holdMs > 0) {
-        // Press, hold, release — one record at a time.
-        for (let i = 0; i < n && running(token); i++) {
-          for (let k = 0; k < per; k++) {
-            backend.send(buf, 0, 1);
-            const releaseAt = performance.now() + holdMs;
-            waitUntil(token, releaseAt, profile);
-            backend.send(buf, 1, 1); // always release, even if stopping
-            if (k + 1 < per && running(token)) waitUntil(token, performance.now() + holdMs, profile);
+        const gap = nextGap();
+        due += gap;
+        if (blocked) { stats[1] += per; continue; }
+        aim();
+        const hold = cfg.pressMode === 'custom' ? holdMs : Math.min(holdMs, gap / (2 * per));
+        for (let k = 0; k < per && clicks < maxCount && running(token); k++) {
+          if (k > 0) {
+            waitUntil(token, lastUp + hold, profile);
+            if (!running(token)) break;
           }
-          clicks++;
-          stats[0] = clicks;
+          if (press(0, 1) === 1) {
+            clicks++;
+            stats[0] = clicks;
+          }
+          // Release on schedule. If the press itself went out late, shorten the
+          // hold a little rather than pushing every following click back.
+          const pressedAt = performance.now();
+          const planned = k === 0 ? at + hold : pressedAt + hold;
+          waitUntil(token, Math.max(planned, pressedAt + hold * 0.7), profile);
+          press(1, 1); // always release, even when stopping mid-press
+          lastUp = performance.now();
         }
-        // Holding pushes the schedule; never let it accumulate a backlog.
-        const after = performance.now();
-        if (due < after) due = after;
       } else {
-        backend.send(buf, 0, n * per * 2);
-        clicks += n;
+        let n = 0;
+        while (due <= now && n < MAX_BATCH) { n++; due += nextGap(); }
+        if (blocked) { stats[1] += n * per; continue; }
+        aim();
+        const pairs = Math.min(n * per, maxCount - clicks);
+        clicks += press(0, pairs * 2) >> 1;
         stats[0] = clicks;
       }
-
-      if (clicks >= maxCount) { reason = 'count'; break; }
     }
   } finally {
     stats[4] = 0;
     stats[5] = 0;
+    stats[6] = 0;
     backend.timerEnd();
+    if (Atomics.load(ctrl, 0) === 0 || running(token)) backend.boostProcess(false);
     // Release the run token if it is still ours (natural end of a run).
     const finishedOnItsOwn = Atomics.compareExchange(ctrl, 0, token, 0) === token;
     parentPort.postMessage({

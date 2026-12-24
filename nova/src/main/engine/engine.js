@@ -18,6 +18,8 @@ class Engine extends EventEmitter {
     this.info = { backend: 'loading', real: false, hiResTimer: false };
     this._samples = [];
     this._statTimer = null;
+    this.target = null;
+    this._startedAt = 0;
     this._spawnClicker();
     this._spawnHotkey();
   }
@@ -33,11 +35,18 @@ class Engine extends EventEmitter {
     });
     this.clicker.on('exit', (code) => {
       if (this._disposed) return;
-      // Self-heal: a crashed engine thread is replaced transparently.
-      this.emit('error', `Click engine exited (code ${code}); restarting.`);
       Atomics.store(this.ctrl, 0, 0);
       this._finish({ reason: 'error', clicks: this.stats[0] });
-      setTimeout(() => this._spawnClicker(), 200);
+      // Self-heal, but give up if the thread cannot start at all.
+      const now = performance.now();
+      this._crashes = (this._crashes || []).filter((t) => now - t < 30000);
+      this._crashes.push(now);
+      if (this._crashes.length > 3) {
+        this.emit('error', 'The click engine could not start. Please restart NOVA.');
+        return;
+      }
+      this.emit('error', `Click engine exited (code ${code}); restarting.`);
+      setTimeout(() => { if (!this._disposed) this._spawnClicker(); }, 200);
     });
   }
 
@@ -45,6 +54,7 @@ class Engine extends EventEmitter {
     this.hotkey = new Worker(path.join(__dirname, 'hotkey-worker.js'));
     this.hotkey.on('message', (m) => {
       if (m.type === 'down' || m.type === 'up') this.emit('hotkey', m.type);
+      else if (m.type === 'target') { this.target = m.target; this.emit('target', m.target); }
     });
     this.hotkey.on('error', (err) => this.emit('error', String(err && err.stack || err)));
   }
@@ -87,22 +97,30 @@ class Engine extends EventEmitter {
   }
 
   start(cfg) {
+    this._run(cfg, null);
+  }
+
+  /** Apply new settings to the current run without resetting its counters. */
+  restart(cfg) {
+    if (!this.active) return;
+    this._run(cfg, { clicks: this.stats[0], elapsedMs: performance.now() - this._startedAt });
+  }
+
+  _run(cfg, carry) {
     if (this.active) this._signalStop();
     this.token = (this.token % 0x3fffffff) + 1;
     Atomics.store(this.ctrl, 0, this.token);
     this.active = true;
-    this.stats[0] = 0;
-    this.stats[1] = 0;
-    this._samples = [{ t: performance.now(), c: 0 }];
-    this.clicker.postMessage({ type: 'run', token: this.token, cfg });
+    if (!carry) {
+      this.stats[0] = 0;
+      this.stats[1] = 0;
+      this._startedAt = performance.now();
+      this._samples = [{ t: this._startedAt, c: 0 }];
+    }
+    this.clicker.postMessage({ type: 'run', token: this.token, cfg: { ...cfg, carry } });
     clearInterval(this._statTimer);
     this._statTimer = setInterval(() => this._emitStats(), 100);
     this.emit('state', { running: true });
-  }
-
-  /** Restart the current run with new settings (seamless live edit). */
-  restart(cfg) {
-    if (this.active) this.start(cfg);
   }
 
   _signalStop() {
@@ -130,9 +148,10 @@ class Engine extends EventEmitter {
       clicks,
       cps,
       skipped: this.stats[1],
-      elapsedMs: this.stats[2] ? now - this.stats[2] : 0,
+      elapsedMs: now - this._startedAt,
       worstLateMs: this.stats[3],
       guarded: this.stats[5] === 1,
+      refused: this.stats[6] === 1,
     });
   }
 
@@ -146,12 +165,20 @@ class Engine extends EventEmitter {
     this.emit('state', { running: false, reason: m.reason });
   }
 
-  dispose() {
+  /** Stop, let the worker release any held button, then end the threads. */
+  async dispose() {
     this._disposed = true;
-    this._signalStop();
     clearInterval(this._statTimer);
-    this.clicker.terminate();
-    this.hotkey.terminate();
+    this._signalStop();
+    const deadline = performance.now() + 500;
+    while (this.stats[4] === 1 && performance.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    // A thread stuck inside an OS call must not keep the app from closing.
+    await Promise.race([
+      Promise.allSettled([this.clicker.terminate(), this.hotkey.terminate()]),
+      new Promise((r) => setTimeout(r, 500)),
+    ]);
   }
 }
 

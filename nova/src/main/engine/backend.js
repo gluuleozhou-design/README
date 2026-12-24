@@ -14,6 +14,7 @@ const IS_WIN = process.platform === 'win32';
 // ---- Win32 constants ------------------------------------------------------
 const INPUT_MOUSE = 0;
 const MOUSEEVENTF = {
+  MOVE: 0x0001,
   LEFTDOWN: 0x0002, LEFTUP: 0x0004,
   RIGHTDOWN: 0x0008, RIGHTUP: 0x0010,
   MIDDLEDOWN: 0x0020, MIDDLEUP: 0x0040,
@@ -68,17 +69,41 @@ function buildInputBuffer(button, pairs) {
   return buf;
 }
 
+/** Two relative moves that cancel out (+1px, -1px). */
+function buildNudgeBuffer() {
+  const buf = Buffer.alloc(INPUT_SIZE * 2);
+  for (let i = 0; i < 2; i++) {
+    const base = i * INPUT_SIZE;
+    buf.writeUInt32LE(INPUT_MOUSE, base + OFF.type);
+    buf.writeInt32LE(i === 0 ? 1 : -1, base + OFF.dx);
+    buf.writeUInt32LE(MOUSEEVENTF.MOVE, base + OFF.flags);
+    buf.writeUInt32LE(NOVA_TAG, base + OFF.extra);
+  }
+  return buf;
+}
+
+/** Bind a function that may not exist on older Windows versions. */
+function optional(lib, proto) {
+  try { return lib.func(proto); } catch (_) { return null; }
+}
+
 function loadWin32() {
   const koffi = require('koffi');
   const user32 = koffi.load('user32.dll');
   const kernel32 = koffi.load('kernel32.dll');
   const winmm = koffi.load('winmm.dll');
+  const advapi32 = koffi.load('advapi32.dll');
 
   const SendInput = user32.func('uint32_t __stdcall SendInput(uint32_t cInputs, void *pInputs, int cbSize)');
   const GetCursorPos = user32.func('int __stdcall GetCursorPos(void *lpPoint)');
   const SetCursorPos = user32.func('int __stdcall SetCursorPos(int X, int Y)');
   const GetAsyncKeyState = user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)');
   const GetSystemMetrics = user32.func('int __stdcall GetSystemMetrics(int nIndex)');
+  // POINT is passed by value; on x64 that is one 64-bit register (x low, y high).
+  const WindowFromPoint = user32.func('void * __stdcall WindowFromPoint(int64_t pt)');
+  const GetWindowThreadProcessId = user32.func('uint32_t __stdcall GetWindowThreadProcessId(void *hWnd, void *pid)');
+  const GetForegroundWindow = user32.func('void * __stdcall GetForegroundWindow()');
+  const GetWindowTextW = user32.func('int __stdcall GetWindowTextW(void *hWnd, void *str, int max)');
   const timeBeginPeriod = winmm.func('uint32_t __stdcall timeBeginPeriod(uint32_t uPeriod)');
   const timeEndPeriod = winmm.func('uint32_t __stdcall timeEndPeriod(uint32_t uPeriod)');
   const GetCurrentThread = kernel32.func('void * __stdcall GetCurrentThread()');
@@ -89,6 +114,53 @@ function loadWin32() {
     'int __stdcall SetWaitableTimer(void *hTimer, void *dueTime, int period, void *fn, void *arg, int resume)');
   const WaitForSingleObject = kernel32.func('uint32_t __stdcall WaitForSingleObject(void *h, uint32_t ms)');
   const CloseHandle = kernel32.func('int __stdcall CloseHandle(void *h)');
+
+  const GetCurrentProcess = kernel32.func('void * __stdcall GetCurrentProcess()');
+  const SetPriorityClass = kernel32.func('int __stdcall SetPriorityClass(void *hProcess, uint32_t cls)');
+  const SetProcessInformation = optional(kernel32,
+    'int __stdcall SetProcessInformation(void *hProcess, int cls, void *info, uint32_t size)');
+  const OpenProcess = kernel32.func('void * __stdcall OpenProcess(uint32_t access, int inherit, uint32_t pid)');
+  const QueryFullProcessImageNameW = kernel32.func(
+    'int __stdcall QueryFullProcessImageNameW(void *hProcess, uint32_t flags, void *name, void *size)');
+  const OpenProcessToken = advapi32.func('int __stdcall OpenProcessToken(void *hProcess, uint32_t access, void *token)');
+  const GetTokenInformation = advapi32.func(
+    'int __stdcall GetTokenInformation(int64_t token, int cls, void *info, uint32_t len, void *ret)');
+  const CloseTokenHandle = kernel32.func('int __stdcall CloseHandle(int64_t h)');
+
+  const pidBuf = Buffer.alloc(4);
+  const nudge = buildNudgeBuffer();
+
+  function windowPid(hwnd) {
+    if (!hwnd) return 0;
+    pidBuf.writeUInt32LE(0, 0);
+    GetWindowThreadProcessId(hwnd, pidBuf);
+    return pidBuf.readUInt32LE(0);
+  }
+
+  /** true / false, or null when Windows will not let us look (= more privileged). */
+  function processElevated(hProcess) {
+    const tok = Buffer.alloc(8);
+    if (!OpenProcessToken(hProcess, 0x0008 /* TOKEN_QUERY */, tok)) return null;
+    const token = tok.readBigInt64LE(0);
+    const info = Buffer.alloc(4), ret = Buffer.alloc(4);
+    const ok = GetTokenInformation(token, 20 /* TokenElevation */, info, 4, ret);
+    CloseTokenHandle(token);
+    return ok ? info.readUInt32LE(0) !== 0 : null;
+  }
+
+  // Windows 11 stops honouring 1 ms timers and lowers the CPU speed of a process
+  // whose windows are covered or minimized, which is exactly the situation while
+  // a game is in front. Opt this process out of both.
+  function disableThrottling() {
+    if (!SetProcessInformation) return false;
+    const st = Buffer.alloc(12);
+    st.writeUInt32LE(1, 0); // PROCESS_POWER_THROTTLING_CURRENT_VERSION
+    st.writeUInt32LE(0x1 | 0x4, 4); // control EXECUTION_SPEED | IGNORE_TIMER_RESOLUTION
+    st.writeUInt32LE(0, 8); // both off
+    if (SetProcessInformation(GetCurrentProcess(), 4 /* ProcessPowerThrottling */, st, 12)) return true;
+    st.writeUInt32LE(0x1, 4); // Windows 10 only knows EXECUTION_SPEED
+    return !!SetProcessInformation(GetCurrentProcess(), 4, st, 12);
+  }
 
   const point = Buffer.alloc(8);
   const due = Buffer.alloc(8);
@@ -121,6 +193,45 @@ function loadWin32() {
       return { x: point.readInt32LE(0), y: point.readInt32LE(4) };
     },
     setCursor(x, y) { SetCursorPos(x | 0, y | 0); },
+    /** Is the topmost window at this screen point one of ours? */
+    ownWindowAt(x, y) {
+      const packed = (BigInt(y | 0) << 32n) | BigInt((x | 0) >>> 0);
+      return windowPid(WindowFromPoint(packed)) === process.pid;
+    },
+    /** Tiny move that nets to zero, so apps notice a SetCursorPos jump. */
+    nudge() { SendInput(2, nudge, INPUT_SIZE); },
+    disableThrottling,
+    /** High process priority while clicking, normal otherwise. */
+    boostProcess(on) { SetPriorityClass(GetCurrentProcess(), on ? 0x80 : 0x20); },
+    selfElevated() { return processElevated(GetCurrentProcess()) === true; },
+    /** What the user is currently looking at: { own, pid, exe, title, elevated }. */
+    foreground() {
+      const hwnd = GetForegroundWindow();
+      const pid = windowPid(hwnd);
+      if (!pid) return null;
+      if (pid === process.pid) return { own: true, pid };
+      const text = Buffer.alloc(512);
+      const n = GetWindowTextW(hwnd, text, 255);
+      const title = text.toString('utf16le', 0, Math.max(0, n) * 2);
+      let exe = '';
+      let elevated = true; // cannot even be opened: more privileged than us
+      const h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, 0, pid);
+      if (h) {
+        const name = Buffer.alloc(2048), size = Buffer.alloc(4);
+        size.writeUInt32LE(1023, 0);
+        if (QueryFullProcessImageNameW(h, 0, name, size)) {
+          exe = name.toString('utf16le', 0, size.readUInt32LE(0) * 2).split('\\').pop();
+        }
+        elevated = processElevated(h) !== false;
+        CloseHandle(h);
+      }
+      return { own: false, pid, exe, title, elevated };
+    },
+    /** Raw GetAsyncKeyState: down now, or tapped since the last call. */
+    keyState(vk) {
+      const v = GetAsyncKeyState(vk);
+      return { down: (v & 0x8000) !== 0, tapped: (v & 1) !== 0 };
+    },
     keyDown(vk) { return (GetAsyncKeyState(vk) & 0x8000) !== 0; },
     swapButtons() { return GetSystemMetrics(23 /* SM_SWAPBUTTON */) !== 0; },
     timerBegin() { timeBeginPeriod(1); },
@@ -156,6 +267,13 @@ function loadMock() {
     send(_buf, _first, count) { sent += count; return count; },
     getCursor() { return { x: -99999, y: -99999 }; },
     setCursor() {},
+    ownWindowAt() { return true; },
+    nudge() {},
+    disableThrottling() { return false; },
+    boostProcess() {},
+    selfElevated() { return false; },
+    foreground() { return null; },
+    keyState() { return { down: false, tapped: false }; },
     keyDown() { return false; },
     swapButtons() { return false; },
     timerBegin() {},

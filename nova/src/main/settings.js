@@ -14,6 +14,7 @@ const LIMITS = Object.freeze({
 });
 
 const BUTTONS = ['left', 'right', 'middle', 'x1', 'x2'];
+const PRESS_MODES = ['auto', 'instant', 'custom'];
 const PRECISIONS = ['efficient', 'balanced', 'exact'];
 
 const DEFAULTS = Object.freeze({
@@ -21,7 +22,8 @@ const DEFAULTS = Object.freeze({
   clickType: 1, // 1 = single, 2 = double, 3 = triple
   intervalMs: 1000 / 15, // canonical timing value; CPS is derived from it
   jitterPct: 0,
-  holdMs: 0,
+  pressMode: 'auto', // auto = held long enough for games, instant, or custom (holdMs)
+  holdMs: 30,
   precision: 'balanced',
   position: { mode: 'cursor', x: 0, y: 0 },
   stop: { mode: 'never', count: 1000, seconds: 60 },
@@ -47,7 +49,10 @@ function sanitize(input) {
     clickType: [1, 2, 3].includes(Number(s.clickType)) ? Number(s.clickType) : d.clickType,
     intervalMs: num(s.intervalMs, d.intervalMs, LIMITS.minIntervalMs, LIMITS.maxIntervalMs),
     jitterPct: num(s.jitterPct, d.jitterPct, 0, LIMITS.maxJitter),
-    holdMs: num(s.holdMs, d.holdMs, 0, LIMITS.maxHoldMs),
+    // 1.0 settings had no pressMode: a hold time there was a deliberate choice,
+    // but its default of 0 is what games failed to see, so it becomes auto.
+    pressMode: PRESS_MODES.includes(s.pressMode) ? s.pressMode : (Number(s.holdMs) > 0 ? 'custom' : d.pressMode),
+    holdMs: Number(s.holdMs) > 0 ? num(s.holdMs, d.holdMs, 1, LIMITS.maxHoldMs) : d.holdMs,
     precision: PRECISIONS.includes(s.precision) ? s.precision : d.precision,
     position: {
       mode: pos.mode === 'fixed' ? 'fixed' : 'cursor',
