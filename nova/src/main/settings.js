@@ -101,10 +101,6 @@ class SettingsStore {
     return this.data;
   }
 
-  reset() {
-    return this.set(DEFAULTS);
-  }
-
   _scheduleSave() {
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this.flush(), 250);

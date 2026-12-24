@@ -19,6 +19,7 @@ class Engine extends EventEmitter {
     this._samples = [];
     this._statTimer = null;
     this.target = null;
+    this.elevated = false;
     this._startedAt = 0;
     this._spawnClicker();
     this._spawnHotkey();
@@ -54,6 +55,7 @@ class Engine extends EventEmitter {
     this.hotkey = new Worker(path.join(__dirname, 'hotkey-worker.js'));
     this.hotkey.on('message', (m) => {
       if (m.type === 'down' || m.type === 'up') this.emit('hotkey', m.type);
+      else if (m.type === 'elevated') this.elevated = m.elevated;
       else if (m.type === 'target') { this.target = m.target; this.emit('target', m.target); }
     });
     this.hotkey.on('error', (err) => this.emit('error', String(err && err.stack || err)));

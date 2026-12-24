@@ -14,10 +14,20 @@
 
   const BUTTON_LABEL = { left: 'Left Click', right: 'Right Click', middle: 'Middle Click', x1: 'Mouse 4 (Back)', x2: 'Mouse 5 (Forward)' };
   const PRECISION_DESC = {
-    efficient: 'Sleeps between clicks; lowest CPU. Due clicks are batched.',
-    balanced: 'Hi‑res sleep + short spin. Accurate with low CPU.',
-    exact: 'Spins the last 2.5 ms on a time‑critical thread.',
+    efficient: 'Lowest CPU use, slightly looser timing.',
+    balanced: 'Accurate timing with low CPU use.',
+    exact: 'Tightest timing, uses more CPU.',
   };
+  const AUTO_HOLD_MS = 25; // keep in step with clicker-worker.js
+  function pressDesc() {
+    if (S.pressMode === 'instant') return 'Down and up at once. Games may miss it.';
+    if (S.pressMode === 'custom') {
+      const most = 1000 / (S.holdMs * 1.7);
+      return most < cpsOf(S.intervalMs) * S.clickType ? `Too long for this CPS. Limits it to about ${fmtNum(most, 0)}.` : 'Held for the time you set.';
+    }
+    const ms = Math.min(AUTO_HOLD_MS, S.intervalMs / (2 * S.clickType));
+    return ms < 1 ? 'Instant at this speed. Too fast for games.' : `Held ${fmtNum(ms, 1)} ms so games notice it.`;
+  }
 
   // ---- formatting -----------------------------------------------------------
   function fmtNum(n, maxDec) {
@@ -80,7 +90,7 @@
     // CPS + interval
     const cps = cpsOf(S.intervalMs);
     setVal($('#in-cps'), fmtCps(cps));
-    $('#cps-hint').textContent = ' · ' + fmtInterval(S.intervalMs) + ' delay';
+    $('#cps-hint').textContent = `Every ${S.intervalMs >= 1 && S.intervalMs < 1000 ? fmtNum(S.intervalMs, 1) + ' ms' : fmtInterval(S.intervalMs)}.`;
     let rest = S.intervalMs;
     const h = Math.floor(rest / 3600000); rest -= h * 3600000;
     const m = Math.floor(rest / 60000); rest -= m * 60000;
@@ -91,7 +101,7 @@
     setVal($('#in-ms'), fmtNum(rest, 3));
 
     // Hotkey
-    if (!capturing) $('#btn-hotkey').textContent = S.hotkey.label;
+    if (!capturing) $('#hotkey-label').textContent = S.hotkey.label;
     $('#in-hotkey-enabled').checked = S.hotkey.enabled;
     $('#hotkey-desc').textContent = S.hotkey.mode === 'hold' ? 'Hold the hotkey to click.' : 'Set a hotkey to toggle.';
 
@@ -107,21 +117,22 @@
     j.style.setProperty('--p', (S.jitterPct / 90) * 100 + '%');
     $('#jitter-val').textContent = Math.round(S.jitterPct) + '%';
     $('#jitter-desc').textContent = S.jitterPct > 0
-      ? `Each gap varies ±${Math.round(S.jitterPct)}% (${fmtInterval(S.intervalMs * (1 - S.jitterPct / 100))} – ${fmtInterval(S.intervalMs * (1 + S.jitterPct / 100))}).`
-      : 'Humanize timing. Off.';
+      ? `${fmtInterval(S.intervalMs * (1 - S.jitterPct / 100))} to ${fmtInterval(S.intervalMs * (1 + S.jitterPct / 100))} between clicks.`
+      : 'Off. Every gap is the same.';
 
-    setVal($('#in-hold'), fmtNum(S.holdMs, 3));
+    setVal($('#in-hold'), fmtNum(S.holdMs, 2));
+    $('#hold-wrap').classList.toggle('off', S.pressMode !== 'custom');
+    $('#press-desc').textContent = pressDesc();
     $('#precision-desc').textContent = PRECISION_DESC[S.precision];
 
     // Position
-    $('#pos-line').classList.toggle('disabled', S.position.mode !== 'fixed');
+    $('#pos-line').classList.toggle('off', S.position.mode !== 'fixed');
     setVal($('#in-x'), String(S.position.x));
     setVal($('#in-y'), String(S.position.y));
 
     // Stop
-    $('#stop-line').classList.toggle('disabled', S.stop.mode === 'never');
-    $('#stop-count-wrap').style.display = S.stop.mode === 'time' ? 'none' : '';
-    $('#stop-time-wrap').style.display = S.stop.mode === 'time' ? '' : 'none';
+    $('#stop-count-wrap').classList.toggle('off', S.stop.mode !== 'count');
+    $('#stop-time-wrap').classList.toggle('off', S.stop.mode !== 'time');
     setVal($('#in-stop-count'), String(S.stop.count));
     setVal($('#in-stop-time'), fmtNum(S.stop.seconds, 2));
 
@@ -133,52 +144,95 @@
 
   function renderFacts() {
     const rows = [
-      ['Input', info.real ? 'Win32 SendInput (native)' : 'Simulation (not Windows)'],
-      ['Timer', info.real ? (info.hiResTimer ? 'High‑resolution waitable timer' : 'Multimedia timer (1 ms)') : 'Atomics.wait'],
-      ['Rate range', `${fmtNum(LIMITS.minCps, 3)} – ${fmtInt(LIMITS.maxCps)} CPS`],
-      ['Runtime', `Electron ${meta.electron || ''} · Chromium ${(meta.chrome || '').split('.')[0]}`],
+      ['Version', meta.version || ''],
+      ['Input', info.real ? 'Windows SendInput' : 'Simulation (not Windows)'],
+      ['Timer', info.real ? (info.hiResTimer ? 'High-resolution (under 1 ms)' : 'Standard (1 ms)') : 'Simulated'],
+      ['Range', `${fmtNum(LIMITS.minCps, 3)} to ${fmtInt(LIMITS.maxCps)} CPS`],
+      ['Rights', meta.elevated ? 'Administrator' : 'Standard user'],
     ];
-    $('#facts').innerHTML = '';
-    for (const [k, v] of rows) {
-      const d = document.createElement('div');
-      d.className = 'fact';
-      const kk = document.createElement('div'); kk.className = 'fact-k'; kk.textContent = k;
-      const vv = document.createElement('div'); vv.className = 'fact-v'; vv.textContent = v;
-      d.append(kk, vv);
-      $('#facts').appendChild(d);
-    }
-    if (meta.version) $('#about-ver').textContent = 'Version ' + meta.version;
+    $('#facts').replaceChildren(...rows.flatMap(([k, v]) => {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = k; dd.textContent = v;
+      return [dt, dd];
+    }));
   }
 
-  // ---- status ---------------------------------------------------------------
+  // ---- status & telemetry -----------------------------------------------------
   function setRunning(on) {
-    on = !!on;
-    running = on;
-    $('#btn-start').classList.toggle('running', on);
-    $('#btn-start .start-label').textContent = on ? 'Stop' : 'Start';
-    document.body.classList.toggle('running-ui', on);
-    setStatus(on ? 'running' : 'ready');
-    if (!on) $('#meter-text').textContent = lastClicks ? `${fmtInt(lastClicks)} clicks` : '';
+    running = !!on;
+    $('#btn-start .start-label').textContent = running ? 'Stop' : 'Start';
+    document.body.classList.toggle('running-ui', running);
+    window.NovaScene.setRunning(running);
+    setStatus(running ? 'running' : 'ready');
+    if (running) history.length = 0;
+    drawGraph();
   }
 
-  function setStatus(kind, text) {
-    const st = $('.status');
-    st.classList.remove('running', 'guarded', 'error');
-    if (kind !== 'ready') st.classList.add(kind);
-    $('#status-text').textContent = text || ({ running: 'Clicking', guarded: 'Over NOVA', error: 'Error', ready: 'Ready' })[kind];
+  const STATUS = { running: 'Clicking', guarded: 'Move off NOVA', error: 'Blocked', ready: 'Ready' };
+  function setStatus(kind) {
+    $('#status').className = 'status' + (kind === 'ready' ? '' : ' ' + kind);
+    $('#status-text').textContent = STATUS[kind];
   }
 
-  let lastClicks = 0;
+  function meter(cps, clicks) {
+    const b = document.createElement('b');
+    b.textContent = cps === null ? fmtInt(clicks) : fmtCps(cps);
+    $('#meter-text').replaceChildren(b, cps === null ? ' clicks last run' : ` CPS, ${fmtInt(clicks)} clicks`);
+  }
+
   function onStats(st) {
-    lastClicks = st.clicks;
     if (st.final) {
-      $('#meter-text').textContent = st.clicks ? `${fmtInt(st.clicks)} clicks` : '';
+      if (st.clicks) meter(null, st.clicks); else $('#meter-text').textContent = '';
       return;
     }
     if (!running) return;
-    $('#meter-text').textContent = `${fmtCps(st.cps)} CPS · ${fmtInt(st.clicks)}`;
-    if (st.guarded) setStatus('guarded');
-    else setStatus('running');
+    meter(st.cps, st.clicks);
+    history.push(st.cps);
+    if (history.length > 32) history.shift();
+    if (document.hasFocus()) drawGraph();
+    setStatus(st.refused ? 'error' : st.guarded ? 'guarded' : 'running');
+  }
+
+  // Idle: the small bars from the design. Running: the last seconds of CPS.
+  const history = [];
+  function drawGraph() {
+    const c = $('#graph'), k = Math.max(1, window.devicePixelRatio || 1), W = 96, H = 24;
+    if (c.width !== Math.round(W * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); }
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const fill = g.createLinearGradient(0, 0, 0, H);
+    fill.addColorStop(0, '#f1efff'); fill.addColorStop(1, running ? '#8f85ea' : '#8d8ba6');
+    g.fillStyle = fill;
+    if (!running) {
+      [8, 13, 23, 17, 13].forEach((h, i) => g.fillRect(W - 25 + i * 5.4, H - h, 3.2, h));
+      return;
+    }
+    const top = Math.max(1000 / S.intervalMs * S.clickType, ...history) * 1.06;
+    history.forEach((v, i) => {
+      const h = Math.max(1.5, (v / top) * H);
+      g.globalAlpha = 0.3 + 0.7 * (i + 1) / history.length;
+      g.fillRect(W - (history.length - i) * 3, H - h, 2, h);
+    });
+    g.globalAlpha = 1;
+  }
+
+  // Which program the clicks will go to, and whether Windows will let them in.
+  const PRETTY = { 'robloxplayerbeta.exe': 'Roblox', 'javaw.exe': 'Minecraft (Java)', 'minecraft.windows.exe': 'Minecraft' };
+  let target = null;
+  function renderTarget(t) {
+    target = t;
+    const el = $('#target');
+    el.classList.toggle('warn', !!(t && t.needsAdmin));
+    $('#btn-admin').hidden = !(t && t.needsAdmin);
+    if (!t || !(t.exe || t.title)) { el.textContent = ''; return; }
+    const exe = (t.exe || '').toLowerCase();
+    const isMc = exe !== 'javaw.exe' || /minecraft/i.test(t.title);
+    const name = (isMc && PRETTY[exe]) || t.title || t.exe;
+    const b = document.createElement('b');
+    b.textContent = name;
+    el.title = [t.title, t.exe].filter(Boolean).join('\n');
+    el.replaceChildren(t.needsAdmin ? 'Runs as admin: ' : 'Last app: ', b);
   }
 
   // ---- custom select ----------------------------------------------------------
@@ -197,13 +251,14 @@
     const open = () => {
       const r = sel.getBoundingClientRect();
       menu.style.left = r.left + 'px';
-      menu.style.top = r.bottom + 6 + 'px';
+      menu.style.top = r.bottom + 5 + 'px';
       menu.style.width = r.width + 'px';
       sel.classList.add('open');
+      sel.setAttribute('aria-expanded', 'true');
       menu.classList.add('open');
       highlight(opts().findIndex((o) => o.dataset.value === S.button));
     };
-    const close = () => { sel.classList.remove('open'); menu.classList.remove('open'); };
+    const close = () => { sel.classList.remove('open'); sel.setAttribute('aria-expanded', 'false'); menu.classList.remove('open'); };
     const choose = (v) => { close(); if (v !== S.button) patch({ button: v }); };
     sel.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -303,9 +358,9 @@
     const hold = $('#in-hold');
     commitOnEnter(hold, () => {
       const v = parseNum(hold.value);
-      if (Number.isNaN(v) || v < 0) { render(); return; }
-      if (v > 0 && v * 2 > S.intervalMs) toast('Hold is longer than half the interval — the real rate will be lower.');
-      patch({ holdMs: v });
+      if (Number.isNaN(v) || v <= 0) { render(); return; }
+      if (v * 1.7 > S.intervalMs) toast('That hold is too long for this CPS, so the real rate will be lower.');
+      patch({ holdMs: Math.max(1, v) });
     });
 
     const jit = $('#in-jitter');
@@ -367,6 +422,7 @@
   // ---- hotkey capture ---------------------------------------------------------
   function initHotkey() {
     const box = $('#btn-hotkey');
+    const label = $('#hotkey-label');
     const mods = { ctrl: false, shift: false, alt: false };
 
     function begin() {
@@ -374,7 +430,7 @@
       capturing = true;
       api.hotkeyCapture(true);
       box.classList.add('capturing');
-      box.textContent = 'Press a key…  (Esc to cancel)';
+      label.textContent = 'Press a key, or Esc';
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('mousedown', onMouse, true);
       window.addEventListener('blur', cancel);
@@ -395,7 +451,7 @@
     function commit(k, m) {
       const btnVk = window.NovaKeys.buttonVk(S.button);
       if (k.vk === btnVk) {
-        toast(`${k.name} is the button NOVA clicks — pick a different hotkey.`, true);
+        toast(`${k.name} is the button NOVA clicks. Pick a different hotkey.`, true);
         end();
         return;
       }
@@ -410,7 +466,7 @@
       if (e.code === 'Escape') { cancel(); return; }
       if (window.NovaKeys.isModifier(e.code)) {
         mods.ctrl = e.ctrlKey; mods.shift = e.shiftKey; mods.alt = e.altKey;
-        box.textContent = labelOf('…', mods);
+        label.textContent = labelOf('…', mods);
         return;
       }
       const k = window.NovaKeys.fromCode(e.code);
@@ -418,7 +474,7 @@
       commit(k, { ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey });
     }
     function onMouse(e) {
-      if (e.button === 0 && e.target === box) return; // the click that opened capture
+      if (e.button === 0 && box.contains(e.target)) return; // the click that opened capture
       const k = window.NovaKeys.fromMouse(e.button);
       e.preventDefault();
       e.stopPropagation();
@@ -431,18 +487,17 @@
 
   // ---- navigation & window ----------------------------------------------------
   function initChrome() {
-    $$('.nav-item').forEach((n) => {
-      // Chamfered outline matching the active background shape.
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'nav-outline');
-      svg.setAttribute('viewBox', '0 0 246 90');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.innerHTML = '<path d="M0 .5 H223.5 L245.5 22.5 V67.5 L223.5 89.5 H0" />';
-      n.prepend(svg);
-      n.addEventListener('click', () => {
-        $$('.nav-item').forEach((x) => x.classList.toggle('active', x === n));
-        $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + n.dataset.page));
+    const items = $$('.nav-item');
+    items.forEach((n, i) => n.addEventListener('click', () => {
+      items.forEach((x) => {
+        x.classList.toggle('active', x === n);
+        if (x === n) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
       });
+      $('#nav-glider').style.transform = `translateY(${i * 88}px)`;
+      $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + n.dataset.page));
+    }));
+    $('#btn-admin').addEventListener('click', async () => {
+      if (!(await api.restartAsAdmin())) toast('NOVA was not restarted. Windows needs your approval for that.', true);
     });
     $('#btn-min').addEventListener('click', () => api.windowAction('minimize'));
     $('#btn-close').addEventListener('click', () => api.windowAction('close'));
@@ -466,6 +521,7 @@
       if (!st.running && st.reason === 'time') toast('Finished: time limit reached.');
     });
     api.onStats(onStats);
+    api.onTarget(renderTarget);
     api.onInfo((i) => { info = i; renderFacts(); });
     api.onError((msg) => {
       setStatus('error');
@@ -478,6 +534,7 @@
     info = st.info;
     meta = st;
     render();
+    renderTarget(st.target);
     setRunning(st.running);
     if (st.platform !== 'win32') toast('Simulation mode: clicks are only sent on Windows.');
   }

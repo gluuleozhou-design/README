@@ -1,7 +1,7 @@
 {
   "name": "nova-autoclicker",
-  "version": "1.0.0",
-  "description": "NOVA \u2014 a high-precision autoclicker for Windows (Electron + native SendInput).",
+  "version": "1.1.0",
+  "description": "NOVA - a high-precision autoclicker for Windows (Electron + native SendInput).",
   "author": "NOVA",
   "license": "UNLICENSED",
   "private": true,

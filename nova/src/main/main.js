@@ -4,17 +4,14 @@
 const path = require('path');
 const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
 const { Engine } = require('./engine/engine');
-const { SettingsStore, LIMITS } = require('./settings');
+const { SettingsStore, LIMITS, DEFAULTS } = require('./settings');
+const { relaunchElevated } = require('./elevate');
 
 const IS_WIN = process.platform === 'win32';
 const RENDERER = path.join(__dirname, '..', 'renderer');
-const BASE_W = 1000;
-const BASE_H = 640;
+const BASE_W = 1086;
+const BASE_H = 701;
 
-// The engine thread already runs at elevated priority; keep Chromium from
-// throttling the main process when NOVA is in the background.
-app.commandLine.appendSwitch('disable-renderer-backgrounding');
-app.commandLine.appendSwitch('disable-background-timer-throttling');
 if (IS_WIN) app.setAppUserModelId('app.nova.autoclicker');
 
 if (!app.requestSingleInstanceLock()) {
@@ -36,6 +33,7 @@ function send(channel, payload) {
 function engineConfig(s) {
   return {
     button: s.button,
+    pressMode: s.pressMode,
     clickType: s.clickType,
     intervalMs: s.intervalMs,
     jitterPct: s.jitterPct,
@@ -97,7 +95,6 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
-      backgroundThrottling: false,
     },
   });
 
@@ -207,10 +204,24 @@ function openPickers() {
 
 // ---- IPC -------------------------------------------------------------------
 
+/** Save, apply window/hotkey changes, and restart a run only if it is affected. */
+function applySettings(next) {
+  const before = JSON.stringify(engineConfig(store.get()));
+  const s = store.set(next);
+  engine.setHotkey(s.hotkey);
+  applyWindowSettings(s);
+  updateGuard();
+  const cfg = engineConfig(s);
+  if (JSON.stringify(cfg) !== before) engine.restart(cfg);
+  return s;
+}
+
 function publicState() {
   return {
     settings: store.get(),
     info: engine.info,
+    target: engine.target,
+    elevated: engine.elevated,
     running: engine.active,
     limits: LIMITS,
     version: app.getVersion(),
@@ -233,21 +244,20 @@ function registerIpc() {
       stop: { ...prev.stop, ...(patch && patch.stop) },
       hotkey: { ...prev.hotkey, ...(patch && patch.hotkey) },
     };
-    const s = store.set(merged);
-    engine.setHotkey(s.hotkey);
-    applyWindowSettings(s);
-    updateGuard();
-    engine.restart(engineConfig(s));
-    return s;
+    return applySettings(merged);
   });
 
-  ipcMain.handle('nova:reset-settings', () => {
-    const s = store.reset();
-    engine.setHotkey(s.hotkey);
-    applyWindowSettings(s);
-    updateGuard();
-    engine.restart(engineConfig(s));
-    return s;
+  ipcMain.handle('nova:reset-settings', () => applySettings(DEFAULTS));
+
+  ipcMain.handle('nova:restart-admin', () => {
+    stopClicking();
+    store.flush();
+    app.releaseSingleInstanceLock(); // let the elevated copy in
+    let ok = false;
+    try { ok = relaunchElevated(); } catch (err) { console.error('[nova] elevate:', err); }
+    if (ok) setTimeout(() => app.quit(), 50);
+    else app.requestSingleInstanceLock();
+    return ok;
   });
 
   ipcMain.on('nova:start', () => startClicking());
@@ -289,6 +299,7 @@ app.whenReady().then(() => {
     updateGuard();
   });
   engine.on('stats', (st) => send('nova:stats', st));
+  engine.on('target', (t) => send('nova:target', t));
   engine.on('info', (info) => send('nova:info', info));
   engine.on('error', (msg) => {
     lastError = msg;
@@ -313,9 +324,14 @@ app.whenReady().then(() => {
   screen.on('display-removed', updateGuard);
 });
 
-app.on('before-quit', () => {
-  if (engine) engine.dispose();
-  if (store) store.flush();
+let closing = false;
+app.on('before-quit', (e) => {
+  if (closing || !engine) return;
+  // Give the engine a moment to release a held mouse button first.
+  e.preventDefault();
+  closing = true;
+  store.flush();
+  engine.dispose().finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {

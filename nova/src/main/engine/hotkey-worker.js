@@ -46,6 +46,7 @@ setInterval(() => {
 // normal process may not click into one that runs as administrator.
 if (backend.real) {
   const selfElevated = backend.selfElevated();
+  parentPort.postMessage({ type: 'elevated', elevated: selfElevated });
   let last = '';
   setInterval(() => {
     let t = null;
