@@ -85,8 +85,11 @@ const press = (title, id, ms = 30000) => L.eventually(() => L.ps(`Add-Type -Name
     [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
     [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
-  $h = [W.U]::FindWindow('#32770', '${title}'); $b = [W.U]::GetDlgItem($h, ${id})
-  if ($h -ne [IntPtr]::Zero -and $b -ne [IntPtr]::Zero -and [W.U]::IsWindowEnabled($b)) { [void][W.U]::PostMessage($h, 0x111, [IntPtr]${id}, $b); 'ok' }`) === 'ok', ms, 500);
+  foreach ($t in '${title}', '${title} ') { # some installer pages add a space to the title
+    $h = [W.U]::FindWindow('#32770', $t); $b = [W.U]::GetDlgItem($h, ${id})
+    if ($h -ne [IntPtr]::Zero -and $b -ne [IntPtr]::Zero -and [W.U]::IsWindowEnabled($b)) { [void][W.U]::PostMessage($h, 0x111, [IntPtr]${id}, $b); 'ok'; break } }`) === 'ok', ms, 500);
+
+const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindowTitle.Trim() -eq '${title}' }).Count`) !== '0';
 
 (async () => {
   const phys = L.physical();
@@ -97,7 +100,7 @@ const press = (title, id, ms = 30000) => L.eventually(() => L.ps(`Add-Type -Name
   await r.step('the installer shows its options and installs', async () => {
     const p = spawn(setup, [], { stdio: 'ignore' });
     const exited = new Promise((res) => { p.on('exit', () => res('exited')); });
-    await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq 'DUO Setup').Count`) !== '0', 30000, 500);
+    assert.ok(await L.eventually(() => windowOpen('DUO Setup'), 30000, 500), 'no installer window');
     await L.wait(800);
     desktopShot('installer-1-options');
     assert.ok(await press('DUO Setup', 1), 'no Install button');
@@ -109,6 +112,7 @@ const press = (title, id, ms = 30000) => L.eventually(() => L.ps(`Add-Type -Name
     assert.ok(await L.eventually(running, 15000), '"Run DUO" did not start the app');
     await kill();
   }, 150000);
+  spawnSync('taskkill', ['/F', '/IM', path.basename(setup)]); // only finds something if the step above failed
 
   await r.step('files, shortcuts, service and permissions are right', async () => {
     for (const f of [exe, desktop, startMenu, path.join(dir, 'resources', 'bin', 'wireguard.exe'), path.join(dir, 'licenses', 'README.txt')]) assert.ok(fs.existsSync(f), `${f} missing`);
@@ -317,11 +321,10 @@ const press = (title, id, ms = 30000) => L.eventually(() => L.ps(`Add-Type -Name
     await kill();
     spawn(path.join(dir, 'Uninstall DUO.exe'), [], { stdio: 'ignore', detached: true });
     const title = 'DUO Uninstall';
-    await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq '${title}').Count`) !== '0', 30000, 500);
+    assert.ok(await L.eventually(() => windowOpen(title), 30000, 500), 'no uninstaller window');
     await L.wait(800);
     desktopShot('uninstaller-1');
     assert.ok(await press(title, 1), 'no Uninstall button');
-    assert.ok(await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq '${title}').Count`) !== '0', 30000, 500));
     await L.wait(4000);
     desktopShot('uninstaller-2-question');
     assert.ok(await press(title, 6, 60000), 'no question about saved servers'); // Yes
