@@ -1,0 +1,2 @@
+# The same bytes on every system, so builds match wherever they are made.
+* text=auto eol=lf

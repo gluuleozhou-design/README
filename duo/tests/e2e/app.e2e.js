@@ -272,6 +272,7 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     await shot('12-about');
     await page.click('button:has-text("Set up your own server")');
     await page.waitForSelector('.guide h2');
+    assert.equal(await page.locator('.guide h1').count(), 0, 'the title is shown twice');
     await shot('13-guide');
     await page.click('.modal button:has-text("Close")');
     return v;

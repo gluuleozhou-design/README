@@ -44,7 +44,7 @@ const ctx = {
     const text = await attempt(duo.guide(id));
     if (!text) return;
     await modal(id === 'remote' ? 'Using a remote server' : 'Set up your own server', (close) => [
-      h('div', { class: 'guide', tabIndex: 0, autofocus: true }, markdown(text.replace(/^# .*\n/, '')),
+      h('div', { class: 'guide', tabIndex: 0, autofocus: true }, markdown(text.replace(/^# .*\r?\n/, '')),
         id === 'remote' && button('Open Proton VPN’s instructions', () => attempt(duo.openLink('protonConfigs')), { icon: 'link' })),
       h('div', { class: 'actions' }, button('Close', () => close()))], { wide: true });
   },
