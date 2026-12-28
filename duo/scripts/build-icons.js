@@ -31,6 +31,39 @@ function ico(images) {
   return Buffer.concat([head, ...images.map((i) => i.png)]);
 }
 
+/** The installer needs an uncompressed 24-bit bitmap. */
+async function bmp(page, file, w, height, source) {
+  await page.setViewportSize({ width: w, height });
+  await page.setContent(`<style>*{margin:0}</style><canvas width="${w}" height="${height}"></canvas>`);
+  const px = Buffer.from(await page.evaluate(async ([svgText, cw, ch]) => {
+    const img = new Image();
+    img.src = `data:image/svg+xml,${encodeURIComponent(svgText)}`;
+    await img.decode();
+    const c = document.querySelector('canvas').getContext('2d');
+    c.drawImage(img, 0, 0, cw, ch);
+    return [...c.getImageData(0, 0, cw, ch).data];
+  }, [source, w, height]));
+  const row = Math.ceil((w * 3) / 4) * 4;
+  const b = Buffer.alloc(54 + row * height);
+  b.write('BM');
+  b.writeUInt32LE(b.length, 2);
+  b.writeUInt32LE(54, 10);
+  b.writeUInt32LE(40, 14);
+  b.writeInt32LE(w, 18);
+  b.writeInt32LE(height, 22);
+  b.writeUInt16LE(1, 26);
+  b.writeUInt16LE(24, 28);
+  b.writeUInt32LE(row * height, 34);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < w; x++) {
+      const from = (y * w + x) * 4;
+      const to = 54 + (height - 1 - y) * row + x * 3;
+      b[to] = px[from + 2]; b[to + 1] = px[from + 1]; b[to + 2] = px[from];
+    }
+  }
+  fs.writeFileSync(file, b);
+}
+
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -52,5 +85,6 @@ function ico(images) {
   }
   fs.writeFileSync(path.join(out, 'logo.svg'), svg(mark('#12A875', '#087A50')));
   fs.writeFileSync(path.join(out, 'logo-mono.svg'), svg(mark('currentColor', 'currentColor')));
+  await bmp(page, path.join(out, '..', 'installer', 'sidebar.bmp'), 164, 314, `<svg xmlns="http://www.w3.org/2000/svg" width="164" height="314" viewBox="0 0 164 314"><rect width="164" height="314" fill="#080C0A"/><path d="M0 214C70 200 130 164 164 108V206C120 200 64 240 34 314H0Z" fill="#101713"/><path d="M0 214C70 200 130 164 164 108M164 206C120 200 64 240 34 314" fill="none" stroke="#24352B"/><g transform="translate(50 62) scale(2)">${mark('#12A875', '#087A50')}</g></svg>`);
   await browser.close();
 })();

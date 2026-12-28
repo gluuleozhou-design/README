@@ -58,9 +58,10 @@ export function overview(ctx) {
   const server = h('select', { 'aria-label': 'Selected server', onchange: () => ctx.select(server.value) });
   const add = button('Add a server', () => ctx.wizard(ctx.mode()), { icon: 'plus', kind: 'link' });
   const chart = trafficChart();
+  const dot = h('i', { class: 'dot' });
   const bar = h('section', { class: 'bar card' },
     h('div', { class: 'cell' }, icon('home', 26), h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Connection mode'), mode)),
-    h('div', { class: 'cell' }, h('i', { class: 'dot' }), h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Selected server'), server, add)),
+    h('div', { class: 'cell' }, dot, h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Selected server'), server, add)),
     chart.el);
 
   const el = h('div', { class: 'overview' }, dialBox, info, bar);
@@ -130,6 +131,8 @@ export function overview(ctx) {
     const sel = ctx.selected();
     if (sel && server.value !== sel.id) server.value = sel.id;
     const busy = ['connecting', 'disconnecting'].includes(st);
+    const mine = sel && sel.id === vpn.profileId;
+    dot.className = `dot ${mine && st === 'connected' ? 'on' : mine && busy ? 'busy' : ''}`;
     mode.disabled = busy; server.disabled = busy;
 
     setNotice(pickNotice(ctx, sel, st, vpn));
@@ -170,7 +173,7 @@ function trafficChart() {
   const svg = s('svg', { viewBox: '0 0 200 44', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Traffic through the VPN over the last 60 seconds' },
     s('path', { class: 'base', d: 'M0 43.500H200' }), area, line, cursor);
   const value = h('span', { class: 'chart-value' });
-  const el = h('div', { class: 'cell chart' }, h('div', { class: 'chart-head' }, h('span', { class: 'eyebrow' }, 'Traffic, last 60 s'), value), svg);
+  const el = h('div', { class: 'cell chart' }, h('div', { class: 'chart-head' }, h('span', { class: 'eyebrow' }, 'Traffic, 60 s'), value), svg);
   let data = [];
   let live = false;
   let hover = null;

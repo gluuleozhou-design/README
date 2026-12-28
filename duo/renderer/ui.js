@@ -59,8 +59,13 @@ export function button(label, onclick, { kind = 'secondary', icon: ic, ...rest }
 
 export function toast(text, kind = 'ok') {
   const t = h('div', { class: `toast ${kind}` }, icon(kind === 'ok' ? 'check' : 'alert', 17), text);
-  document.getElementById('toasts').append(t);
-  setTimeout(() => t.remove(), 4500);
+  const box = document.getElementById('toasts');
+  if (kind === 'ok') for (const old of box.querySelectorAll('.ok')) old.remove();
+  box.append(t);
+  // Shown again each time, so it always sits above an open dialog.
+  if (box.matches(':popover-open')) box.hidePopover();
+  box.showPopover();
+  setTimeout(() => { t.remove(); if (!box.childElementCount) box.hidePopover(); }, kind === 'ok' ? 4500 : 8000);
 }
 
 /** Runs a call to the main process and shows expected problems in words. */

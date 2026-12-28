@@ -1,4 +1,4 @@
-import { h, icon, button, modal, attempt, toast } from './ui.js';
+import { h, icon, button, modal, toast } from './ui.js';
 
 /** Setup in three steps: type, profile file, name. Resolves with the new profile. */
 export function wizard(ctx, type) {
@@ -50,9 +50,14 @@ export function wizard(ctx, type) {
       const access = h('select', {}, h('option', { value: 'unspecified' }, 'Not sure'), h('option', { value: 'free' }, 'Free to use'), h('option', { value: 'paid' }, 'Paid'));
       const save = async () => {
         if (!form.reportValidity()) return;
-        const p = await attempt(window.duo.saveProfile({ token, name: name.value, type, location: location.value, provider: type === 'remote' ? provider.value : '', access: type === 'remote' ? access.value : 'unspecified' }));
-        if (p) { toast(`${p.name} was added`); close(p); }
+        error.hidden = true;
+        let p;
+        try { p = await window.duo.saveProfile({ token, name: name.value, type, location: location.value, provider: type === 'remote' ? provider.value : '', access: type === 'remote' ? access.value : 'unspecified' }); } catch { p = { error: { detail: 'The server could not be saved. Diagnostics has the details.' } }; }
+        if (p.error) { error.textContent = p.error.detail; error.hidden = false; return; }
+        close(p);
+        toast(`${p.name} was added`);
       };
+      const error = h('p', { class: 'inline-error', role: 'alert', hidden: true });
       const form = h('form', { onsubmit: (e) => { e.preventDefault(); save(); } },
         field('Name', name),
         field('Location (optional)', location, 'A label for you. DUO does not verify it.'),
@@ -63,6 +68,7 @@ export function wizard(ctx, type) {
           h('dt', {}, 'Traffic'), h('dd', {}, summary.fullTunnel ? 'All internet traffic uses the VPN' : `Only ${summary.routes.slice(0, 3).join(', ')}${summary.routes.length > 3 ? ' and more' : ''}`),
           h('dt', {}, 'DNS'), h('dd', {}, summary.dns.join(', ') || 'None in this profile')),
         ...summary.warnings.map((w) => h('p', { class: 'warning' }, icon('alert', 18), w)),
+        error,
         h('div', { class: 'actions' }, button('Back', () => fill(source())), h('button', { type: 'submit', class: 'btn primary' }, 'Save server')));
       return [h('p', { class: 'success' }, icon('check', 18), 'This is a valid WireGuard profile.'), form];
     };

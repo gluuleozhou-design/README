@@ -206,7 +206,7 @@ async function diagnostics() {
     { ok: fs.existsSync(path.join(bin, 'wireguard.exe')), label: 'WireGuard engine', value: `Official WireGuard for Windows ${ENGINE_VERSION}` },
     { ok: safeStorage.isEncryptionAvailable(), label: 'Secure storage', value: safeStorage.isEncryptionAvailable() ? 'Windows data protection is available' : 'Not available. DUO will not store private keys.' },
     { ok: enet.isOnline(), label: 'Network', value: enet.isOnline() ? 'This PC is online' : 'No network connection' },
-    { ok: !remote?.otherTunnels?.length, label: 'Other WireGuard tunnels', value: remote?.otherTunnels?.length ? `${remote.otherTunnels.length} running outside DUO. They can conflict.` : remote ? 'None' : 'Unknown' },
+    { ok: remote ? !remote.otherTunnels?.length : null, label: 'Other WireGuard tunnels', value: remote?.otherTunnels?.length ? `${remote.otherTunnels.length} running outside DUO. They can conflict.` : remote ? 'None' : 'Unknown' },
   ];
   return {
     checks,
@@ -223,7 +223,7 @@ async function report() {
   const text = [
     `DUO ${app.getVersion()} diagnostics`,
     `Windows ${os.release()} ${process.arch}, Electron ${v.electron}, Chromium ${v.chrome}, Node ${v.node}`,
-    '', 'Checks', ...d.checks.map((c) => `  [${c.ok ? 'ok' : '!!'}] ${c.label}: ${c.value}`),
+    '', 'Checks', ...d.checks.map((c) => `  [${c.ok === null ? '--' : c.ok ? 'ok' : '!!'}] ${c.label}: ${c.value}`),
     '', `State: ${d.tunnel.state}, tunnel ${d.tunnel.active ? 'active' : 'inactive'}, routing ${JSON.stringify(d.tunnel.routing)}`,
     `Settings: ${JSON.stringify(settings.all())}`,
     `Profiles: ${profiles.list().length}`,

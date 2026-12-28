@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+screenshots/
 *.log
 # Go sources live in cmd/; the repository-wide ignore of bin/ does not affect them.
 !vpn/engine/cmd/

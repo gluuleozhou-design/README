@@ -15,11 +15,12 @@
     "test": "node --test --test-timeout=15000 --test-force-exit --test-reporter=dot tests/unit/*.test.js",
     "engine": "node scripts/build-engine.js",
     "icons": "node scripts/build-icons.js",
-    "dist": "node scripts/build-engine.js && electron-builder --win nsis --x64 --publish never"
+    "dist": "node scripts/build-engine.js && node scripts/collect-licenses.js && electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",
     "electron": "45.8.2",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
   }
 }

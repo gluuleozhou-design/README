@@ -1,0 +1,62 @@
+appId: app.duo.desktop
+productName: DUO
+copyright: DUO
+
+directories:
+  output: dist
+  buildResources: assets
+
+# The app has no runtime npm dependencies; only these files are shipped.
+files:
+  - package.json
+  - main/**
+  - preload/**
+  - renderer/**
+  - vpn/*.js
+  - networking/**
+  - server-management/**
+  - assets/*.png
+  - docs/*.md
+extraResources:
+  - { from: build/bin, to: bin, filter: ['*.exe'] }
+extraFiles:
+  - { from: build/licenses, to: licenses }
+asar: true
+publish: null
+electronLanguages: [en-US]
+
+# Switches off Electron features that could be used to run other code as DUO.
+electronFuses:
+  runAsNode: false
+  enableNodeCliInspectArguments: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: assets/icon.ico
+  # The app itself never runs elevated. Only the installer asks, once.
+  requestedExecutionLevel: asInvoker
+
+nsis:
+  artifactName: DUO-Setup.${ext}
+  oneClick: false
+  perMachine: true
+  # The helper runs as SYSTEM, so its folder must be one that only
+  # administrators can write to. It is therefore always Program Files.
+  allowToChangeInstallationDirectory: false
+  include: installer/installer.nsh
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerSidebar: installer/sidebar.bmp
+  uninstallerSidebar: installer/sidebar.bmp
+  uninstallDisplayName: DUO
+  shortcutName: DUO
+  createStartMenuShortcut: true
+  # Offered as a choice by installer.nsh instead.
+  createDesktopShortcut: false
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  packElevateHelper: false

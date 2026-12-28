@@ -206,7 +206,7 @@ export function diagnostics(ctx) {
     const d = await attempt(window.duo.diagnostics());
     if (!d?.checks) return;
     const t = d.tunnel;
-    checks.replaceChildren(...d.checks.map((c) => line(c.ok ? 'pass' : 'fail', c.label, c.value)),
+    checks.replaceChildren(...d.checks.map((c) => line(c.ok === null ? 'info' : c.ok ? 'pass' : 'fail', c.label, c.value)),
       line('info', 'Tunnel', t.active ? `Active. Last handshake ${t.lastHandshake ? `${Math.round((Date.now() - t.lastHandshake) / 1000)} s ago` : 'none yet'}. Internet route: IPv4 ${t.routing?.v4 ?? 'unknown'}, IPv6 ${t.routing?.v6 ?? 'unknown'}.` : 'Not active'),
       line('info', 'Network adapters', d.adapters.map((a) => a.name).join(', ') || 'Unknown'));
     const end = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;

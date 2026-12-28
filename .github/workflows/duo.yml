@@ -52,3 +52,35 @@ jobs:
       - run: go build -o ../../build/test/ ./cmd/duo-testserver
         working-directory: duo/vpn/engine
       - run: node tests/e2e/engine.e2e.js build/test/duo-testserver.exe
+
+  app:
+    name: Installer and app on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: duo/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: duo/vpn/engine/go.sum
+      - run: npm ci
+      - run: npm run dist
+      - run: go build -o ../../build/test/ ./cmd/duo-testserver
+        working-directory: duo/vpn/engine
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DUO-Setup
+          path: duo/dist/DUO-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+      - run: node tests/e2e/app.e2e.js dist/DUO-Setup.exe build/test/duo-testserver.exe screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: duo/screenshots
