@@ -27,7 +27,7 @@ export function overview(ctx) {
     down, up,
     s('path', { class: 'glyph', d: 'M187 25v12M183 33l4 4 4-4' }),
     s('path', { class: 'glyph', d: 'M163 37V25M159 29l4-4 4 4' }),
-    circle(128, 'ticks'),
+    circle(128, 'ticks', { 'stroke-dashoffset': -2.65 }), // no dash may cross a quarter point
     circle(114, 'state-ring'),
     circle(114, 'sweep', { 'stroke-dasharray': '70 290' }),
     marker);

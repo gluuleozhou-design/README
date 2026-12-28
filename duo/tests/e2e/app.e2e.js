@@ -79,11 +79,14 @@ async function add(type, name, location, conf, extra = {}) {
 }
 const pick = async (name) => { await go('Overview'); await page.selectOption('[aria-label="Selected server"]', { label: name }); };
 
-/** Moves an installer window forward by pressing its default button. */
-const press = (id) => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
+/** Presses button `id` in an installer window, once it is there and enabled. */
+const press = (title, id, ms = 30000) => L.eventually(() => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+    [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+    [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
-  $h = [W.U]::FindWindow('#32770', 'DUO Setup'); if ($h -eq [IntPtr]::Zero) { 'none' } else { [void][W.U]::PostMessage($h, 0x111, [IntPtr]${id}, [IntPtr]::Zero); 'ok' }`);
+  $h = [W.U]::FindWindow('#32770', '${title}'); $b = [W.U]::GetDlgItem($h, ${id})
+  if ($h -ne [IntPtr]::Zero -and $b -ne [IntPtr]::Zero -and [W.U]::IsWindowEnabled($b)) { [void][W.U]::PostMessage($h, 0x111, [IntPtr]${id}, $b); 'ok' }`) === 'ok', ms, 500);
 
 (async () => {
   const phys = L.physical();
@@ -93,16 +96,17 @@ const press = (id) => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
 
   await r.step('the installer shows its options and installs', async () => {
     const p = spawn(setup, [], { stdio: 'ignore' });
-    const exited = new Promise((res) => { p.on('exit', res); });
-    assert.equal(await L.eventually(() => (press(0) === 'ok' ? 1 : 0), 30000, 1000), 1, 'no installer window');
-    await L.wait(1500);
+    const exited = new Promise((res) => { p.on('exit', () => res('exited')); });
+    await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq 'DUO Setup').Count`) !== '0', 30000, 500);
+    await L.wait(800);
     desktopShot('installer-1-options');
-    press(1);
+    assert.ok(await press('DUO Setup', 1), 'no Install button');
     assert.ok(await L.eventually(() => L.serviceState('DUOHelper') === 'STOPPED' && fs.existsSync(startMenu), 90000, 1000), 'service or Start menu entry missing');
-    await L.wait(2500);
+    await L.wait(2000);
     desktopShot('installer-2-finish');
-    press(2); // closes the finish page without starting DUO
-    assert.notEqual(await Promise.race([exited, L.wait(15000).then(() => 'open')]), 'open');
+    assert.ok(await press('DUO Setup', 1), 'no Finish button');
+    assert.equal(await Promise.race([exited, L.wait(15000).then(() => 'open')]), 'exited');
+    assert.ok(await L.eventually(running, 15000), '"Run DUO" did not start the app');
     await kill();
   }, 150000);
 
@@ -174,13 +178,14 @@ const press = (id) => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
     assert.match((await L.httpGet(HIDDEN)).body, /^full 10\.66\.0\.2:/);
     assert.equal(await status(), 'Connected');
     assert.equal(await row('Routing'), 'All traffic');
-    for (let i = 0; i < 6; i++) { for (let j = 0; j <= i % 3; j++) await L.httpGet(`${HIDDEN}bytes`); await L.wait(900); }
+    const speeds = [];
+    for (let i = 0; i < 6; i++) { for (let j = 0; j <= i % 3; j++) await L.httpGet(`${HIDDEN}bytes`); await L.wait(500); speeds.push(await row('Download')); }
     await L.eventually(async () => !(await row('Ping')).startsWith('--'), 8000);
-    assert.match(await row('Download'), /[1-9].* [kMG]bps/);
+    assert.ok(speeds.some((v) => /^[\d.]+ [MG]bps$/.test(v)), `download speeds shown: ${speeds}`);
     assert.match(await row('Ping'), /^[\d.]+ ms/);
     await page.mouse.move(5, 400);
     await shot('05-protected');
-    return `${await row('Download')} down, ping ${await row('Ping')}`;
+    return `${speeds.join(', ')} down, ping ${await row('Ping')}`;
   }, 45000);
 
   await r.step('the leak check runs from Diagnostics', async () => {
@@ -292,7 +297,7 @@ const press = (id) => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
   await r.step('uninstalling while connected with the kill switch on leaves nothing behind', async () => {
     await browser.close().catch(() => {});
     execFileSync(path.join(dir, 'Uninstall DUO.exe'), ['/S'], { stdio: 'inherit' });
-    assert.ok(await L.eventually(() => !fs.existsSync(dir), 90000, 1000), `left in ${dir}: ${fs.existsSync(dir) && fs.readdirSync(dir)}`);
+    assert.ok(await L.eventually(() => !fs.existsSync(dir), 90000, 1000), `left in ${dir}: ${fs.existsSync(dir) && fs.readdirSync(dir)}; open windows: ${L.ps("(Get-Process | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle) -join ', '")}`);
     assert.equal(running(), false);
     for (const s of ['DUOHelper', 'WireGuardTunnel$DUO', 'wireguard']) assert.equal(L.serviceState(s), 'absent', s);
     assert.equal(fs.existsSync(startMenu), false);
@@ -303,6 +308,28 @@ const press = (id) => L.ps(`Add-Type -Namespace W -Name U -MemberDefinition '
     assert.equal(await L.tcp('www.microsoft.com', 443), true, 'internet must work after uninstalling');
     assert.ok(fs.existsSync(path.join(data, 'servers.dat')), 'a silent uninstall keeps saved servers');
   }, 150000);
+
+  await r.step('installed again, saved servers are still there; the uninstaller can delete them', async () => {
+    execFileSync(setup, ['/S'], { stdio: 'inherit' });
+    assert.ok(fs.existsSync(desktop), 'a new installation adds the desktop shortcut');
+    await launch();
+    assert.equal(await row('Server'), 'Home Network');
+    await kill();
+    spawn(path.join(dir, 'Uninstall DUO.exe'), [], { stdio: 'ignore', detached: true });
+    const title = 'DUO Uninstall';
+    await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq '${title}').Count`) !== '0', 30000, 500);
+    await L.wait(800);
+    desktopShot('uninstaller-1');
+    assert.ok(await press(title, 1), 'no Uninstall button');
+    assert.ok(await L.eventually(() => L.ps(`@(Get-Process | Where-Object MainWindowTitle -eq '${title}').Count`) !== '0', 30000, 500));
+    await L.wait(4000);
+    desktopShot('uninstaller-2-question');
+    assert.ok(await press(title, 6, 60000), 'no question about saved servers'); // Yes
+    assert.ok(await L.eventually(() => !fs.existsSync(dir), 60000, 1000));
+    assert.equal(fs.existsSync(data), false, 'saved data should be gone');
+    assert.ok(await press(title, 1), 'no Finish button');
+    assert.equal(L.serviceState('DUOHelper'), 'absent');
+  }, 200000);
 
   full.stop(); split.stop();
   r.finish();
