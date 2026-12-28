@@ -1,0 +1,37 @@
+name: DUO
+
+on:
+  push:
+    paths: ['duo/**', '.github/workflows/duo.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duo-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: duo
+
+jobs:
+  engine:
+    name: VPN engine on Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: duo/vpn/engine/go.sum
+      - run: npm test
+      - run: go test ./...
+        working-directory: duo/vpn/engine
+      - run: node scripts/build-engine.js
+      - run: go build -o ../../build/test/ ./cmd/duo-testserver
+        working-directory: duo/vpn/engine
+      - run: node tests/e2e/engine.e2e.js build/test/duo-testserver.exe

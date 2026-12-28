@@ -1,0 +1,18 @@
+{
+  "name": "duo-vpn",
+  "productName": "DUO",
+  "version": "1.0.0",
+  "description": "Personal hybrid VPN for Windows, built on WireGuard.",
+  "author": "DUO",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main/index.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-reporter=dot tests/unit/*.test.js",
+    "engine": "node scripts/build-engine.js",
+    "icons": "node scripts/build-icons.js",
+    "dist": "node scripts/build-engine.js && electron-builder --win nsis --x64 --publish never"
+  }
+}
