@@ -84,22 +84,25 @@ class HelperClient extends EventEmitter {
   #dial() {
     return new Promise((resolve, reject) => {
       const s = net.connect(this.pipe);
+      const fail = (e) => {
+        clearTimeout(timer);
+        if (this.socket === s) this.socket = null;
+        s.destroy();
+        reject(e);
+      };
       // A busy pipe makes Windows queue the connection silently.
-      const timer = setTimeout(() => s.destroy(Object.assign(new Error('busy'), { code: 'EBUSY' })), 5000);
-      s.once('error', (e) => { clearTimeout(timer); reject(e); });
+      const timer = setTimeout(() => fail(Object.assign(new Error('busy'), { code: 'EBUSY' })), 5000);
+      s.once('error', fail);
       s.once('connect', () => {
         this.#attach(s);
         // The helper hangs up at once on programs it does not recognise, so
         // being connected only counts after it has said hello.
-        this.request('hello', undefined, 5000).then((hello) => {
+        this.request('hello', undefined, 4000).then((hello) => {
           clearTimeout(timer);
+          s.off('error', fail);
           this.version = hello.version;
           resolve();
-        }, (e) => {
-          clearTimeout(timer);
-          s.destroy();
-          reject(e);
-        });
+        }, fail);
       });
     });
   }

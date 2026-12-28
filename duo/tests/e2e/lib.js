@@ -97,7 +97,9 @@ function dnsQuery(server, localAddress, timeout = 2500) {
   });
 }
 
-const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' }).trim();
+// CI starts us from PowerShell 7, whose module path breaks Windows PowerShell.
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'));
+const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', env }).trim();
 const serviceState = (name) => {
   const r = spawnSync('sc.exe', ['query', name], { encoding: 'utf8' });
   return r.status === 1060 ? 'absent' : /STATE\s+:\s+\d+\s+(\w+)/.exec(r.stdout)?.[1] ?? `error ${r.status}`;

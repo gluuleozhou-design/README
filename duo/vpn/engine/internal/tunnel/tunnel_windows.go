@@ -670,6 +670,46 @@ func (e *Engine) EngineLog(lines int) []string {
 	return keep
 }
 
+// removeDeadDriverEntry deletes the "wireguard" driver registration that
+// Windows keeps after the driver package is gone. It is left alone if the
+// driver file still exists or the driver is loaded.
+func removeDeadDriverEntry() error {
+	m, err := mgr.Connect()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService("wireguard")
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	defer s.Close()
+	st, err := s.Query()
+	if err != nil {
+		return err
+	}
+	c, err := s.Config()
+	if err != nil {
+		return err
+	}
+	winDir, err := windows.GetSystemWindowsDirectory()
+	if err != nil {
+		return err
+	}
+	file := strings.TrimPrefix(c.BinaryPathName, `\??\`)
+	if rest, ok := strings.CutPrefix(strings.ToLower(file), `\systemroot\`); ok {
+		file = filepath.Join(winDir, rest)
+	} else if !filepath.IsAbs(file) {
+		file = filepath.Join(winDir, file)
+	}
+	if _, err := os.Stat(file); st.State != svc.Stopped || !os.IsNotExist(err) {
+		return fmt.Errorf("still in use: %s", file)
+	}
+	return s.Delete()
+}
+
 // Purge removes everything DUO put on the system. Used by the uninstaller.
 func (e *Engine) Purge() error {
 	if perr := e.Down(); perr != nil {
@@ -683,6 +723,8 @@ func (e *Engine) Purge() error {
 			defer cancel()
 			if _, err := e.run(ctx, "/removedriver"); err != nil {
 				log.Printf("remove driver: %v", err)
+			} else if err := removeDeadDriverEntry(); err != nil {
+				log.Printf("remove driver entry: %v", err)
 			}
 			_ = os.Remove(filepath.Join(root, "Data", "log.bin"))
 			// These only succeed when empty, so nothing of the user's is lost.

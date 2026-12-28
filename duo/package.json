@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test --test-reporter=dot tests/unit/*.test.js",
+    "test": "node --test --test-timeout=15000 --test-force-exit --test-reporter=dot tests/unit/*.test.js",
     "engine": "node scripts/build-engine.js",
     "icons": "node scripts/build-icons.js",
     "dist": "node scripts/build-engine.js && electron-builder --win nsis --x64 --publish never"

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DUO</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg class="backdrop" viewBox="0 0 940 620" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+    <path class="wash" d="M940 0H700C690 110 620 190 470 236 610 214 760 160 860 74 888 50 915 24 940 0Z"/>
+    <path class="line" d="M700 0C690 110 620 190 470 236M860 74C760 160 610 214 470 236"/>
+  </svg>
+  <aside class="sidebar">
+    <svg class="side-curve" viewBox="0 0 208 250" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wash" d="M0 170C90 150 160 100 208 20V130C150 120 80 180 40 250H0Z"/>
+      <path class="line" d="M0 170C90 150 160 100 208 20M208 130C150 120 80 180 40 250"/>
+    </svg>
+    <h1 class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="logo-a" d="M15 3.5v19a9.5 9.5 0 0 1 0-19Z"/><path class="logo-b" d="M17 9.5v19a9.5 9.5 0 0 0 0-19Z"/></svg><span>DUO</span></h1>
+    <nav id="nav" aria-label="Main"></nav>
+    <button id="status-line" class="status-line" type="button" title="Open diagnostics"><i class="dot"></i><span></span></button>
+  </aside>
+  <main id="main"></main>
+  <div id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

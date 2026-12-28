@@ -185,3 +185,12 @@ test('resumes a tunnel after an app restart, removes one it cannot identify', as
   assert.equal(fake.t.state, 'stopped');
   assert.equal(helper.connected, true);
 });
+
+test('a helper that hangs up at once never counts as connected', async (t) => {
+  const { fake, helper } = await setup(t);
+  fake.srv.removeAllListeners('connection');
+  fake.srv.on('connection', (c) => { c.on('error', () => {}); c.destroy(); });
+  helper.start = async () => {};
+  await assert.rejects(helper.ensure(), { code: 'helper_unavailable' });
+  assert.equal(helper.connected, false);
+});
