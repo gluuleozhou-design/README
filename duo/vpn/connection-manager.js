@@ -7,6 +7,7 @@ const TIMING = {
   tick: 1000,         // statistics while the window is visible
   tickHidden: 5000,   // health check while it is not
   latency: 15000,
+  latencyRetry: 3000,
   // WireGuard is silent when idle, so silence alone means nothing. DUO sends
   // one tiny packet and only calls the link dead if nothing at all comes back.
   // A live peer answers any packet within ten seconds (passive keepalive).
@@ -280,16 +281,21 @@ class ConnectionManager extends EventEmitter {
 
   async #measureLatency(gen) {
     const l = this.live;
-    if (!this.visible || !this.ping || l.pinging || Date.now() - l.pingAt < this.t.latency) return;
-    Object.assign(l, { pinging: true, pingAt: Date.now() });
+    if (!this.visible || !this.ping || l.pinging || Date.now() < l.pingAt) return;
+    l.pinging = true;
+    let r = null;
     try {
       const host = this.status.peers?.[0]?.endpoint?.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
       const targets = [...new Set([l.pingTarget, ...(this.status.probeTargets ?? []), host].filter(Boolean))];
-      const r = targets.length ? await this.ping(targets) : null;
+      if (targets.length) r = await this.ping(targets);
       if (gen !== this.gen || l !== this.live) return;
       l.pingTarget = r?.target;
       this.#set({ latency: r ? r.rttMs : null });
     } finally {
+      // One lost packet should not hide the ping for long. Some servers never
+      // answer pings, though, so only the first two misses are retried early.
+      l.pingMisses = r ? 0 : (l.pingMisses ?? 0) + 1;
+      l.pingAt = Date.now() + (l.pingMisses === 1 || l.pingMisses === 2 ? this.t.latencyRetry : this.t.latency);
       l.pinging = false;
     }
   }

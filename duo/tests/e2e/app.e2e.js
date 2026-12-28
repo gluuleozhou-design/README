@@ -39,7 +39,7 @@ async function kill() {
   browser = null;
   await L.eventually(() => !running(), 5000);
 }
-const running = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq DUO.exe', '/NH'], { encoding: 'utf8' }).includes('DUO.exe');
+const running = (name = 'DUO.exe') => execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8' }).includes(`"${name}`);
 
 async function shot(name) {
   await page.waitForTimeout(400);
@@ -303,6 +303,8 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     await browser.close().catch(() => {});
     execFileSync(path.join(dir, 'Uninstall DUO.exe'), ['/S'], { stdio: 'inherit' });
     assert.ok(await L.eventually(() => !fs.existsSync(dir), 90000, 1000), `left in ${dir}: ${fs.existsSync(dir) && fs.readdirSync(dir)}; open windows: ${L.ps("(Get-Process | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle) -join ', '")}`);
+    // The uninstaller removes shortcuts and registry entries after the folder.
+    assert.ok(await L.eventually(() => !running('Un_') && !running('Au_'), 30000), 'the uninstaller is still running');
     assert.equal(running(), false);
     for (const s of ['DUOHelper', 'WireGuardTunnel$DUO', 'wireguard']) assert.equal(L.serviceState(s), 'absent', s);
     assert.equal(fs.existsSync(startMenu), false);
@@ -332,7 +334,9 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     assert.ok(await L.eventually(() => !fs.existsSync(dir), 60000, 1000));
     assert.equal(fs.existsSync(data), false, 'saved data should be gone');
     assert.ok(await press(title, 1), 'no Finish button');
+    assert.ok(await L.eventually(() => !windowOpen(title), 15000), 'the uninstaller did not close');
     assert.equal(L.serviceState('DUOHelper'), 'absent');
+    assert.deepEqual([startMenu, desktop].filter(fs.existsSync), []);
   }, 200000);
 
   full.stop(); split.stop();

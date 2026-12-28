@@ -9,7 +9,7 @@ const { FakeHelper } = require('./fake-helper');
 const fast = { poll: 5, tick: 10, tickHidden: 20, latency: 20, quietIdle: 60, quietBusy: 40, answer: 40, pokeEvery: 15, backoff: [20, 40] };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function setup(t, { settings = {}, running = true, ping = async () => ({ target: '10.0.0.1', rttMs: 7 }) } = {}) {
+async function setup(t, { settings = {}, running = true, ping = async () => ({ target: '10.0.0.1', rttMs: 7 }), timing = {} } = {}) {
   const fake = new FakeHelper();
   if (running) await fake.listen();
   let starts = 0;
@@ -17,7 +17,7 @@ async function setup(t, { settings = {}, running = true, ping = async () => ({ t
   const values = { killSwitch: false, ipv6Mode: 'protect', dnsMode: 'profile', customDns: [], autoReconnect: true, connectionTimeout: 0.15, ...settings };
   const known = new Set(['a', 'b']);
   const m = new ConnectionManager({
-    helper, ping, timing: fast,
+    helper, ping, timing: { ...fast, ...timing },
     settings: { get: (k) => values[k] },
     profiles: { get: (id) => (known.has(id) ? { id } : null), secret: () => 'CONFIG' },
   });
@@ -47,6 +47,20 @@ test('connects, reports real counters and latency, disconnects', async (t) => {
   assert.deepEqual(seen, ['connecting:service', 'connecting:tunnel', 'connecting:handshake', 'connected', 'disconnecting', 'disconnected']);
   assert.equal(ended.length, 1);
   assert.equal(ended[0].reason, 'user');
+});
+
+test('a lost ping is retried soon, but a server that never answers is not polled', async (t) => {
+  let pings = 0;
+  const lost = await setup(t, { timing: { latency: 1e6, latencyRetry: 20 }, ping: async () => (++pings < 2 ? null : { target: '10.0.0.1', rttMs: 9 }) });
+  await lost.m.connect('a');
+  await lost.until((x) => x.latency === 9, 500);
+
+  let silent = 0;
+  const { m } = await setup(t, { timing: { latency: 1e6, latencyRetry: 20 }, ping: async () => { silent++; return null; } });
+  await m.connect('a');
+  await wait(300);
+  assert.equal(m.snapshot().latency, null);
+  assert.equal(silent, 3, 'one try and two quick retries');
 });
 
 test('starts the service when it is not running', async (t) => {
