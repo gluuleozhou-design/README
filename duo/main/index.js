@@ -344,7 +344,7 @@ app.whenReady().then(async () => {
   watchVpn();
   tray = new DuoTray({ open: showWindow, connect: connectSelected, disconnect: () => vpn.disconnect(), quit });
   updateTray();
-  const hidden = settings.get('startMinimized') && settings.get('minimizeToTray');
+  const hidden = settings.get('startMinimized');
   openWindow(!hidden);
   vpn.setVisible(!hidden);
 

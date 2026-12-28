@@ -56,11 +56,13 @@ export function overview(ctx) {
   const mode = h('select', { 'aria-label': 'Connection mode', onchange: () => ctx.setMode(mode.value) },
     ...Object.entries(TYPE_LABEL).map(([v, t]) => h('option', { value: v }, t)));
   const server = h('select', { 'aria-label': 'Selected server', onchange: () => ctx.select(server.value) });
+  // Shows a long name with an ellipsis instead of pushing the arrow away.
+  const chosen = h('button', { type: 'button' }, document.createElement('selectedcontent'));
   const add = button('Add a server', () => ctx.wizard(ctx.mode()), { icon: 'plus', kind: 'link' });
   const chart = trafficChart();
   const dot = h('i', { class: 'dot' });
   const bar = h('section', { class: 'bar card' },
-    h('div', { class: 'cell' }, icon('home', 26), h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Connection mode'), mode)),
+    h('div', { class: 'cell' }, h('span', { class: 'mode-icon' }, icon('home', 26), icon('link', 26)), h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Connection mode'), mode)),
     h('div', { class: 'cell' }, dot, h('div', { class: 'field' }, h('span', { class: 'eyebrow' }, 'Selected server'), server, add)),
     chart.el);
 
@@ -107,7 +109,7 @@ export function overview(ctx) {
       : vpn.phase === 'blocked' ? 'Blocked' : 'Direct');
     rows.routing.classList.toggle('bad', Boolean(st === 'connected' && full && vpn.routing && vpn.routing.v4 !== 'tunnel'));
     const ip = vpn.publicIp;
-    put(rows.ip, { off: 'Lookup is off', loading: 'Checking…', unavailable: 'Unavailable', ok: ip.v4 ?? ip.v6 }[ip.state]);
+    put(rows.ip, ['connecting', 'disconnecting'].includes(st) && ip.state !== 'off' ? '--' : { off: 'Lookup is off', loading: 'Checking…', unavailable: 'Unavailable', ok: ip.v4 ?? ip.v6 }[ip.state]);
     rows.ip.title = ip.state === 'ok' ? [ip.v4, ip.v6, ip.country && `Location by IP: ${new Intl.DisplayNames('en', { type: 'region' }).of(ip.country)}`].filter(Boolean).join('\n') : '';
     const live = st === 'connected' ? vpn.stats : null;
     put(rows.ping, latencyText(vpn.latency));
@@ -121,10 +123,11 @@ export function overview(ctx) {
     const m = ctx.mode();
     const list = profiles.filter((p) => p.type === m);
     if (mode.value !== m) mode.value = m;
+    bar.dataset.mode = m;
     const key = JSON.stringify(list.map((p) => [p.id, p.name]));
     if (key !== optionsKey) {
       optionsKey = key;
-      server.replaceChildren(...list.map((p) => h('option', { value: p.id }, p.name)));
+      server.replaceChildren(chosen, ...list.map((p) => h('option', { value: p.id }, p.name)));
     }
     server.hidden = !list.length;
     add.hidden = Boolean(list.length);

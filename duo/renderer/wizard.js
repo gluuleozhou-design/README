@@ -1,4 +1,4 @@
-import { h, icon, button, modal, toast } from './ui.js';
+import { h, icon, button, modal } from './ui.js';
 
 /** Setup in three steps: type, profile file, name. Resolves with the new profile. */
 export function wizard(ctx, type) {
@@ -54,8 +54,7 @@ export function wizard(ctx, type) {
         let p;
         try { p = await window.duo.saveProfile({ token, name: name.value, type, location: location.value, provider: type === 'remote' ? provider.value : '', access: type === 'remote' ? access.value : 'unspecified' }); } catch { p = { error: { detail: 'The server could not be saved. Diagnostics has the details.' } }; }
         if (p.error) { error.textContent = p.error.detail; error.hidden = false; return; }
-        close(p);
-        toast(`${p.name} was added`);
+        close(p); // the overview opens with the new server selected
       };
       const error = h('p', { class: 'inline-error', role: 'alert', hidden: true });
       const form = h('form', { onsubmit: (e) => { e.preventDefault(); save(); } },

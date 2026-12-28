@@ -16,7 +16,8 @@ files:
   - networking/**
   - server-management/**
   - assets/*.png
-  - docs/*.md
+  - docs/self-hosting.md
+  - docs/remote-servers.md
 extraResources:
   - { from: build/bin, to: bin, filter: ['*.exe'] }
 extraFiles:

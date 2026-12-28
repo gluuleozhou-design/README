@@ -7,17 +7,22 @@
 # would include the VPN service and leave a half-open tunnel. Only the app is
 # closed here; duo-service.exe then shuts the tunnel down properly.
 
-# The program file of a running app cannot be opened for writing.
+# The program file of a running app cannot be opened for writing. Tried twice,
+# because a virus scanner can hold a file for a moment too.
 !macro duoIsRunning _RESULT
   StrCpy ${_RESULT} 0
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-    ClearErrors
-    FileOpen $R9 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" a
-    ${if} ${Errors}
+    ${ForEach} $R8 1 2 + 1
+      ClearErrors
+      FileOpen $R9 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" a
+      ${ifNot} ${Errors}
+        FileClose $R9
+        StrCpy ${_RESULT} 0
+        ${ExitFor}
+      ${endif}
       StrCpy ${_RESULT} 1
-    ${else}
-      FileClose $R9
-    ${endif}
+      Sleep 400
+    ${Next}
     ClearErrors
   ${endif}
 !macroend
