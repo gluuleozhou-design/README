@@ -16,6 +16,26 @@ defaults:
     working-directory: duo
 
 jobs:
+  unit:
+    name: Unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: duo/vpn/engine/go.sum
+      - run: npm test
+      - run: go vet ./... && go test ./...
+        working-directory: duo/vpn/engine
+
   engine:
     name: VPN engine on Windows
     runs-on: windows-latest
@@ -28,9 +48,6 @@ jobs:
         with:
           go-version: stable
           cache-dependency-path: duo/vpn/engine/go.sum
-      - run: npm test
-      - run: go test ./...
-        working-directory: duo/vpn/engine
       - run: node scripts/build-engine.js
       - run: go build -o ../../build/test/ ./cmd/duo-testserver
         working-directory: duo/vpn/engine

@@ -7,7 +7,8 @@ const path = require('node:path');
 
 class FakeHelper {
   constructor() {
-    this.path = path.join(os.tmpdir(), `duo-fake-${process.pid}-${Math.random().toString(36).slice(2)}.sock`);
+    const name = `duo-fake-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    this.path = process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : path.join(os.tmpdir(), `${name}.sock`);
     this.calls = [];
     this.serverAlive = true;
     this.t = { state: 'stopped' };
