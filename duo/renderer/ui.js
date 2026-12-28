@@ -132,7 +132,7 @@ export function clock(ms) {
 export function when(ts) {
   if (!ts) return 'Never';
   const d = new Date(ts);
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const day = new Date(); day.setHours(0, 0, 0, 0);
   if (ts >= day.getTime()) return `Today, ${time}`;
   if (ts >= day.getTime() - 864e5) return `Yesterday, ${time}`;
