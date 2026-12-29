@@ -38,9 +38,11 @@ def test_pop_and_blast_particles_are_invisible(v, z):
 
 
 def test_potion_swirls_are_small_dots(z):
+    """After a pop your own swirls float right in front of the camera, so the visible part has to be tiny."""
     assert load(z, "assets/minecraft/particles/entity_effect.json") == {"textures": ["cryo:dot"]}
     a = np.asarray(Image.open(io.BytesIO(z.read("assets/cryo/textures/particle/dot.png"))).convert("RGBA"))[..., 3]
-    assert 0 < (a > 0).mean() < 0.1
+    ys, xs = np.nonzero(a)
+    assert 0 < np.ptp(xs) + 1 <= a.shape[1] / 16 and 0 < np.ptp(ys) + 1 <= a.shape[0] / 16
 
 
 def test_only_the_crystal_glows(v, z):

@@ -99,8 +99,8 @@ def contents(version):
     # images, these four are packed together in a corner, so everything next to "blank" is invisible too.
     for n in ("blank", "blank_1", "blank_2", "blank_3"):
         out[f"assets/cryo/textures/particle/{n}.png"] = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
-    dot = Image.new("RGBA", (8, 8), (255, 255, 255, 0))
-    dot.paste((255, 255, 255, 255), (3, 3, 5, 5))
+    dot = Image.new("RGBA", (32, 32), (255, 255, 255, 0))
+    dot.paste((255, 255, 255, 255), (15, 15, 17, 17))
     out["assets/cryo/textures/particle/dot.png"] = dot
     for i in range(8):
         out[f"assets/cryo/textures/particle/spark_{i}.png"] = spark(v.image(f"textures/particle/generic_{i}.png"))
