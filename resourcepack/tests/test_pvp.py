@@ -3,6 +3,7 @@ import json
 import numpy as np
 import pytest
 
+from cryo.palette import lab
 from cryo import models, pvp
 
 
@@ -37,7 +38,23 @@ def test_no_fire_on_screen_and_flat_square_fire_on_blocks(v, out):
 
 
 def is_blue(c):
-    return (c[..., 2] > c[..., 0] + 40).all() and (c[..., 1] > c[..., 0]).all()  # not white, not violet
+    """Ice to blue, never violet."""
+    return (c[..., 2] >= c[..., 1]).all() and (c[..., 1] > c[..., 0]).all()
+
+
+def blueness(a):
+    a = a.reshape(-1, 4)
+    return np.maximum(0, -lab(a[a[:, 3] > 0][:, :3])[:, 2]).mean()
+
+
+def test_blue_is_an_accent_and_not_a_wash(out):
+    """The user found these too blue at 0.15 (crystal icon), 0.08 (totem, anchor top), 0.09 (fire) and 0.10 (glowstone)."""
+    for n, most in (("item/end_crystal", 0.1), ("item/totem_of_undying", 0.055), ("block/fire_0", 0.06),
+                    ("block/respawn_anchor_side0", 0.04), ("block/respawn_anchor_side1", 0.05),
+                    ("block/respawn_anchor_top", 0.058), ("block/respawn_anchor_bottom", 0.036)):
+        assert 0.02 < blueness(tex(out, n)) < most, n
+    ring = tex(out, "block/respawn_anchor_side1")[5, 5]
+    assert ring[2] > ring[0] + 60  # the charge itself is still clearly blue
 
 
 def test_crystal_is_blue_lines_with_nothing_inside(out):
@@ -122,12 +139,14 @@ def test_anchor_rim_is_two_pixels_on_top(out):
     assert off[2:14, 2:14].max() < 25
 
 
-def test_totem_is_the_vanilla_one_with_a_big_blue_tint(v, out):
+def test_totem_is_the_vanilla_one_in_ice_with_green_eyes(v, out):
     old, new = np.asarray(v.image("textures/item/totem_of_undying.png")).astype(int), tex(out, "item/totem_of_undying")
     assert (old[..., 3] == new[..., 3]).all()
     s = old[..., 3] > 0
     o, n = old[s][:, :3], new[s][:, :3]
-    assert n[:, 2].mean() > n[:, 0].mean() + 30  # clearly blue
+    assert n[:, 2].mean() > n[:, 0].mean() + 30  # clearly icy
+    eyes = o[:, 1] > o[:, 0] + 40
+    assert eyes.any() and (n[eyes][:, 1] > n[eyes][:, 0] + 20).all() and (n[eyes][:, 1] > n[eyes][:, 2]).all()
     light = lambda c: c @ (0.299, 0.587, 0.114)
     assert np.corrcoef(light(o), light(n))[0, 1] > 0.95  # same shapes and shading
 

@@ -344,7 +344,7 @@ def build(v):
     def own(name):
         """The block's own average color, graded. Glowstone is the exception: it glows blue."""
         if name == "glowstone":
-            return 104, 170, 255
+            return 132, 180, 250
         return grade(average(v.image(f"textures/block/{name}.png")), COOLER if name in BLUER else 0 if tinted(name) else COOL)
 
     def put(name, im, meta=None):

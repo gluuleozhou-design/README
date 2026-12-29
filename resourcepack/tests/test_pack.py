@@ -97,14 +97,15 @@ def test_same_look_in_both_versions(tmp_path):
         assert a.read("assets/minecraft/" + n) == b.read("assets/minecraft/" + n)
 
 
-def test_enchantment_shimmer_is_blue_so_held_crystals_have_no_purple(v, z):
+def test_enchantment_shimmer_is_soft_steel_blue_with_no_purple(v, z):
     names = [n for n in v.names("textures/misc/enchanted_glint") if n.endswith(".png")]
     assert len(names) == 2
     for n in names:
         old = np.asarray(v.image(n).convert("RGB")).astype(int)
         new = np.asarray(Image.open(io.BytesIO(z.read(f"assets/minecraft/{n}"))).convert("RGB")).astype(int)
         assert (new[..., 0] <= new[..., 1]).all() and (new[..., 1] <= new[..., 2]).all()  # blue everywhere
-        assert (new[..., 2] == old[..., 2]).all()  # same pattern, no stronger than before
+        assert np.abs(new[..., 2] - old[..., 2] * 0.78).max() <= 1  # same pattern, softer than vanilla
+        assert new[..., 0].mean() > new[..., 2].mean() * 0.35  # silvery, not pure blue
         assert z.read(f"assets/minecraft/{n}.mcmeta") == v.read(f"{n}.mcmeta")
 
 

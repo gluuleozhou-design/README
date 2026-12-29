@@ -40,8 +40,8 @@ def crying_obsidian():
 # 16x16 pixel art. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
 # charge is all it takes to detonate. The other letters are shades, light to dark.
 
-SHADES = {"a": (54, 88, 156), "b": (41, 68, 126), "c": (30, 50, 96), "d": (22, 37, 72), "e": (16, 27, 53),
-          "f": (11, 19, 39), "g": (7, 12, 25), "t": (92, 124, 176), "u": (60, 86, 130)}
+SHADES = {"a": (68, 88, 128), "b": (53, 68, 102), "c": (38, 50, 77), "d": (28, 37, 58), "e": (20, 27, 43),
+          "f": (14, 19, 31), "g": (9, 12, 21), "t": (106, 125, 160), "u": (71, 87, 116)}
 ANCHOR_SIDE = """
 abbabbabbabbabba
 bcdccdccddccdccb
@@ -101,7 +101,7 @@ efefgfeffegfefef
 def ring_light(y):
     """Brightest along the band, easing toward the bottom of the V and of the feet."""
     k = (y - 3) / 5 if y < 10 else (y - 11) / 5
-    return tuple(round(a + (b - a) * k) for a, b in zip((176, 228, 255), (70, 152, 255)))
+    return tuple(round(a + (b - a) * k) for a, b in zip((212, 240, 255), (94, 168, 255)))
 
 
 def pixels(art, special):
@@ -120,7 +120,7 @@ def anchor_top(charged, frames=16):
     if not charged:
         return pixels(ANCHOR_FRAME, lambda x, y: (5, 8, 15) if (x * 3 + y) % 5 else (9, 13, 23))
     # Mostly dark, with two thin glowing arms turning inward
-    levels = ((8, 15, 34), (12, 23, 52), (22, 44, 92), (42, 88, 172), (84, 154, 240), (172, 226, 255))
+    levels = ((10, 14, 26), (16, 22, 40), (30, 43, 72), (55, 88, 146), (104, 163, 236), (202, 235, 255))
     out = Image.new("RGBA", (16, 16 * frames))
     for f in range(frames):
         def swirl(x, y):
@@ -138,7 +138,7 @@ def anchor_top(charged, frames=16):
 U = 9  # pixels per model unit (64x32 units). 576x288 is a size only this texture has; see GLOW in pack.py
 
 
-GRADIENT = ((204, 250, 255), (70, 214, 255), (34, 118, 255), (28, 44, 206))  # ice, cyan, azure, deep blue
+GRADIENT = ((238, 250, 255), (166, 222, 255), (88, 168, 255), (46, 100, 228))  # white ice to blue
 
 
 def ramp(t, colors):
@@ -172,21 +172,23 @@ def crystal_icon(v):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     frame, heart = g > r, r > b + 60
     light = a[..., :3] @ (0.299, 0.587, 0.114)
-    gem = ramp((light - 60) / 150, ((22, 52, 168), (36, 112, 246), (92, 186, 255), (190, 240, 255)))
+    gem = ramp((light - 60) / 150, ((58, 88, 152), (106, 150, 216), (172, 208, 244), (238, 249, 255)))
     out = np.where(frame[..., None], ramp((x + y - 2) / 26, GRADIENT), gem)
-    out[heart] = (24, 78, 226)
+    out[heart] = (36, 104, 236)
     return Image.fromarray(np.dstack([out, a[..., 3]]).astype("uint8") * (a[..., 3:] > 0), "RGBA")
 
 
 # ---- totem ---------------------------------------------------------------------------------------------------
 
 def totem(v):
-    """The vanilla totem, pixel for pixel, washed in blue. Light and dark stay where they were."""
+    """The vanilla totem, pixel for pixel, turned to ice. Light and dark stay where they were."""
     a = np.asarray(v.image("textures/item/totem_of_undying.png")).astype(float)
     light = a[..., :3] @ (0.299, 0.587, 0.114)
-    ramp = ((16, 36, 104), (46, 100, 214), (112, 180, 255), (228, 245, 255))
+    ramp = ((34, 50, 98), (88, 122, 182), (166, 200, 236), (242, 250, 255))
     blue = np.dstack([np.interp(light, (30, 95, 165, 240), [c[i] for c in ramp]) for i in range(3)])
-    a[..., :3] = a[..., :3] * 0.22 + blue * 0.78
+    eyes = (a[..., 1] > a[..., 0] + 40)[..., None]  # these keep some of their green, so it still reads as a totem
+    keep = np.where(eyes, 0.6, 0.1)
+    a[..., :3] = a[..., :3] * keep + blue * (1 - keep)
     a[a[..., 3] == 0] = 0
     return Image.fromarray(a.round().astype("uint8"), "RGBA")
 
@@ -214,7 +216,7 @@ def build(v):
         "textures/entity/end_crystal/end_crystal.png": crystal(),
         "textures/item/end_crystal.png": crystal_icon(v),
         "textures/item/totem_of_undying.png": totem(v),
-        "textures/block/fire_0.png": flat_fire((206, 236, 255), (84, 162, 255)),
+        "textures/block/fire_0.png": flat_fire((236, 247, 255), (134, 188, 250)),
         "textures/block/fire_1.png": blank,  # this sprite is the on-screen fire
         "textures/block/soul_fire_0.png": flat_fire((225, 255, 255), CYAN),
         "textures/block/soul_fire_1.png": flat_fire((225, 255, 255), CYAN),

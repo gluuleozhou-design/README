@@ -60,17 +60,17 @@ def icon(v):
 
 
 def shimmer(im):
-    """The enchantment glint in blue. End crystals always have it, and vanilla's is purple."""
+    """The enchantment glint in silver with a hint of blue. End crystals always have it, and vanilla's is purple."""
     a = np.asarray(im.convert("RGBA")).copy()
     b = a[..., 2].astype(float)
-    a[..., 0], a[..., 1] = (b * 0.2).round(), (b * 0.5).round()
+    a[..., 0], a[..., 1], a[..., 2] = (b * 0.32).round(), (b * 0.5).round(), (b * 0.78).round()
     return Image.fromarray(a, "RGBA")
 
 
 def spark(im):
-    """Sparks over a charged anchor. The game tints them purple, so there is hardly any red here: they come out blue."""
+    """Sparks over a charged anchor. The game tints them purple; this turns that into a soft steel blue."""
     a = np.asarray(im.convert("RGBA")).astype(float)
-    a[..., :3] *= (0.12, 1, 1)
+    a[..., :3] *= (0.2, 1, 0.6)
     return Image.fromarray(a.round().astype("uint8"), "RGBA")
 
 

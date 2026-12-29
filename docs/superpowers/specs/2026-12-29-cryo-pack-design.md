@@ -13,7 +13,12 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the fourth build (newest, these win over everything below)
+## Changes after the fifth build (newest, these win over everything below)
+- Blocks stay as they are. Everything else follows the same idea: pale ice or dark slate surfaces, with blue as the accent. That covers the
+  anchor, crystal and its icon, totem, fire, glowstone, shimmer and sparks, at roughly half to two thirds of their earlier blue.
+- The totem keeps its green eyes.
+
+## Changes after the fourth build (these win over the ones below them)
 - Blue is controlled: colored blocks keep their own color and get richer, gray faces get only a hint, and the strong blue sits in the
   thin lines between bricks and tiles. The lighting tint is half as strong.
 - Every block texture is covered. The ones people see most are drawn by code; the rest are the vanilla texture cut down to a few solid
