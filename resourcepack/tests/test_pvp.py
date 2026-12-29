@@ -34,16 +34,18 @@ def test_no_fire_on_screen_and_flat_square_fire_on_blocks(v, out):
         assert "fire_1" not in json.dumps(out[n])
 
 
-def test_crystal_is_a_see_through_wireframe(out):
+def test_crystal_is_only_thin_blue_lines_with_nothing_inside(out):
     t = tex(out, "entity/end_crystal/end_crystal")
     h, w = t.shape[:2]
     assert w == 2 * h
     u = w // 64
     assert set(np.unique(t[..., 3])) <= {0, 255}
-    glass, core = t[8 * u:16 * u, 0:8 * u], t[8 * u:16 * u, 32 * u:40 * u]
+    glass, core = t[8 * u:16 * u, 0:8 * u], t[0:16 * u, 32 * u:]
     assert 0.05 < (glass[..., 3] > 0).mean() < 0.15
-    assert 0.05 < (core[..., 3] > 0).mean() < 0.35
-    assert core[4 * u, 4 * u, 3] == 255 and glass[4 * u, 4 * u, 3] == 0
+    assert core[..., 3].max() == 0
+    for a in (glass, tex(out, "item/end_crystal")):
+        c = a[a[..., 3] > 0]
+        assert (c[:, 2] > c[:, 0] + 40).all() and (c[:, 1] > c[:, 0]).all()  # blue, never white or violet
 
 
 def test_obsidian_is_dark_and_crying_obsidian_is_obvious(out):
@@ -53,26 +55,44 @@ def test_obsidian_is_dark_and_crying_obsidian_is_obvious(out):
     assert 0.06 < purple.mean() < 0.5
 
 
+def test_anchor_is_detailed_pixel_art_at_normal_resolution(out):
+    for n in ("side0", "side1", "top", "top_off", "bottom"):
+        a = tex(out, f"block/respawn_anchor_{n}")
+        assert a.shape[1] == 16, n
+    for n in ("side0", "side1"):
+        assert len(np.unique(tex(out, f"block/respawn_anchor_{n}").reshape(-1, 4), axis=0)) >= 7, n
+
+
+def test_charged_anchor_top_is_a_dark_opening_with_thin_swirls(out):
+    a = tex(out, "block/respawn_anchor_top")[..., :3].astype(int)
+    frames = a.reshape(-1, 16, 16, 3)
+    inside = frames[:, 3:13, 3:13].mean(-1)
+    for f in inside:
+        assert 0.1 < (f > 110).mean() < 0.35
+    assert all((frames[i] != frames[i - 1]).any() for i in range(len(frames)))  # it moves
+
+
 def test_anchor_ring_is_black_or_lit_and_one_charge_is_enough(out):
     off, *on = (tex(out, f"block/respawn_anchor_side{i}")[..., :3] for i in range(5))
     for s in on[1:]:
         assert (s == on[0]).all()
     ring = (off != on[0]).any(-1)
-    assert 0.1 < ring.mean() < 0.4
-    assert off[ring].max() < 25  # black when empty
+    assert 0.15 < ring.mean() < 0.4
+    assert ring[4].all()  # goes all the way around the block
+    assert off[ring].max() < 25
     lit = on[0][ring]
     assert lit.mean() > 150 and (lit[:, 0] > lit[:, 1]).all()  # lavender, not light blue
-    # Everything around the ring is the same family as obsidian
-    assert on[0][~ring].mean() < tex(out, "block/obsidian")[..., :3].mean() * 1.6
+    assert on[0][~ring].mean() < 60  # the rest stays dark
 
 
-def test_totem_is_the_vanilla_one_with_a_frosty_tint(v, out):
+def test_totem_is_the_vanilla_one_with_a_big_blue_tint(v, out):
     old, new = np.asarray(v.image("textures/item/totem_of_undying.png")).astype(int), tex(out, "item/totem_of_undying")
     assert (old[..., 3] == new[..., 3]).all()
     s = old[..., 3] > 0
-    diff = np.abs(old[s][:, :3] - new[s][:, :3])
-    assert 5 < diff.mean() < 45
-    assert (new[s][:, 2] - old[s][:, 2]).mean() > (new[s][:, 0] - old[s][:, 0]).mean() + 10
+    o, n = old[s][:, :3], new[s][:, :3]
+    assert n[:, 2].mean() > n[:, 0].mean() + 30  # clearly blue
+    light = lambda c: c @ (0.299, 0.587, 0.114)
+    assert np.corrcoef(light(o), light(n))[0, 1] > 0.95  # same shapes and shading
 
 
 def test_held_items_shrink_in_both_hands_and_hotbar_stays(v, mod):

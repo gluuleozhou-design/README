@@ -44,14 +44,18 @@ def centroid(x):
 
 def test_pop_is_the_vanilla_sound_but_deeper_and_punchier():
     x, old = sounds.pop(), sounds.vanilla_pop()
-    assert np.abs(x).max() <= 0.95 and 1.2 < len(x) / SR < 2.8
-    assert centroid(x) < centroid(old)
+    assert np.abs(x).max() <= 0.95 and 0.6 < len(x) / SR < 1.1
+    # Compared moment by moment: vanilla's long rumble, which this one cuts off, would skew an overall average
+    for a, b in ((0, 0.05), (0.05, 0.2)):
+        a, b = int(a * SR), int(b * SR)
+        assert centroid(x[a:b]) < 0.8 * centroid(old[a:b])
     # The vanilla recording, slowed down, is clearly in there once the opening punch has passed
     slow = sounds.stretch(old, sounds.POP_PITCH)
-    a, b = int(0.35 * SR), int(0.9 * SR)
+    a, b = int(0.2 * SR), int(0.45 * SR)
     assert np.corrcoef(x[a:b], slow[a:b])[0, 1] > 0.8
     # Hits hardest right at the start
-    assert max(level(x, t / 100, 0.05) for t in range(12)) >= max(level(x, t / 100, 0.05) for t in range(20, 150))
+    assert max(level(x, t / 100, 0.05) for t in range(12)) >= max(level(x, t / 100, 0.05) for t in range(20, 80))
+    assert level(x, 0.75) < max(level(x, t / 100) for t in range(20)) - 30  # over quickly
 
 
 def test_explosion_is_slightly_deeper_than_the_first_version(monkeypatch):

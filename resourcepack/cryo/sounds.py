@@ -86,24 +86,23 @@ def vanilla_pop():
 
 
 def pop():
-    """The vanilla totem, deeper, with a solid punch on the front and a tail that gets out of the way."""
+    """The vanilla totem, deeper, with a solid punch on the front and over in well under a second."""
     rng = np.random.default_rng(7)
-    n = int(2.2 * SR)
+    n = int(0.9 * SR)
     t = np.arange(n) / SR
     body = stretch(vanilla_pop(), POP_PITCH)[:n]
     # Take the edge off the hiss
     f = np.fft.rfftfreq(n, 1 / SR)
     body = np.fft.irfft(np.fft.rfft(body) / np.sqrt(1 + (f / 5200) ** 4), n)
-    body *= 0.62 + 0.38 * np.exp(-t / 0.5)
-    body *= np.where(t < 0.9, 1, np.cos(np.clip((t - 0.9) / 1.3, 0, 1) * np.pi / 2) ** 2)
+    body *= np.exp(-np.maximum(t - 0.12, 0) / 0.15)
 
     hz = 44 + 170 * np.exp(-t / 0.026)
     punch = np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(hz) / SR + 0.6)) * np.exp(-t / 0.11)
     cork = np.sin(2 * np.pi * np.cumsum(300 + 420 * np.exp(-t / 0.012)) / SR) * np.exp(-t / 0.028)
     snap = _band(n, SR, 900, 5000, rng) * np.exp(-t / 0.006)
     warm = sum(a * np.sin(2 * np.pi * h * t) for h, a in ((98, 1), (146.8, 0.6), (196, 0.45)))  # low G, D, G
-    warm *= (1 - np.exp(-t / 0.02)) * np.exp(-t / 0.42)
-    return _master(0.95 * body + 0.95 * punch + 0.5 * cork + 0.4 * snap + 0.1 * warm, 1.0, 0.93, 0.1)
+    warm *= (1 - np.exp(-t / 0.02)) * np.exp(-t / 0.16)
+    return _master(1.0 * body + 1.0 * punch + 0.45 * cork + 0.22 * snap + 0.12 * warm, 1.0, 0.93, 0.1)
 
 
 def encode(x):

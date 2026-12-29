@@ -5,6 +5,7 @@ import zipfile
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from . import blocks, models, pvp, sounds
@@ -26,7 +27,7 @@ TINT = """    // Cryo tint: same brightness as vanilla, slightly cooler
 """.format(*TINT_COLOR)
 
 
-# Crystals are drawn at full color with no shading, so their edges stay white in shadow.
+# Crystals are drawn at full color with no shading, so their lines stay bright blue in shadow.
 # The shader has no idea what it is drawing, so it goes by the texture's unique size.
 GLOW = """    if (textureSize(Sampler0, 0) == ivec2({}, {})) {{ // Cryo crystal glow
         color = vec4(texture(Sampler0, texCoord0).rgb, 1.0);
@@ -58,6 +59,14 @@ def icon():
     return im
 
 
+def shimmer(im):
+    """The enchantment glint in blue. End crystals always have it, and vanilla's is purple."""
+    a = np.asarray(im.convert("RGBA")).copy()
+    b = a[..., 2].astype(float)
+    a[..., 0], a[..., 1] = (b * 0.2).round(), (b * 0.5).round()
+    return Image.fromarray(a, "RGBA")
+
+
 @lru_cache(maxsize=1)
 def _sounds():
     return sounds.build()
@@ -73,10 +82,15 @@ def contents(version):
     for p in HIDDEN:
         files[f"particles/{p}.json"] = {"textures": ["cryo:blank"]}
     files["particles/entity_effect.json"] = {"textures": ["cryo:dot"]}
+    for n in v.names("textures/misc/enchanted_glint"):
+        files[n] = shimmer(v.image(n)) if n.endswith(".png") else v.read(n)
     files["shaders/core/lightmap.fsh"] = patched(v, "lightmap.fsh", "    fragColor = vec4(color, 1.0);", TINT)
     files["shaders/core/entity.fsh"] = patched(v, "entity.fsh", "    fragColor = ", GLOW)
     out = {f"assets/minecraft/{k}": x for k, x in files.items()}
-    out["assets/cryo/textures/particle/blank.png"] = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    # The game can sample one pixel past an image's edge, which showed as thin dark slivers. Being the largest particle
+    # images, these four are packed together in a corner, so everything next to "blank" is invisible too.
+    for n in ("blank", "blank_1", "blank_2", "blank_3"):
+        out[f"assets/cryo/textures/particle/{n}.png"] = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
     dot = Image.new("RGBA", (8, 8), (255, 255, 255, 0))
     dot.paste((255, 255, 255, 255), (3, 3, 5, 5))
     out["assets/cryo/textures/particle/dot.png"] = dot

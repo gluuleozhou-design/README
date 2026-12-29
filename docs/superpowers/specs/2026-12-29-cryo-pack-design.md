@@ -13,6 +13,14 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
+## Changes after the second build (these win over everything below them in time)
+- Pop is about half a second instead of over two.
+- Grass, stone, cobblestone, deepslate and ores get a stronger blue tint than other blocks.
+- Crystals are blue lines only: no core inside, no white or violet. The enchantment shimmer is blue for the same reason.
+- Anchor is 16x16 shaded pixel art like the reference, no longer smooth and high resolution.
+- Totem has a strong blue tint, with the vanilla shapes and shading.
+- In-game tests run in a normal generated world, not a flat one with a wall.
+
 ## Goals
 - **Color:** a light lavender + light blue mix. The lighting itself is tinted so blocks, players and mobs share it.
 - **Blocks:** very simple and flat. Grass, dirt, stone, deepslate, sand, netherrack, end stone, planks and similar. Grass tufts cut low.

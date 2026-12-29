@@ -9,7 +9,7 @@ AZURE = (96, 178, 255)
 CYAN = (120, 232, 255)
 ICE = (242, 246, 255)
 
-FROST, AMOUNT = (140, 180, 255), 0.17
+FROST, AMOUNT, STRONG = (140, 180, 255), 0.17, 0.28
 
 
 def mix(a, b, t):

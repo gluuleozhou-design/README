@@ -5,12 +5,10 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .blocks import S, fluid
-from .palette import AZURE, CYAN, ICE, PERIWINKLE, VIOLET, frost
+from .blocks import S
+from .palette import CYAN, PERIWINKLE
 
 OBSIDIAN, EDGE, CORNER = (13, 12, 25), (54, 50, 92), (112, 116, 178)
-ANCHOR, RING_TRIM, RING_LIT, RING_OFF = (22, 18, 36), (54, 50, 92), (182, 158, 255), (5, 4, 10)
-
 
 def rgba(size, c=(0, 0, 0, 0)):
     im = Image.new("RGBA", size, c if len(c) == 4 else (*c, 255))
@@ -27,8 +25,8 @@ def vgrad(im, box, top, bottom):
 
 # ---- obsidian ------------------------------------------------------------------------------------------------
 
-def obsidian(fill=OBSIDIAN):
-    im, d = rgba((S, S), fill)
+def obsidian():
+    im, d = rgba((S, S), OBSIDIAN)
     d.rectangle([0, 0, S - 1, S - 1], outline=EDGE)
     for x, y, sx, sy in ((0, 0, 1, 1), (S - 1, 0, -1, 1), (0, S - 1, 1, -1), (S - 1, S - 1, -1, -1)):
         d.line([(x, y), (x + 3 * sx, y)], fill=CORNER)
@@ -46,31 +44,99 @@ def crying_obsidian():
 
 
 # ---- respawn anchor ------------------------------------------------------------------------------------------
-# Built on the obsidian block so it belongs with it. The V-shaped ring is the only signal: black when empty, lit
-# from the first charge on, since one charge is all it takes to detonate.
+# 16x16 pixel art. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
+# charge is all it takes to detonate. The other letters are shades, light to dark.
 
-def anchor_side(charged):
-    im = obsidian(ANCHOR)
-    d = ImageDraw.Draw(im)
-    for grow, c in ((1, RING_TRIM), (0, RING_LIT if charged else RING_OFF)):
-        d.rectangle([0, 7 - grow, S - 1, 10 + grow], fill=c)
-        d.polygon([(7 - grow, 10), (24 + grow, 10), (18 + grow, 17 + grow), (13 - grow, 17 + grow)], fill=c)
+SHADES = {"a": (84, 60, 128), "b": (66, 46, 104), "c": (49, 35, 80), "d": (36, 27, 60), "e": (26, 20, 45),
+          "f": (19, 15, 34), "g": (12, 9, 22), "t": (102, 92, 142), "u": (70, 62, 104)}
+ANCHOR_SIDE = """
+baababbaabbabaab
+abbabbabbabbabba
+bcbbcbccccbcbbcb
+cdccdcddddcdccdc
+****************
+ttu**********utt
+edtu********utde
+fedtu******utdef
+efedtu****utdefe
+fefedtuuuutdefef
+efefedttttdefefe
+tufefeddddefefut
+*tufefeddefefut*
+**tefceffecfet**
+**tfedceecdeft**
+**ugfeddddefgu**
+"""
+ANCHOR_FRAME = """
+baababbaabbabaab
+abccbccbbccbccba
+acdedeeddeededca
+bce..........ecb
+abd..........dba
+bce..........eca
+bbd..........dcb
+ace..........eba
+abe..........dca
+bcd..........ebb
+ace..........dcb
+abd..........eba
+bce..........dca
+acdedeeddeededcb
+abccbccbbccbccba
+baabbabaabbaabab
+"""
+ANCHOR_BOTTOM = """
+fefefgffeefgfefe
+eddcddcddcddcdde
+fdeefeefefeefedf
+ecefffgfffgfeece
+fdefddedeeddfedf
+edffdeffefedffde
+feefeffgfgfeeffe
+fdgfefgggfgefgdf
+ecfgeffgggfefgce
+fdeffegfgffeffdf
+feffdefeffedefef
+edefddeededdfede
+fceefffgfffgfecf
+edfeefeefefeefde
+fdcddcddcddcddcf
+efefgfeffegfefef
+"""
+
+
+def ring_light(y):
+    """Brightest along the band, easing toward the bottom of the V and of the feet."""
+    k = (y - 4) / 5 if y < 10 else (y - 11) / 5
+    return tuple(round(a + (b - a) * k) for a, b in zip((210, 192, 255), (160, 132, 246)))
+
+
+def pixels(art, special):
+    im, _ = rgba((16, 16))
+    for y, row in enumerate(art.split()):
+        for x, ch in enumerate(row):
+            im.putpixel((x, y), (*(SHADES[ch] if ch in SHADES else special(x, y)), 255))
     return im
 
 
-def anchor_top(charged):
-    def framed(im):
-        block = obsidian(ANCHOR)
-        ImageDraw.Draw(block).rectangle([4, 4, S - 5, S - 5], fill=RING_TRIM)
-        block.paste(im.crop((5, 5, S - 5, S - 5)), (5, 5))
-        return block
+def anchor_side(charged):
+    return pixels(ANCHOR_SIDE, lambda x, y: ring_light(y) if charged else (8, 6, 14) if (x + y) % 3 else (13, 10, 21))
 
+
+def anchor_top(charged, frames=16):
     if not charged:
-        return framed(rgba((S, S), RING_OFF)[0])
-    strip = fluid(S, 16, (104, 78, 196), RING_LIT)
-    out = Image.new("RGBA", strip.size)
-    for y in range(0, strip.height, S):
-        out.paste(framed(strip.crop((0, y, S, y + S))), (0, y))
+        return pixels(ANCHOR_FRAME, lambda x, y: (8, 6, 14) if (x * 3 + y) % 5 else (13, 10, 21))
+    # Mostly dark, with two thin glowing arms turning inward
+    levels = ((17, 12, 34), (24, 17, 48), (42, 29, 82), (84, 62, 152), (138, 110, 226), (190, 168, 255))
+    out = Image.new("RGBA", (16, 16 * frames))
+    for f in range(frames):
+        def swirl(x, y):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            arm = (math.sin(2 * math.atan2(dy, dx) + r * 0.95 - 2 * math.pi * f / frames) + 1) / 2
+            return levels[min(5, int(arm ** 2.2 * 6 * min(1, 1.25 - r / 14)))]
+
+        out.paste(pixels(ANCHOR_FRAME, swirl), (0, 16 * f))
     return out
 
 
@@ -91,24 +157,16 @@ def wire_face(size, corner, middle, width):
     return a
 
 
+LINE, LINE_MID = (164, 218, 255), (72, 146, 255)
+
+
 def crystal():
     n = 8 * U
-    glass = wire_face(n, (255, 255, 255), (166, 180, 255), 2)
-    core = wire_face(n, CYAN, VIOLET, 2)
-    y, x = np.mgrid[0:n, 0:n] - (n - 1) / 2
-    r = abs(x) + abs(y)
-    gem = r <= 19
-    t = np.clip(r / 19, 0, 1)[..., None]
-    col = np.where(t < 0.45, np.array((255, 255, 255)) * 1.0,
-                   np.array(ICE) * (1 - (t - 0.45) / 0.55) + np.array(AZURE) * ((t - 0.45) / 0.55))
-    core[gem, :3] = col[gem].round()
-    core[gem, 3] = 255
+    glass = wire_face(n, LINE, LINE_MID, 2)
     im = np.zeros((32 * U, 64 * U, 4), "uint8")
-    for tile, ox in ((glass, 0), (core, 32)):
-        for ux, uy in ((8, 0), (16, 0), (0, 8), (8, 8), (16, 8), (24, 8)):
-            px, py = (ox + ux) * U, uy * U
-            im[py:py + n, px:px + n] = tile
-    im = Image.fromarray(im, "RGBA")
+    for ux, uy in ((8, 0), (16, 0), (0, 8), (8, 8), (16, 8), (24, 8)):
+        im[uy * U:uy * U + n, ux * U:ux * U + n] = glass
+    im = Image.fromarray(im, "RGBA")  # the core at (32, 0) stays empty
     # Stand under naturally generated crystals
     d = ImageDraw.Draw(im)
     for x0, y0, w, h in ((12, 16, 12, 12), (24, 16, 12, 12), *((i * 12, 28, 12, 4) for i in range(4))):
@@ -117,29 +175,28 @@ def crystal():
 
 
 def crystal_icon():
-    """Inventory icon: the same wire cube seen corner-on, with the glowing gem inside."""
-    k = 8
-    im, d = rgba((32 * k, 32 * k))
-    c = 15.5 * k + k / 2
-    hexagon = [(c + 14.2 * k * math.cos(math.radians(a)), c + 14.2 * k * math.sin(math.radians(a)))
-               for a in range(-90, 270, 60)]
-    for i in (0, 2, 4):
-        d.line([(c, c), hexagon[i]], fill=(*PERIWINKLE, 255), width=int(1.0 * k))
-    d.line(hexagon + hexagon[:2], fill=(255, 255, 255, 255), width=int(1.3 * k), joint="curve")
-    for r, col in ((7.6, VIOLET), (6.2, AZURE), (4.4, CYAN), (2.4, (255, 255, 255))):
-        d.polygon([(c, c - r * k), (c + r * k, c), (c, c + r * k), (c - r * k, c)], fill=(*col, 255))
-    a = np.asarray(im.resize((32, 32), Image.BOX)).copy()
-    solid = a[..., 3] > 110
-    a[..., 3] = solid * 255
-    return Image.fromarray(a, "RGBA")
+    """Inventory icon: the same wire cube seen corner-on."""
+    k, c = 8, 16 * 8
+    ring = [(c + 14.2 * k * math.cos(math.radians(a)), c + 14.2 * k * math.sin(math.radians(a)))
+            for a in range(-90, 270, 60)]
+    out, _ = rgba((32, 32))
+    for lines, color in (([[(c, c), ring[i]] for i in (1, 3, 5)], LINE_MID), ([ring + ring[:2]], LINE)):
+        mask = Image.new("L", (32 * k, 32 * k))
+        for pts in lines:
+            ImageDraw.Draw(mask).line(pts, fill=255, width=2 * k, joint="curve")
+        out.paste((*color, 255), (0, 0), mask.resize((32, 32), Image.BOX).point(lambda a: 255 * (a > 110)))
+    return out
 
 
 # ---- totem ---------------------------------------------------------------------------------------------------
 
 def totem(v):
-    """The vanilla totem, pixel for pixel, with a frosty tint."""
+    """The vanilla totem, pixel for pixel, washed in blue. Light and dark stay where they were."""
     a = np.asarray(v.image("textures/item/totem_of_undying.png")).astype(float)
-    a[..., :3] = a[..., :3] * 0.78 + np.array((176, 206, 255)) * 0.22
+    light = a[..., :3] @ (0.299, 0.587, 0.114)
+    ramp = ((16, 36, 104), (46, 100, 214), (112, 180, 255), (228, 245, 255))
+    blue = np.dstack([np.interp(light, (30, 95, 165, 240), [c[i] for c in ramp]) for i in range(3)])
+    a[..., :3] = a[..., :3] * 0.22 + blue * 0.78
     a[a[..., 3] == 0] = 0
     return Image.fromarray(a.round().astype("uint8"), "RGBA")
 
@@ -156,14 +213,14 @@ def flat_fire(top, bottom):
 
 def build(v):
     blank = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    anim = {"animation": {"frametime": 3, "interpolate": True}}
+    anim = {"animation": {"frametime": 3}}
     out = {
         "textures/block/obsidian.png": obsidian(),
         "textures/block/crying_obsidian.png": crying_obsidian(),
         "textures/block/respawn_anchor_top.png": anchor_top(True),
         "textures/block/respawn_anchor_top.png.mcmeta": anim,
         "textures/block/respawn_anchor_top_off.png": anchor_top(False),
-        "textures/block/respawn_anchor_bottom.png": obsidian(ANCHOR),
+        "textures/block/respawn_anchor_bottom.png": pixels(ANCHOR_BOTTOM, None),
         "textures/entity/end_crystal/end_crystal.png": crystal(),
         "textures/item/end_crystal.png": crystal_icon(),
         "textures/item/totem_of_undying.png": totem(v),

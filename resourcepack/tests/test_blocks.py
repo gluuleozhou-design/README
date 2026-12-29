@@ -30,8 +30,25 @@ def test_blocks_keep_their_vanilla_color(v, out):
     for n in ("stone", "dirt", "sand", "netherrack", "end_stone", "deepslate", "oak_planks", "gravel", "bedrock",
               "cobblestone", "nether_bricks", "blackstone", "red_wool", "lime_concrete", "bricks", "terracotta"):
         old, new = blocks.average(v.image(f"textures/block/{n}.png")), blocks.average(tex(out, n))
-        assert max(abs(a - b) for a, b in zip(old, new)) <= 42, (n, old, new)  # 40 for the tint, 2 for the grid line
+        limit = 52 if n in ("stone", "cobblestone", "deepslate") else 42  # these get a stronger tint
+        assert max(abs(a - b) for a, b in zip(old, new)) <= limit, (n, old, new)
         assert new[2] - new[0] > old[2] - old[0], n
+
+
+def test_grass_stone_cobble_and_ores_are_bluer_than_other_blocks(v, out):
+    def shift(n):
+        old, new = blocks.average(v.image(f"textures/block/{n}.png")), blocks.average(tex(out, n))
+        return (new[2] - new[0]) - (old[2] - old[0])
+
+    for n in ("stone", "cobblestone", "deepslate"):
+        assert shift(n) > shift("andesite") * 1.3, n
+    # Ores sit in exactly the same stone
+    assert tex(out, "iron_ore").getpixel((30, 3)) == tex(out, "stone").getpixel((30, 3))
+    assert tex(out, "deepslate_iron_ore").getpixel((30, 3)) == tex(out, "deepslate").getpixel((30, 3))
+    at = (50, 173)
+    old, grass, leaf = (x.getpixel(at) for x in (v.image("textures/colormap/grass.png"), out["textures/colormap/grass.png"],
+                                                 out["textures/colormap/foliage.png"]))
+    assert grass[2] - old[2] > 1.3 * (leaf[2] - v.image("textures/colormap/foliage.png").getpixel(at)[2])
 
 
 def test_grass_and_leaves_still_follow_the_biome(v, out):

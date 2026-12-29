@@ -5,7 +5,7 @@ from fnmatch import fnmatch
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .palette import AMOUNT, AZURE, CYAN, FROST, ICE, PERIWINKLE, frost, lightness, mix, shade
+from .palette import AMOUNT, AZURE, CYAN, FROST, ICE, STRONG, PERIWINKLE, frost, lightness, mix, shade
 
 S = 32
 
@@ -46,6 +46,11 @@ RULES = [
 GEMS = {"diamond": CYAN, "emerald": (110, 240, 170), "gold": (255, 214, 110), "iron": (255, 214, 196),
         "lapis": (70, 110, 255), "redstone": (255, 92, 110), "coal": (44, 46, 82), "copper": (255, 164, 122),
         "quartz": ICE}
+
+
+# These carry a bit more blue than the rest. Deepslate is here so that its ores match it. Grass gets its extra blue
+# through the biome color map further down.
+BLUER = {"stone", "cobblestone", "mossy_cobblestone", "deepslate", "deepslate_top", "cobbled_deepslate"}
 
 
 # ---- drawing -------------------------------------------------------------------------------------------------
@@ -228,7 +233,7 @@ def build(v):
         """The block's own average color, frosted. Glowstone averages to brown, so it gets its bright tone."""
         if name == "glowstone":
             return frost((244, 188, 104), 0.1)
-        return frost(average(v.image(f"textures/block/{name}.png")))
+        return frost(average(v.image(f"textures/block/{name}.png")), STRONG if name in BLUER else AMOUNT)
 
     def put(name, im, meta=None):
         path = f"textures/block/{name}.png"
@@ -252,7 +257,7 @@ def build(v):
             put(name, inset(own("sand" if "sand" in name else "gravel")))
         elif rule[1] == "ore":
             host = "deepslate" if name.startswith("deepslate") else "netherrack" if name.startswith("nether") else "stone"
-            put(name, ore(own(host), next(c for g, c in GEMS.items() if g in name)))
+            put(name, ore(own(host), frost(next(c for g, c in GEMS.items() if g in name), 0.12)))
         else:
             put(name, DRAW[rule[1]](base))
 
@@ -279,7 +284,8 @@ def build(v):
     for n in ("tall_grass_top", "large_fern_top"):
         put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
     for n in v.names("textures/colormap/"):
-        out[n] = Image.blend(v.image(n), Image.new("RGBA", (256, 256), (*FROST, 255)), AMOUNT)
+        amount = STRONG if n.endswith("/grass.png") else AMOUNT
+        out[n] = Image.blend(v.image(n), Image.new("RGBA", (256, 256), (*FROST, 255)), amount)
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):

@@ -93,3 +93,27 @@ def test_same_look_in_both_versions(tmp_path):
     for n in ("textures/entity/end_crystal/end_crystal.png", "sounds/item/totem/use_totem.ogg",
               "textures/block/stone.png"):
         assert a.read("assets/minecraft/" + n) == b.read("assets/minecraft/" + n)
+
+
+def test_enchantment_shimmer_is_blue_so_held_crystals_have_no_purple(v, z):
+    names = [n for n in v.names("textures/misc/enchanted_glint") if n.endswith(".png")]
+    assert len(names) == 2
+    for n in names:
+        old = np.asarray(v.image(n).convert("RGB")).astype(int)
+        new = np.asarray(Image.open(io.BytesIO(z.read(f"assets/minecraft/{n}"))).convert("RGB")).astype(int)
+        assert (new[..., 0] <= new[..., 1]).all() and (new[..., 1] <= new[..., 2]).all()  # blue everywhere
+        assert (new[..., 2] == old[..., 2]).all()  # same pattern, no stronger than before
+        assert z.read(f"assets/minecraft/{n}.mcmeta") == v.read(f"{n}.mcmeta")
+
+
+def test_hidden_particles_cannot_show_slivers_of_other_images(v, z):
+    """The game packs particle images side by side, largest first, and can sample one pixel over the edge.
+
+    So the blank one comes first (largest, then by name) and its three neighbors are blank as well."""
+    ours = {n.split("/")[-1][:-4]: Image.open(io.BytesIO(z.read(n))).convert("RGBA") for n in z.namelist()
+            if n.startswith("assets/cryo/textures/particle/")}
+    big = max(max(v.image(n).size) for n in v.names("textures/particle/") if n.endswith(".png"))
+    blank = {n: im for n, im in ours.items() if n.startswith("blank")}
+    assert len(blank) == 4 and min(blank) == "blank"
+    for im in blank.values():
+        assert min(im.size) > big and np.asarray(im)[..., 3].max() == 0
