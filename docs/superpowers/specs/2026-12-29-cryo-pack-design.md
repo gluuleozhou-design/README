@@ -1,0 +1,35 @@
+# Cryo: crystal PvP resource pack
+
+**Why:** read fights faster and make every pop and blast feel good. Made for one player, for 1.21.4 and 1.21.11.
+
+**Status:** approved in conversation. After approval the color was set to a mix of light lavender and light blue,
+and the Hybrid PvP pack was given as a style reference (anchors), with a brand-new crystal texture.
+
+## Goals
+- **Color:** a light lavender + light blue mix. The lighting itself is tinted so blocks, players and mobs share it.
+- **Blocks:** very simple and flat. Grass, dirt, stone, deepslate, sand, netherrack, end stone, planks and similar. Grass tufts cut low.
+- **PvP blocks:** obsidian near-black navy with a thin ice edge; bedrock paler; crying obsidian has cyan streaks;
+  anchors follow the reference's style (dark violet body, glowing V trim, lit feet) so charged/uncharged reads instantly.
+- **Crystal:** new white/cyan wireframe with a glowing core you can see through.
+- **Fire:** none on screen, very low on blocks.
+- **Particles:** no totem pop, no blast. 1.21.11 also hides the debris smoke it adds to explosions.
+- **Items:** held items about 60% size, totems smaller. Hotbar icons stay full size. The on-screen pop totem becomes a small flash.
+- **Sounds:** explosion is a tight thump plus icy crack, heard for under 0.5 s, four variations. Pop is a glass shatter into a rising chime.
+
+## Non-goals
+HUD/menu restyle, sky, armor, brightness boosts. A pack can't change hitbox boxes or give crystals a different sound from TNT/anchors.
+
+## Anti-goals
+- Crystal-placeable blocks that can be confused with crying obsidian.
+- Missing textures or load warnings in either version.
+- Reusing the reference pack's files: it credits other authors, so everything here is drawn from scratch.
+
+## Approaches
+1. **Generated from code, tint in the lighting (chosen):** one palette drives everything, and both versions stay in step.
+2. Hand-edited textures per version: slow to keep the two in step, and players/mobs would stay untinted.
+3. Edit the reference pack: quick, but it is other people's work and covers only 36 files.
+
+## Constraints
+- Pack format 46 (1.21.4) and 75 (1.21.11, uses `min_format`/`max_format`).
+- Screen fire draws `block/fire_1`; the pop animation uses the item's `fixed` display. Crystals render cutout, so alpha is on/off.
+- The game plays explosions at about 0.7 pitch, so sounds are designed for how they sound at that speed. Mono, so direction is audible.
