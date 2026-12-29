@@ -48,5 +48,19 @@ class Vanilla:
     def image(self, path):
         return Image.open(io.BytesIO(self.read(path))).convert("RGBA")
 
+    def sound(self, name):
+        """Bytes of a game sound, which the game downloads separately from the jar."""
+        info = version_info(self.version)["assetIndex"]
+        index = CACHE / "assets/indexes" / f"{info['id']}.json"
+        if not index.exists():
+            index.parent.mkdir(parents=True, exist_ok=True)
+            index.write_text(json.dumps(_get_json(info["url"])))
+        h = json.loads(index.read_text())["objects"][f"minecraft/sounds/{name}.ogg"]["hash"]
+        f = CACHE / "assets/objects" / h[:2] / h
+        if not f.exists():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            urllib.request.urlretrieve(f"https://resources.download.minecraft.net/{h[:2]}/{h}", f)
+        return f.read_bytes()
+
     def json(self, path):
         return json.loads(self.read(path))

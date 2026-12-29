@@ -35,7 +35,7 @@ def build(v):
         m = v.json(n)
         m["display"] = shrink(m["display"], 1.1 if n.startswith("models/item/") else 0.5)
         out[n] = m
-    hand = {"rotation": [0, -90, 25], "translation": [1.13, 1.7, 1.13], "scale": [0.27, 0.27, 0.27]}
+    hand = {"rotation": [0, -90, 25], "translation": [1.13, 1.7, 1.13], "scale": [0.2, 0.2, 0.2]}
     left = {**hand, "rotation": [0, 90, -25]}
     out["models/item/totem_of_undying.json"] = {
         "parent": "minecraft:item/generated",

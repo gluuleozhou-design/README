@@ -26,9 +26,20 @@ def test_terrain_materials_are_all_different(out):
     assert len({tex(out, n).getpixel((16, 16)) for n in names}) == len(names)
 
 
-def test_biomes_cannot_recolor_grass_or_leaves(out):
-    for m in ("grass_block", "leaves", "short_grass", "tall_grass_bottom", "tall_grass_top", "fern"):
-        assert "tint" not in json.dumps(out[f"models/block/{m}.json"]), m
+def test_blocks_keep_their_vanilla_color(v, out):
+    for n in ("stone", "dirt", "sand", "netherrack", "end_stone", "deepslate", "oak_planks", "gravel", "bedrock",
+              "cobblestone", "nether_bricks", "blackstone", "red_wool", "lime_concrete", "bricks", "terracotta"):
+        old, new = blocks.average(v.image(f"textures/block/{n}.png")), blocks.average(tex(out, n))
+        assert max(abs(a - b) for a, b in zip(old, new)) <= 42, (n, old, new)  # 40 for the tint, 2 for the grid line
+        assert new[2] - new[0] > old[2] - old[0], n
+
+
+def test_grass_and_leaves_still_follow_the_biome(v, out):
+    assert "models/block/grass_block.json" not in out and "models/block/leaves.json" not in out
+    r, g, b, _ = tex(out, "grass_block_top").getpixel((16, 16))
+    assert max(r, g, b) - min(r, g, b) < 40  # gray, the game multiplies the biome color in
+    old, new = v.image("textures/colormap/grass.png").getpixel((50, 173)), out["textures/colormap/grass.png"].getpixel((50, 173))
+    assert max(new[:3]) == new[1] and new[2] > old[2]
 
 
 def test_grass_tufts_are_low(out):

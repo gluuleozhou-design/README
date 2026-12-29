@@ -37,17 +37,27 @@ def test_explosion_has_both_thump_and_crack():
     assert low / s.sum() > 0.35 and high / s.sum() > 0.02
 
 
-def test_pop_chime_climbs():
-    x = sounds.pop()
-    assert np.abs(x).max() <= 0.95 and 0.7 < len(x) / SR < 1.6
-    peaks = []
-    for t in (0.055, 0.12, 0.185, 0.27):
-        w = x[int(t * SR):int((t + 0.055) * SR)]
-        s = np.abs(np.fft.rfft(w * np.hanning(len(w)), 1 << 15))
-        f = np.fft.rfftfreq(1 << 15, 1 / SR)
-        band = (f > 780) & (f < 2000)
-        peaks.append(f[band][s[band].argmax()])
-    assert peaks == sorted(peaks) and peaks[-1] > peaks[0] * 1.8
+def centroid(x):
+    s = np.abs(np.fft.rfft(x)) ** 2
+    return (s * np.fft.rfftfreq(len(x), 1 / SR)).sum() / s.sum()
+
+
+def test_pop_is_the_vanilla_sound_but_deeper_and_punchier():
+    x, old = sounds.pop(), sounds.vanilla_pop()
+    assert np.abs(x).max() <= 0.95 and 1.2 < len(x) / SR < 2.8
+    assert centroid(x) < centroid(old)
+    # The vanilla recording, slowed down, is clearly in there once the opening punch has passed
+    slow = sounds.stretch(old, sounds.POP_PITCH)
+    a, b = int(0.35 * SR), int(0.9 * SR)
+    assert np.corrcoef(x[a:b], slow[a:b])[0, 1] > 0.8
+    # Hits hardest right at the start
+    assert max(level(x, t / 100, 0.05) for t in range(12)) >= max(level(x, t / 100, 0.05) for t in range(20, 150))
+
+
+def test_explosion_is_slightly_deeper_than_the_first_version(monkeypatch):
+    now = centroid(sounds.explosion(0))
+    monkeypatch.setattr(sounds, "DEEPER", 1.0)
+    assert 0.8 < now / centroid(sounds.explosion(0)) < 0.95
 
 
 def test_files_are_mono_48k_ogg(tmp_path):

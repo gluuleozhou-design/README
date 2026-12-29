@@ -1,52 +1,40 @@
-"""World blocks: flat colors, one quiet pixel line per block, no noise."""
-import copy
+"""World blocks: each keeps its own color with a little frost, drawn flat with one quiet line and no noise."""
 import math
 from fnmatch import fnmatch
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .palette import (AZURE, CORAL, CYAN, ICE, LAVENDER, NIGHT, PERIWINKLE, VIOLET, clean, lightness, mix, shade,
-                      tone)
+from .palette import AMOUNT, AZURE, CYAN, FROST, ICE, PERIWINKLE, frost, lightness, mix, shade
 
 S = 32
 
-# Colors picked by hand; everything else is derived from the block's own average color.
-HERO = {
-    "grass_block_top": (168, 188, 255), "dirt": (156, 146, 220), "stone": (142, 156, 246),
-    "deepslate": (92, 104, 178), "deepslate_top": (92, 104, 178), "sand": (217, 209, 255), "snow": (236, 242, 255),
-    "end_stone": (206, 226, 255), "netherrack": (128, 104, 186), "bedrock": (74, 76, 128),
-    "moss_block": (134, 186, 250), "pale_moss_block": (196, 206, 250), "cobblestone": (130, 143, 230),
-    "powder_snow": (228, 236, 255), "gravel": (150, 152, 214), "clay": (168, 184, 246),
-}
-GRASS, DIRT = HERO["grass_block_top"], HERO["dirt"]
-
-# First match wins: (pattern, drawing, color rule).
+# First match wins: (pattern, drawing). None leaves the vanilla texture alone.
 RULES = [
-    ("*_ore", "ore", "tone"),
-    ("*glazed*", None, None), ("*door*", None, None), ("*shulker_box", None, None), ("bamboo_fence*", None, None),
-    ("cut_copper", "tile", "clean"), ("*_cut_copper", "tile", "clean"), ("copper_block", "flat", "clean"),
-    ("exposed_copper", "flat", "clean"), ("weathered_copper", "flat", "clean"), ("oxidized_copper", "flat", "clean"),
-    ("*_wool", "flat", "clean"), ("*_concrete", "flat", "clean"), ("*_concrete_powder", "flat", "clean"),
-    ("*terracotta", "flat", "clean"), ("*coral_block", "flat", "clean"), ("*_froglight_*", "glow", "clean"),
-    ("shroomlight", "glow", "clean"), ("raw_*_block", "tile", "clean"),
-    ("diamond_block", "gem", "clean"), ("emerald_block", "gem", "clean"), ("gold_block", "gem", "clean"),
-    ("iron_block", "gem", "clean"), ("lapis_block", "gem", "clean"), ("redstone_block", "gem", "clean"),
-    ("coal_block", "gem", "tone"), ("netherite_block", "gem", "tone"), ("amethyst_block", "tile", "clean"),
-    ("resin_block", "flat", "clean"), ("resin_bricks", "brick", "clean"), ("bricks", "brick", "clean"),
-    ("red_mushroom_block", "flat", "clean"),
-    ("stripped_*_top", "ring", "tone"), ("*_log_top", "ring", "tone"), ("*_stem_top", "ring", "tone"),
-    ("stripped_*", "bark", "tone"), ("*_log", "bark", "tone"), ("mushroom_stem", "flat", "tone"),
-    ("bamboo_mosaic", "tile", "tone"), ("*_planks", "plank", "tone"),
-    ("chiseled_bookshelf*", None, None), ("*copper*", None, None),
-    ("chiseled_*", "inset", "tone"), ("*mossy_stone_bricks", "brick", "tone"),
-    ("*_bricks", "brick", "tone"), ("deepslate_tiles", "tile", "tone"), ("cracked_deepslate_tiles", "tile", "tone"),
-    ("polished_*_top", "flat", "tone"), ("polished_basalt_side", "bark", "tone"), ("polished_*", "inset", "tone"),
-    ("*cobble*", "cobble", "tone"), ("cut_*sandstone", "tile", "tone"), ("*sandstone", "band", "tone"),
-    ("*sandstone_*", "flat", "tone"), ("basalt_side", "bark", "tone"), ("quartz_pillar", "bark", "tone"),
-    ("purpur_pillar", "bark", "tone"), ("bone_block_side", "bark", "tone"), ("dark_prismarine", "tile", "tone"),
-    ("purpur_block", "tile", "tone"), ("smooth_stone_slab_side", "band", "tone"), ("smooth_stone", "inset", "tone"),
-] + [(n, "flat", "tone") for n in (
+    ("*_ore", "ore"),
+    ("*glazed*", None), ("*door*", None), ("*shulker_box", None), ("bamboo_fence*", None),
+    ("cut_copper", "tile"), ("*_cut_copper", "tile"), ("copper_block", "flat"),
+    ("exposed_copper", "flat"), ("weathered_copper", "flat"), ("oxidized_copper", "flat"),
+    ("*_wool", "flat"), ("*_concrete", "flat"), ("*_concrete_powder", "flat"),
+    ("*terracotta", "flat"), ("*coral_block", "flat"), ("*_froglight_*", "glow"),
+    ("shroomlight", "glow"), ("raw_*_block", "tile"),
+    ("diamond_block", "gem"), ("emerald_block", "gem"), ("gold_block", "gem"),
+    ("iron_block", "gem"), ("lapis_block", "gem"), ("redstone_block", "gem"),
+    ("coal_block", "gem"), ("netherite_block", "gem"), ("amethyst_block", "tile"),
+    ("resin_block", "flat"), ("resin_bricks", "brick"), ("bricks", "brick"),
+    ("red_mushroom_block", "flat"), ("glowstone", "glow"), ("sea_lantern", "glow"),
+    ("stripped_*_top", "ring"), ("*_log_top", "ring"), ("*_stem_top", "ring"),
+    ("stripped_*", "bark"), ("*_log", "bark"), ("mushroom_stem", "flat"),
+    ("bamboo_mosaic", "tile"), ("*_planks", "plank"),
+    ("chiseled_bookshelf*", None), ("*copper*", None),
+    ("chiseled_*", "inset"), ("*mossy_stone_bricks", "brick"),
+    ("*_bricks", "brick"), ("deepslate_tiles", "tile"), ("cracked_deepslate_tiles", "tile"),
+    ("polished_*_top", "flat"), ("polished_basalt_side", "bark"), ("polished_*", "inset"),
+    ("*cobble*", "cobble"), ("cut_*sandstone", "tile"), ("*sandstone", "band"),
+    ("*sandstone_*", "flat"), ("basalt_side", "bark"), ("quartz_pillar", "bark"),
+    ("purpur_pillar", "bark"), ("bone_block_side", "bark"), ("dark_prismarine", "tile"),
+    ("purpur_block", "tile"), ("smooth_stone_slab_side", "band"), ("smooth_stone", "inset"),
+] + [(n, "flat") for n in (
     "stone granite diorite andesite dirt coarse_dirt rooted_dirt packed_mud mud clay gravel suspicious_* sand red_sand "
     "snow powder_snow blue_ice packed_ice calcite tuff dripstone_block netherrack soul_sand soul_soil end_stone "
     "deepslate deepslate_top basalt_top smooth_basalt blackstone blackstone_top moss_block pale_moss_block podzol_top "
@@ -157,7 +145,7 @@ def glow(c):
     """Light sources: bright center easing out to the block color."""
     y, x = np.mgrid[0:S, 0:S]
     t = np.clip(1 - np.maximum(abs(x - 15.5), abs(y - 15.5)) / 15.5, 0, 1)[..., None] ** 0.8
-    a = np.array(shade(c, -0.02)) * (1 - t) + np.array(mix(c, (255, 255, 255), 0.7)) * t
+    a = np.array(shade(c, -0.02)) * (1 - t) + np.array(mix(shade(c, 0.12), (255, 255, 255), 0.45)) * t
     return Image.fromarray(np.dstack([a.round().astype("uint8"), np.full((S, S), 255, "uint8")]), "RGBA")
 
 
@@ -233,16 +221,14 @@ def average(im):
     return tuple((a[..., :3] * w).sum((0, 1)) / max(w.sum(), 1e-6))
 
 
-def untint(model):
-    m = copy.deepcopy(model)
-    for e in m.get("elements", []):
-        for f in e.get("faces", {}).values():
-            f.pop("tintindex", None)
-    return m
-
-
 def build(v):
     out = {}
+
+    def own(name):
+        """The block's own average color, frosted. Glowstone averages to brown, so it gets its bright tone."""
+        if name == "glowstone":
+            return frost((244, 188, 104), 0.1)
+        return frost(average(v.image(f"textures/block/{name}.png")))
 
     def put(name, im, meta=None):
         path = f"textures/block/{name}.png"
@@ -261,48 +247,39 @@ def build(v):
         src = v.image(path)
         if src.width != 16 or src.getchannel("A").getextrema()[0] < 255:
             continue
-        base = HERO.get(name) or (tone if rule[2] == "tone" else clean)(average(src))
+        base = own(name)
         if name.startswith("suspicious_"):
-            base = HERO["sand" if "sand" in name else "gravel"]
-            put(name, inset(base))
+            put(name, inset(own("sand" if "sand" in name else "gravel")))
         elif rule[1] == "ore":
             host = "deepslate" if name.startswith("deepslate") else "netherrack" if name.startswith("nether") else "stone"
-            put(name, ore(HERO[host], next(c for g, c in GEMS.items() if g in name)))
+            put(name, ore(own(host), next(c for g, c in GEMS.items() if g in name)))
         else:
             put(name, DRAW[rule[1]](base))
 
-    # Ground sides
-    put("grass_block_side", side(GRASS, DIRT))
-    put("grass_block_side_overlay", Image.new("RGBA", (S, S), (0, 0, 0, 0)))
-    put("grass_block_snow", side(HERO["snow"], DIRT))
+    # Ground sides. The grass cap is a gray overlay that the game colors by biome, like the top.
+    dirt, grass = own("dirt"), shade(own("grass_block_top"), 0.06)
+    put("grass_block_top", flat(grass))
+    put("grass_block_side", flat(dirt))
+    overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    overlay.paste((*grass, 255), (0, 0, S, 8))
+    put("grass_block_side_overlay", overlay)
+    put("grass_block_snow", side(own("snow"), dirt))
     for n in ("podzol", "mycelium", "dirt_path"):
-        top = out.get(f"textures/block/{n}_top.png")
-        if top:
-            put(f"{n}_side", side(top.getpixel((16, 16))[:3], DIRT, 5))
+        put(f"{n}_side", side(own(f"{n}_top"), dirt, 5))
     for n in ("crimson", "warped"):
-        top = out[f"textures/block/{n}_nylium.png"].getpixel((16, 16))[:3]
-        put(f"{n}_nylium_side", side(top, HERO["netherrack"]))
+        put(f"{n}_nylium_side", side(own(f"{n}_nylium"), own("netherrack")))
 
-    # Plants and leaves: nothing tall, nothing a biome can recolor
-    leaves = {"oak": (134, 178, 250), "birch": (168, 208, 255), "spruce": (104, 136, 224), "jungle": (124, 184, 255),
-              "acacia": (150, 176, 250), "dark_oak": (106, 130, 222), "mangrove": (128, 160, 244),
-              "pale_oak": (200, 204, 246), "azalea": (150, 196, 255), "flowering_azalea": (196, 176, 255),
-              "cherry": (222, 190, 255)}
-    for n, c in leaves.items():
-        put(f"{n}_leaves", leaf(c))
-    tuft = shade(GRASS, -0.05)
-    put("short_grass", blades(tuft))
-    put("fern", blades(shade(tuft, -0.03), seed=5))
-    for n in ("tall_grass", "large_fern"):
-        put(f"{n}_bottom", blades(tuft, 9, seed=7))
-        put(f"{n}_top", Image.new("RGBA", (S, S), (0, 0, 0, 0)))
-    out["models/block/grass_block.json"] = untint(v.json("models/block/grass_block.json"))
-    out["models/block/leaves.json"] = untint(v.json("models/block/leaves.json"))
-    for n in ("short_grass", "fern", "tall_grass_bottom", "tall_grass_top", "large_fern_bottom", "large_fern_top"):
-        out[f"models/block/{n}.json"] = {"parent": "minecraft:block/cross",
-                                         "textures": {"cross": f"minecraft:block/{n}"}}
+    # Plants and leaves: nothing tall
+    for path in v.names("textures/block/"):
+        if path.endswith("_leaves.png"):
+            n = path[len("textures/block/"):-4]
+            put(n, leaf(own(n)))
+    for i, n in enumerate(("short_grass", "fern", "tall_grass_bottom", "large_fern_bottom")):
+        put(n, blades(own(n), seed=3 + i))
+    for n in ("tall_grass_top", "large_fern_top"):
+        put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
     for n in v.names("textures/colormap/"):
-        out[n] = Image.new("RGBA", (256, 256), (*GRASS, 255))
+        out[n] = Image.blend(v.image(n), Image.new("RGBA", (256, 256), (*FROST, 255)), AMOUNT)
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):
@@ -315,16 +292,15 @@ def build(v):
 
     # Glass, ice, lights, fluids
     put("glass", glass(PERIWINKLE))
-    put("tinted_glass", glass(shade(VIOLET, -0.25), 150))
-    put("ice", glass(AZURE, 140))
+    put("tinted_glass", glass(own("tinted_glass"), 150))
+    put("ice", glass(own("ice"), 150))
     for path in v.names("textures/block/"):
         if path.endswith("_stained_glass.png"):
             n = path[len("textures/block/"):-4]
-            put(n, glass(clean(average(v.image(path))), 105))
-    put("sea_lantern", glow(mix(CYAN, ICE, 0.3)))
-    put("prismarine", cobble(tone((99, 156, 151))))
-    put("magma", cobble(mix(CORAL, NIGHT, 0.72), CORAL))
-    lava = (mix(CORAL, (255, 96, 110), 0.4), mix(CORAL, (255, 226, 190), 0.55))
+            put(n, glass(own(n), 105))
+    put("prismarine", cobble(own("prismarine")))
+    put("magma", cobble(frost((62, 32, 30)), frost((255, 138, 48))))
+    lava = frost((222, 92, 24), 0.06), frost((255, 172, 70), 0.06)
     slow = {"animation": {"frametime": 4, "interpolate": True}}
     put("lava_still", fluid(16, 16, *lava), slow)
     put("lava_flow", fluid(32, 16, *lava, scale=2), slow)

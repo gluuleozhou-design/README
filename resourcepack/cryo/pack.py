@@ -19,9 +19,9 @@ META = {
 # Poof and smoke: 1.21.11 adds them to explosions. Large smoke: big dark squares while you burn.
 HIDDEN = ("totem_of_undying", "explosion", "poof", "smoke", "large_smoke")
 
-TINT_COLOR = (0.85, 0.89, 1.0)
-TINT = """    // Cryo tint: same brightness as vanilla, colored lavender-blue
-    color = mix(color, max(color.r, max(color.g, color.b)) * vec3({:.2f}, {:.2f}, {:.2f}), 0.8);
+TINT_COLOR = (0.86, 0.92, 1.0)
+TINT = """    // Cryo tint: same brightness as vanilla, slightly cooler
+    color = mix(color, max(color.r, max(color.g, color.b)) * vec3({:.2f}, {:.2f}, {:.2f}), 0.6);
 
 """.format(*TINT_COLOR)
 

@@ -1,4 +1,4 @@
-"""One palette for the whole pack: light lavender and light blue over deep navy."""
+"""Shared colors, and the one rule every block follows: its own color plus a little frost."""
 import math
 
 LAVENDER = (195, 187, 250)
@@ -8,12 +8,8 @@ VIOLET = (150, 128, 255)
 AZURE = (96, 178, 255)
 CYAN = (120, 232, 255)
 ICE = (242, 246, 255)
-NIGHT = (11, 11, 24)
-NAVY = (22, 21, 46)
-INDIGO = (52, 49, 104)
-CORAL = (255, 138, 120)
 
-HUE_SKY, HUE_LAVENDER = 250.0, 291.0  # OKLCH degrees
+FROST, AMOUNT = (140, 180, 255), 0.17
 
 
 def mix(a, b, t):
@@ -66,17 +62,5 @@ def shade(rgb, dl):
     return oklch(min(0.985, max(0.05, L + dl)), math.hypot(a, b), math.degrees(math.atan2(b, a)))
 
 
-def tone(rgb):
-    """Any material into the pack's range: warm goes lavender, cool and green go light blue."""
-    L, a, b = to_oklab(rgb)
-    warm = (math.tanh((a + 0.35 * b) * 25) + 1) / 2
-    L2 = min(0.92, 0.12 + 0.98 * L ** 0.9)
-    C = 0.105 if L2 < 0.8 else 0.105 - (L2 - 0.8) * 0.42
-    return oklch(L2, C, HUE_SKY + (HUE_LAVENDER - HUE_SKY) * warm)
-
-
-def clean(rgb):
-    """Colored blocks keep their hue, a little brighter and pulled slightly toward the palette."""
-    L, a, b = to_oklab(rgb)
-    c = oklch(min(0.93, 0.10 + 0.93 * L), min(0.19, math.hypot(a, b) * 1.12), math.degrees(math.atan2(b, a)))
-    return mix(c, PERIWINKLE, 0.12)
+def frost(rgb, amount=AMOUNT):
+    return mix(rgb[:3], FROST, amount)

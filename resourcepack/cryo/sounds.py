@@ -1,9 +1,12 @@
-"""Synthesized sounds: an icy thump for explosions, a glass shatter and rising chime for totem pops."""
+"""An icy synthesized thump for explosions, and a deeper, punchier take on the vanilla totem pop."""
 import subprocess
 
 import numpy as np
 
+from .vanilla import VERSIONS, Vanilla
+
 SR = 48000
+DEEPER = 0.88  # blast speed on top of that: the first version of the sound, about two semitones down
 GAME_PITCH = 0.7  # the game plays explosions at about this speed, so they are written pre-sped-up
 
 
@@ -37,6 +40,16 @@ def _master(x, drive, peak, fade):
     return x * peak / np.abs(x).max()
 
 
+def stretch(x, speed):
+    """Play at another speed: slower is deeper. Resampled exactly, so the high crackle is not dulled."""
+    pad = 2048
+    x = np.concatenate([np.zeros(pad), x, np.zeros(pad)])
+    n, m = len(x), round(len(x) / speed)
+    y = np.fft.irfft(np.fft.rfft(x), m) * m / n
+    start = round(pad / speed)
+    return y[start:start + round((n - 2 * pad) / speed)]
+
+
 def explosion(seed=0):
     rng = np.random.default_rng(100 + seed)
     sr = SR * GAME_PITCH  # samples per second as heard in game
@@ -58,43 +71,39 @@ def explosion(seed=0):
 
     x = (0.78 * thump + 0.35 * knock + 0.6 * body + 0.9 * click + 0.7 * frost + 0.95 * shards + 0.1 * ring
          + 0.2 * air)
-    return _master(x, 1.25, 0.93, 0.25)
+    x = stretch(_master(x, 1.25, 1.0, 0.25), DEEPER)
+    return x * 0.93 / np.abs(x).max()
 
 
-NOTES = ((880.00, 0.045, 0.55), (1108.73, 0.105, 0.65), (1318.51, 0.165, 0.8), (1760.00, 0.235, 1.0))  # A C# E A
+POP_PITCH = 0.78  # about four semitones below vanilla
 
 
-def _bell(n, at, hz, amp, length):
-    t = np.arange(n) / SR - at
-    on = t >= 0
-    t = np.where(on, t, 0)
-    x = np.zeros(n)
-    for ratio, a in ((1, 1.0), (2.0, 0.42), (3.01, 0.22), (4.17, 0.13), (5.43, 0.07)):
-        x += a * np.sin(2 * np.pi * hz * ratio * t) * np.exp(-t * ratio ** 0.75 / length)
-    x += 0.35 * np.sin(2 * np.pi * hz * 1.0035 * t) * np.exp(-t / length)  # slow shimmer
-    return amp * x * on * (1 - np.exp(-t / 0.0012))
+def vanilla_pop():
+    ogg = Vanilla(VERSIONS[0]).sound("item/totem/use_totem")
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         input=ogg, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, "<f4").astype(float)
 
 
 def pop():
+    """The vanilla totem, deeper, with a solid punch on the front and a tail that gets out of the way."""
     rng = np.random.default_rng(7)
-    n = int(1.25 * SR)
+    n = int(2.2 * SR)
     t = np.arange(n) / SR
+    body = stretch(vanilla_pop(), POP_PITCH)[:n]
+    # Take the edge off the hiss
+    f = np.fft.rfftfreq(n, 1 / SR)
+    body = np.fft.irfft(np.fft.rfft(body) / np.sqrt(1 + (f / 5200) ** 4), n)
+    body *= 0.62 + 0.38 * np.exp(-t / 0.5)
+    body *= np.where(t < 0.9, 1, np.cos(np.clip((t - 0.9) / 1.3, 0, 1) * np.pi / 2) ** 2)
 
-    f = 62 + 150 * np.exp(-t / 0.02)
-    thup = np.tanh(2 * np.sin(2 * np.pi * np.cumsum(f) / SR + 0.8)) * np.exp(-t / 0.06)
-    snap = _band(n, SR, 2500, 14000, rng) * np.exp(-t / 0.004)
-    dust = _band(n, SR, 6000, 15000, rng) * np.exp(-t / 0.045)
-    shards = _grains(n, SR, 46, 0.05, 3000, 10500, 0.006, 0.04, rng)
-    lift = np.sin(2 * np.pi * np.cumsum(440 * 4 ** np.clip(t / 0.235, 0, 1)) / SR)
-    lift *= np.clip(t / 0.235, 0, 1) ** 1.5 * np.exp(-np.maximum(t - 0.235, 0) / 0.02)
-    chime = sum(_bell(n, at, hz, a, 0.17 if hz < 1700 else 0.3) for hz, at, a in NOTES)
-    dry = 0.7 * thup + 0.65 * snap + 0.2 * dust + 0.36 * shards + 0.1 * lift + 0.46 * chime
-
-    m = int(0.4 * SR)
-    room = _band(m, SR, 900, 9000, rng) * np.exp(-np.arange(m) / SR / 0.085)
-    size = 1 << int(np.ceil(np.log2(n + m)))
-    wet = np.fft.irfft(np.fft.rfft(0.3 * shards + 0.5 * chime, size) * np.fft.rfft(room, size), size)[:n]
-    return _master(dry + 0.2 * wet / np.abs(wet).max(), 0.95, 0.93, 0.35)
+    hz = 44 + 170 * np.exp(-t / 0.026)
+    punch = np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(hz) / SR + 0.6)) * np.exp(-t / 0.11)
+    cork = np.sin(2 * np.pi * np.cumsum(300 + 420 * np.exp(-t / 0.012)) / SR) * np.exp(-t / 0.028)
+    snap = _band(n, SR, 900, 5000, rng) * np.exp(-t / 0.006)
+    warm = sum(a * np.sin(2 * np.pi * h * t) for h, a in ((98, 1), (146.8, 0.6), (196, 0.45)))  # low G, D, G
+    warm *= (1 - np.exp(-t / 0.02)) * np.exp(-t / 0.42)
+    return _master(0.95 * body + 0.95 * punch + 0.5 * cork + 0.4 * snap + 0.1 * warm, 1.0, 0.93, 0.1)
 
 
 def encode(x):

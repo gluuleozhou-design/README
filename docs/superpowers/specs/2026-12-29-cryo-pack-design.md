@@ -5,6 +5,14 @@
 **Status:** approved in conversation. After approval the color was set to a mix of light lavender and light blue,
 and the Hybrid PvP pack was given as a style reference (anchors), with a brand-new crystal texture.
 
+## Changes after the first build (these win over the goals below)
+- Blocks keep their vanilla color with a small blue tint, instead of being recolored lavender and blue. Lighting tint is gentler too.
+- Totem is the vanilla texture with a light frost, smaller in hand.
+- Crystal lines are much thinner.
+- Anchor is built on the obsidian block. Only the V-shaped ring shows charge: black when empty, lit from the first charge.
+- Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
+- Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
+
 ## Goals
 - **Color:** a light lavender + light blue mix. The lighting itself is tinted so blocks, players and mobs share it.
 - **Blocks:** very simple and flat. Grass, dirt, stone, deepslate, sand, netherrack, end stone, planks and similar. Grass tufts cut low.

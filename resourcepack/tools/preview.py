@@ -15,7 +15,7 @@ OUT = Path(__file__).resolve().parents[1] / "preview"
 
 def compare(pack, plain):
     w, h, bar = 800, 450, 34
-    rows = (("burning", "On fire"), ("pop1", "Totem pop"), ("blast0", "Crystal blast"), ("samples", "Blocks"))
+    rows = (("burning", "On fire"), ("pop1", "Totem pop"), ("blast0", "Crystal blast"), ("floorfire", "Fire on the floor"), ("anchors", "Anchors"), ("samples", "Blocks"))
     im = Image.new("RGB", (w * 2 + 12, (h + bar) * len(rows)), (18, 17, 38))
     d = ImageDraw.Draw(im)
     font = ImageFont.load_default(20)
@@ -30,24 +30,21 @@ def compare(pack, plain):
 def demo():
     """As heard in game: a pop, the four blasts, then a fast fight."""
     sr = sounds.SR
-    out = np.zeros(int(9.2 * sr))
+    out = np.zeros(int(12 * sr))
 
     def add(x, at, gain=0.75):
         i = int(at * sr)
         out[i:i + len(x)] += x[: len(out) - i] * gain
 
-    def blast(i, speed=0.7):
-        x = sounds.explosion(i)
-        return np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
-
     rng = np.random.default_rng(1)
-    add(sounds.pop(), 0.2)
+    pop, blasts = sounds.pop(), [sounds.explosion(i) for i in range(4)]
+    add(pop, 0.2)
     for i in range(4):
-        add(blast(i), 2.0 + i * 0.75)
-    for i in range(9):
-        add(blast(i % 4, 0.7 * rng.uniform(0.9, 1.1)), 5.6 + i * 0.22)
-    add(sounds.pop(), 6.6)
-    add(sounds.pop(), 7.7)
+        add(sounds.stretch(blasts[i], sounds.GAME_PITCH), 2.9 + i * 0.8)
+    for i in range(10):
+        add(sounds.stretch(blasts[i % 4], sounds.GAME_PITCH * rng.uniform(0.9, 1.1)), 6.6 + i * 0.24, 0.6)
+    add(pop, 7.9)
+    add(pop, 9.4)
     out = np.tanh(out) * 0.95
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-b:a",
                     "192k", str(OUT / "sounds-demo.mp3")], input=out.astype("<f4").tobytes(), check=True)
@@ -55,6 +52,6 @@ def demo():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    Image.open(Path(sys.argv[1]) / "hero.png").convert("RGB").save(OUT / "arena.png", optimize=True)
+    Image.open(Path(sys.argv[1]) / "arena.png").convert("RGB").save(OUT / "arena.png", optimize=True)
     compare(*sys.argv[1:3])
     demo()
