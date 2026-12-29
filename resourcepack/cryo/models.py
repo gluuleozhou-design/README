@@ -1,7 +1,7 @@
 """Smaller items in the hand and on the ground. Hotbar and inventory icons are left alone."""
 import copy
 
-HELD, THIRD, GROUND = 0.6, 0.8, 0.65
+HELD, THIRD, GROUND = 0.56, 0.8, 0.65
 
 
 def _scaled(t, k, drop=0.0):
@@ -33,9 +33,9 @@ def build(v):
         if "firstperson" not in v.read(n).decode():
             continue
         m = v.json(n)
-        m["display"] = shrink(m["display"], 0.8 if n.startswith("models/item/") else 0.4)
+        m["display"] = shrink(m["display"], 1.1 if n.startswith("models/item/") else 0.5)
         out[n] = m
-    hand = {"rotation": [0, -90, 25], "translation": [1.13, 1.9, 1.13], "scale": [0.29, 0.29, 0.29]}
+    hand = {"rotation": [0, -90, 25], "translation": [1.13, 1.7, 1.13], "scale": [0.27, 0.27, 0.27]}
     left = {**hand, "rotation": [0, 90, -25]}
     out["models/item/totem_of_undying.json"] = {
         "parent": "minecraft:item/generated",

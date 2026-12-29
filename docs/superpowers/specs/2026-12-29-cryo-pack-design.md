@@ -12,8 +12,9 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
   anchors follow the reference's style (dark violet body, glowing V trim, lit feet) so charged/uncharged reads instantly.
 - **Crystal:** new white/cyan wireframe with a glowing core you can see through.
 - **Fire:** none on screen, very low on blocks.
-- **Particles:** no totem pop, no blast. 1.21.11 also hides the debris smoke it adds to explosions.
-- **Items:** held items about 60% size, totems smaller. Hotbar icons stay full size. The on-screen pop totem becomes a small flash.
+- **Particles:** no totem pop, no blast, no smoke or puffs in either build (1.21.11 adds them to explosions, and large smoke
+  covers the screen while burning). Potion swirls become small dots, since a pop fills the view with them.
+- **Items:** held items about 56% size, totems smaller. Hotbar icons stay full size. The on-screen pop totem becomes a small flash.
 - **Sounds:** explosion is a tight thump plus icy crack, heard for under 0.5 s, four variations. Pop is a glass shatter into a rising chime.
 
 ## Non-goals
@@ -31,5 +32,5 @@ HUD/menu restyle, sky, armor, brightness boosts. A pack can't change hitbox boxe
 
 ## Constraints
 - Pack format 46 (1.21.4) and 75 (1.21.11, uses `min_format`/`max_format`).
-- Screen fire draws `block/fire_1`; the pop animation uses the item's `fixed` display. Crystals render cutout, so alpha is on/off.
+- Screen fire draws `block/fire_1`; the pop animation uses the item's `fixed` display. Crystals render cutout, so alpha is on/off. The entity shader draws the crystal unshaded, recognizing it by its unique texture size.
 - The game plays explosions at about 0.7 pitch, so sounds are designed for how they sound at that speed. Mono, so direction is audible.

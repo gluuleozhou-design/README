@@ -49,5 +49,13 @@ def test_colored_blocks_keep_their_color(out):
     assert g > r and g > b
 
 
+def test_floors_line_up_instead_of_rotating(v, out):
+    """Infested stone must match too, or it could be told apart from real stone."""
+    for n in ("grass_block", "dirt", "stone", "infested_stone", "deepslate", "infested_deepslate", "sand", "bedrock"):
+        variants = out[f"blockstates/{n}.json"]["variants"]
+        assert not [k for k, m in variants.items() if isinstance(m, list)], n
+    assert "blockstates/lily_pad.json" not in out
+
+
 def test_covers_a_lot(out):
     assert sum(k.startswith("textures/block/") for k in out) > 250

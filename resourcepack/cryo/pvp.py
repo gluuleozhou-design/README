@@ -100,7 +100,7 @@ def anchor_top():
 
 # ---- crystal -------------------------------------------------------------------------------------------------
 
-U = 8  # pixels per model unit; the game's layout is 64x32 units
+U = 9  # pixels per model unit (64x32 units). 576x288 is a size only this texture has; see GLOW in pack.py
 
 
 def wire_face(size, corner, middle, width):
@@ -117,12 +117,12 @@ def wire_face(size, corner, middle, width):
 
 def crystal():
     n = 8 * U
-    glass = wire_face(n, (255, 255, 255), PERIWINKLE, 4)
+    glass = wire_face(n, (255, 255, 255), (142, 160, 255), 5)
     core = wire_face(n, CYAN, VIOLET, 5)
     y, x = np.mgrid[0:n, 0:n] - (n - 1) / 2
     r = abs(x) + abs(y)
-    gem = r <= 17
-    t = np.clip(r / 17, 0, 1)[..., None]
+    gem = r <= 19
+    t = np.clip(r / 19, 0, 1)[..., None]
     col = np.where(t < 0.45, np.array((255, 255, 255)) * 1.0,
                    np.array(ICE) * (1 - (t - 0.45) / 0.55) + np.array(AZURE) * ((t - 0.45) / 0.55))
     core[gem, :3] = col[gem].round()

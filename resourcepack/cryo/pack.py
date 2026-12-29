@@ -16,22 +16,29 @@ META = {
     "1.21.4": {"pack_format": 46},
     "1.21.11": {"min_format": 75, "max_format": 75},
 }
-# 1.21.11 adds debris smoke to explosions, using these two extra particles.
-HIDDEN = {"1.21.4": ("totem_of_undying", "explosion"), "1.21.11": ("totem_of_undying", "explosion", "poof", "smoke")}
+# Poof and smoke: 1.21.11 adds them to explosions. Large smoke: big dark squares while you burn.
+HIDDEN = ("totem_of_undying", "explosion", "poof", "smoke", "large_smoke")
 
-TINT_COLOR = (0.80, 0.87, 1.0)
+TINT_COLOR = (0.85, 0.89, 1.0)
 TINT = """    // Cryo tint: same brightness as vanilla, colored lavender-blue
     color = mix(color, max(color.r, max(color.g, color.b)) * vec3({:.2f}, {:.2f}, {:.2f}), 0.8);
 
 """.format(*TINT_COLOR)
 
 
-def lightmap(v):
-    src = v.read("shaders/core/lightmap.fsh").decode()
-    end = "    fragColor = vec4(color, 1.0);"
-    if src.count(end) != 1:
-        raise ValueError(f"{v.version}: lightmap shader layout changed")
-    return src.replace(end, TINT + end)
+# Crystals are drawn at full color with no shading, so their edges stay white in shadow.
+# The shader has no idea what it is drawing, so it goes by the texture's unique size.
+GLOW = """    if (textureSize(Sampler0, 0) == ivec2({}, {})) {{ // Cryo crystal glow
+        color = vec4(texture(Sampler0, texCoord0).rgb, 1.0);
+    }}
+""".format(64 * pvp.U, 32 * pvp.U)
+
+
+def patched(v, shader, before, extra):
+    src = v.read(f"shaders/core/{shader}").decode()
+    if src.count(before) != 1:
+        raise ValueError(f"{v.version}: {shader} layout changed")
+    return src.replace(before, extra + before)
 
 
 def icon():
@@ -63,11 +70,16 @@ def contents(version):
         if n in files:
             raise ValueError(f"two sources for {n}")
         files[n] = m
-    for p in HIDDEN[version]:
+    for p in HIDDEN:
         files[f"particles/{p}.json"] = {"textures": ["cryo:blank"]}
-    files["shaders/core/lightmap.fsh"] = lightmap(v)
+    files["particles/entity_effect.json"] = {"textures": ["cryo:dot"]}
+    files["shaders/core/lightmap.fsh"] = patched(v, "lightmap.fsh", "    fragColor = vec4(color, 1.0);", TINT)
+    files["shaders/core/entity.fsh"] = patched(v, "entity.fsh", "    fragColor = ", GLOW)
     out = {f"assets/minecraft/{k}": x for k, x in files.items()}
     out["assets/cryo/textures/particle/blank.png"] = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    dot = Image.new("RGBA", (8, 8), (255, 255, 255, 0))
+    dot.paste((255, 255, 255, 255), (3, 3, 5, 5))
+    out["assets/cryo/textures/particle/dot.png"] = dot
     out["pack.mcmeta"] = {"pack": {"description": DESCRIPTION.format(version), **META[version]}}
     out["pack.png"] = icon()
     return out

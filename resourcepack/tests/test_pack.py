@@ -28,13 +28,29 @@ def test_declares_the_right_version(v, z):
 
 
 def test_pop_and_blast_particles_are_invisible(v, z):
-    hidden = {"totem_of_undying", "explosion"} | ({"poof", "smoke"} if v.version == "1.21.11" else set())
+    hidden = {"totem_of_undying", "explosion", "poof", "smoke", "large_smoke"}
     got = {n.split("/")[-1][:-5] for n in z.namelist() if n.startswith("assets/minecraft/particles/")}
-    assert got == hidden
+    assert got == hidden | {"entity_effect"}
     for n in hidden:
         assert load(z, f"assets/minecraft/particles/{n}.json") == {"textures": ["cryo:blank"]}
     im = Image.open(io.BytesIO(z.read("assets/cryo/textures/particle/blank.png"))).convert("RGBA")
     assert np.asarray(im)[..., 3].max() == 0
+
+
+def test_potion_swirls_are_small_dots(z):
+    assert load(z, "assets/minecraft/particles/entity_effect.json") == {"textures": ["cryo:dot"]}
+    a = np.asarray(Image.open(io.BytesIO(z.read("assets/cryo/textures/particle/dot.png"))).convert("RGBA"))[..., 3]
+    assert 0 < (a > 0).mean() < 0.1
+
+
+def test_only_the_crystal_glows(v, z):
+    src = z.read("assets/minecraft/shaders/core/entity.fsh").decode()
+    size = Image.open(io.BytesIO(z.read("assets/minecraft/textures/entity/end_crystal/end_crystal.png"))).size
+    assert src.count("ivec2({}, {})".format(*size)) == 1
+    assert src.replace(pack.GLOW, "") == v.read("shaders/core/entity.fsh").decode()
+    # The size is how the shader recognizes the crystal, so nothing else may share it.
+    others = [n for n in v.names("textures/") if n.endswith(".png") and v.image(n).size == size]
+    assert not others and size[0] & (size[0] - 1)  # texture sheets the game builds are powers of two
 
 
 def test_lighting_is_tinted_but_not_brightened(v, z):

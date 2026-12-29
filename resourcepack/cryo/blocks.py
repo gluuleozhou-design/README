@@ -13,10 +13,10 @@ S = 32
 
 # Colors picked by hand; everything else is derived from the block's own average color.
 HERO = {
-    "grass_block_top": (163, 203, 255), "dirt": (156, 146, 220), "stone": (150, 167, 238),
+    "grass_block_top": (168, 188, 255), "dirt": (156, 146, 220), "stone": (142, 156, 246),
     "deepslate": (92, 104, 178), "deepslate_top": (92, 104, 178), "sand": (217, 209, 255), "snow": (236, 242, 255),
-    "end_stone": (202, 217, 255), "netherrack": (128, 104, 186), "bedrock": (74, 76, 128),
-    "moss_block": (134, 186, 250), "pale_moss_block": (196, 206, 250), "cobblestone": (136, 152, 224),
+    "end_stone": (206, 226, 255), "netherrack": (128, 104, 186), "bedrock": (74, 76, 128),
+    "moss_block": (134, 186, 250), "pale_moss_block": (196, 206, 250), "cobblestone": (130, 143, 230),
     "powder_snow": (228, 236, 255), "gravel": (150, 152, 214), "clay": (168, 184, 246),
 }
 GRASS, DIRT = HERO["grass_block_top"], HERO["dirt"]
@@ -303,6 +303,15 @@ def build(v):
                                          "textures": {"cross": f"minecraft:block/{n}"}}
     for n in v.names("textures/colormap/"):
         out[n] = Image.new("RGBA", (256, 256), (*GRASS, 255))
+
+    # The game rotates these at random, which would break the grid lines into a maze.
+    for n in v.names("blockstates/"):
+        if n[len("blockstates/"):-5] in ("lily_pad", "sea_pickle", "turtle_egg", "sculk"):
+            continue
+        state = v.json(n)
+        if any(isinstance(m, list) for m in state.get("variants", {}).values()):
+            state["variants"] = {k: m[0] if isinstance(m, list) else m for k, m in state["variants"].items()}
+            out[n] = state
 
     # Glass, ice, lights, fluids
     put("glass", glass(PERIWINKLE))
