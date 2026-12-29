@@ -10,17 +10,10 @@ from .palette import CYAN, PERIWINKLE
 
 OBSIDIAN, EDGE, CORNER = (13, 12, 25), (54, 50, 92), (112, 116, 178)
 
+
 def rgba(size, c=(0, 0, 0, 0)):
     im = Image.new("RGBA", size, c if len(c) == 4 else (*c, 255))
     return im, ImageDraw.Draw(im)
-
-
-def vgrad(im, box, top, bottom):
-    """Vertical gradient fill of an inclusive box."""
-    d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = box
-    for y in range(y0, y1 + 1):
-        d.line([(x0, y), (x1, y)], fill=(*mix(top, bottom, (y - y0) / max(1, y1 - y0)), 255))
 
 
 # ---- obsidian ------------------------------------------------------------------------------------------------
@@ -47,13 +40,12 @@ def crying_obsidian():
 # 16x16 pixel art. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
 # charge is all it takes to detonate. The other letters are shades, light to dark.
 
-SHADES = {"a": (84, 60, 128), "b": (66, 46, 104), "c": (49, 35, 80), "d": (36, 27, 60), "e": (26, 20, 45),
-          "f": (19, 15, 34), "g": (12, 9, 22), "t": (102, 92, 142), "u": (70, 62, 104)}
+SHADES = {"a": (54, 88, 156), "b": (41, 68, 126), "c": (30, 50, 96), "d": (22, 37, 72), "e": (16, 27, 53),
+          "f": (11, 19, 39), "g": (7, 12, 25), "t": (92, 124, 176), "u": (60, 86, 130)}
 ANCHOR_SIDE = """
-baababbaabbabaab
 abbabbabbabbabba
-bcbbcbccccbcbbcb
-cdccdcddddcdccdc
+bcdccdccddccdccb
+deedeeddeedeedee
 ****************
 ttu**********utt
 edtu********utde
@@ -61,6 +53,7 @@ fedtu******utdef
 efedtu****utdefe
 fefedtuuuutdefef
 efefedttttdefefe
+fefefeddddefefef
 tufefeddddefefut
 *tufefeddefefut*
 **tefceffecfet**
@@ -68,22 +61,22 @@ tufefeddddefefut
 **ugfeddddefgu**
 """
 ANCHOR_FRAME = """
-baababbaabbabaab
-abccbccbbccbccba
-acdedeeddeededca
-bce..........ecb
-abd..........dba
-bce..........eca
-bbd..........dcb
-ace..........eba
-abe..........dca
-bcd..........ebb
-ace..........dcb
-abd..........eba
-bce..........dca
-acdedeeddeededcb
-abccbccbbccbccba
-baabbabaabbaabab
+abbabbabbabbabba
+bcdccdccddccdccb
+bd............db
+ac............ca
+bc............cb
+bd............da
+ac............cb
+bd............db
+ad............cb
+bc............da
+bc............cb
+ad............ca
+bc............db
+ac............cb
+bccdccddccdccdcb
+abbabbabbabbabba
 """
 ANCHOR_BOTTOM = """
 fefefgffeefgfefe
@@ -107,8 +100,8 @@ efefgfeffegfefef
 
 def ring_light(y):
     """Brightest along the band, easing toward the bottom of the V and of the feet."""
-    k = (y - 4) / 5 if y < 10 else (y - 11) / 5
-    return tuple(round(a + (b - a) * k) for a, b in zip((210, 192, 255), (160, 132, 246)))
+    k = (y - 3) / 5 if y < 10 else (y - 11) / 5
+    return tuple(round(a + (b - a) * k) for a, b in zip((176, 228, 255), (70, 152, 255)))
 
 
 def pixels(art, special):
@@ -120,14 +113,14 @@ def pixels(art, special):
 
 
 def anchor_side(charged):
-    return pixels(ANCHOR_SIDE, lambda x, y: ring_light(y) if charged else (8, 6, 14) if (x + y) % 3 else (13, 10, 21))
+    return pixels(ANCHOR_SIDE, lambda x, y: ring_light(y) if charged else (5, 8, 15) if (x + y) % 3 else (9, 13, 23))
 
 
 def anchor_top(charged, frames=16):
     if not charged:
-        return pixels(ANCHOR_FRAME, lambda x, y: (8, 6, 14) if (x * 3 + y) % 5 else (13, 10, 21))
+        return pixels(ANCHOR_FRAME, lambda x, y: (5, 8, 15) if (x * 3 + y) % 5 else (9, 13, 23))
     # Mostly dark, with two thin glowing arms turning inward
-    levels = ((17, 12, 34), (24, 17, 48), (42, 29, 82), (84, 62, 152), (138, 110, 226), (190, 168, 255))
+    levels = ((8, 15, 34), (12, 23, 52), (22, 44, 92), (42, 88, 172), (84, 154, 240), (172, 226, 255))
     out = Image.new("RGBA", (16, 16 * frames))
     for f in range(frames):
         def swirl(x, y):
@@ -145,27 +138,25 @@ def anchor_top(charged, frames=16):
 U = 9  # pixels per model unit (64x32 units). 576x288 is a size only this texture has; see GLOW in pack.py
 
 
-def wire_face(size, corner, middle, width):
-    """Square frame whose color eases from the corners to the middle of each edge."""
-    a = np.zeros((size, size, 4), "uint8")
-    y, x = np.mgrid[0:size, 0:size]
-    along = np.minimum(np.minimum(x, size - 1 - x), np.minimum(y, size - 1 - y)) < width
-    pos = np.where(np.minimum(x, size - 1 - x) < width, y, x) / (size - 1)
-    t = np.sin(np.pi * pos)[..., None] ** 1.5
-    a[..., :3] = (np.array(corner) * (1 - t) + np.array(middle) * t).round()
-    a[..., 3] = along * 255
-    return a
+GRADIENT = ((204, 250, 255), (70, 214, 255), (34, 118, 255), (28, 44, 206))  # ice, cyan, azure, deep blue
 
 
-LINE, LINE_MID = (164, 218, 255), (72, 146, 255)
+def ramp(t, colors):
+    """Colors evenly spaced along t = 0..1, blended in between."""
+    at = np.linspace(0, 1, len(colors))
+    return np.stack([np.interp(t, at, [c[i] for c in colors]) for i in range(3)], -1).round().astype("uint8")
 
 
 def crystal():
-    n = 8 * U
-    glass = wire_face(n, LINE, LINE_MID, 2)
+    """A wire cube. The gradient runs through the cube from one corner to the opposite one, so it has no seams."""
+    n, width = 8 * U, 3
+    t, s = np.mgrid[0:n, 0:n] / (n - 1)
+    line = np.minimum(np.minimum(s, 1 - s), np.minimum(t, 1 - t)) * (n - 1) < width
     im = np.zeros((32 * U, 64 * U, 4), "uint8")
-    for ux, uy in ((8, 0), (16, 0), (0, 8), (8, 8), (16, 8), (24, 8)):
-        im[uy * U:uy * U + n, ux * U:ux * U + n] = glass
+    # Where each pixel (s across, t down) of a face sits in the cube, summed over its three directions
+    for ux, uy, where in ((8, 0, s + 1 - t), (16, 0, s + 1 + 1 - t), (0, 8, 1 - s + t), (8, 8, s + t),
+                          (16, 8, 1 + s + t), (24, 8, 1 - s + t + 1)):
+        im[uy * U:uy * U + n, ux * U:ux * U + n] = np.dstack([ramp(where / 3, GRADIENT), line * 255]) * line[..., None]
     im = Image.fromarray(im, "RGBA")  # the core at (32, 0) stays empty
     # Stand under naturally generated crystals
     d = ImageDraw.Draw(im)
@@ -174,18 +165,17 @@ def crystal():
     return im
 
 
-def crystal_icon():
-    """Inventory icon: the same wire cube seen corner-on."""
-    k, c = 8, 16 * 8
-    ring = [(c + 14.2 * k * math.cos(math.radians(a)), c + 14.2 * k * math.sin(math.radians(a)))
-            for a in range(-90, 270, 60)]
-    out, _ = rgba((32, 32))
-    for lines, color in (([[(c, c), ring[i]] for i in (1, 3, 5)], LINE_MID), ([ring + ring[:2]], LINE)):
-        mask = Image.new("L", (32 * k, 32 * k))
-        for pts in lines:
-            ImageDraw.Draw(mask).line(pts, fill=255, width=2 * k, joint="curve")
-        out.paste((*color, 255), (0, 0), mask.resize((32, 32), Image.BOX).point(lambda a: 255 * (a > 110)))
-    return out
+def crystal_icon(v):
+    """The vanilla icon, pixel for pixel, in the crystal's colors: gradient frame, blue gem, glowing heart."""
+    a = np.asarray(v.image("textures/item/end_crystal.png").convert("RGBA")).astype(int)
+    y, x = np.mgrid[0:16, 0:16]
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    frame, heart = g > r, r > b + 60
+    light = a[..., :3] @ (0.299, 0.587, 0.114)
+    gem = ramp((light - 60) / 150, ((22, 52, 168), (36, 112, 246), (92, 186, 255), (190, 240, 255)))
+    out = np.where(frame[..., None], ramp((x + y - 2) / 26, GRADIENT), gem)
+    out[heart] = (24, 78, 226)
+    return Image.fromarray(np.dstack([out, a[..., 3]]).astype("uint8") * (a[..., 3:] > 0), "RGBA")
 
 
 # ---- totem ---------------------------------------------------------------------------------------------------
@@ -222,9 +212,9 @@ def build(v):
         "textures/block/respawn_anchor_top_off.png": anchor_top(False),
         "textures/block/respawn_anchor_bottom.png": pixels(ANCHOR_BOTTOM, None),
         "textures/entity/end_crystal/end_crystal.png": crystal(),
-        "textures/item/end_crystal.png": crystal_icon(),
+        "textures/item/end_crystal.png": crystal_icon(v),
         "textures/item/totem_of_undying.png": totem(v),
-        "textures/block/fire_0.png": flat_fire((255, 255, 255), (214, 190, 255)),
+        "textures/block/fire_0.png": flat_fire((206, 236, 255), (84, 162, 255)),
         "textures/block/fire_1.png": blank,  # this sprite is the on-screen fire
         "textures/block/soul_fire_0.png": flat_fire((225, 255, 255), CYAN),
         "textures/block/soul_fire_1.png": flat_fire((225, 255, 255), CYAN),

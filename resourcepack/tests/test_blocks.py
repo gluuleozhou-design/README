@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pytest
 
 from cryo import blocks
@@ -87,3 +88,12 @@ def test_floors_line_up_instead_of_rotating(v, out):
 
 def test_covers_a_lot(out):
     assert sum(k.startswith("textures/block/") for k in out) > 250
+
+
+def test_glowstone_is_bright_blue_and_not_mistaken_for_sea_lantern(out):
+    g, s = tex(out, "glowstone"), tex(out, "sea_lantern")
+    g, s = (np.asarray(x.convert("RGB")).astype(int) for x in (g, s))
+    assert (g[..., 2] >= g[..., 1]).all() and (g[..., 1] >= g[..., 0]).all()
+    mean = g.reshape(-1, 3).mean(0)
+    assert mean[2] > mean[0] + 50 and mean[2] > 220
+    assert np.abs(g[0] - s[0]).mean(0).max() > 50

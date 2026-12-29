@@ -42,7 +42,7 @@ def patched(v, shader, before, extra):
     return src.replace(before, extra + before)
 
 
-def icon():
+def icon(v):
     im = Image.new("RGBA", (128, 128))
     d = ImageDraw.Draw(im)
     for y in range(128):
@@ -54,7 +54,7 @@ def icon():
     d.polygon([(cx + w, cy), (cx, cy + h), (cx, 128), (cx + w, 128)], fill=right)
     d.line([(cx - w, cy), (cx, cy + h), (cx + w, cy), (cx, cy - h), (cx - w, cy)], fill=ICE, width=2)
     d.line([(cx, cy + h), (cx, 128)], fill=ICE, width=2)
-    c = pvp.crystal_icon().resize((96, 96), Image.NEAREST)
+    c = pvp.crystal_icon(v).resize((96, 96), Image.NEAREST)
     im.alpha_composite(c, (16, 1))
     return im
 
@@ -65,6 +65,13 @@ def shimmer(im):
     b = a[..., 2].astype(float)
     a[..., 0], a[..., 1] = (b * 0.2).round(), (b * 0.5).round()
     return Image.fromarray(a, "RGBA")
+
+
+def spark(im):
+    """Sparks over a charged anchor. The game tints them purple, so there is hardly any red here: they come out blue."""
+    a = np.asarray(im.convert("RGBA")).astype(float)
+    a[..., :3] *= (0.12, 1, 1)
+    return Image.fromarray(a.round().astype("uint8"), "RGBA")
 
 
 @lru_cache(maxsize=1)
@@ -82,6 +89,7 @@ def contents(version):
     for p in HIDDEN:
         files[f"particles/{p}.json"] = {"textures": ["cryo:blank"]}
     files["particles/entity_effect.json"] = {"textures": ["cryo:dot"]}
+    files["particles/reverse_portal.json"] = {"textures": [f"cryo:spark_{i}" for i in range(8)]}
     for n in v.names("textures/misc/enchanted_glint"):
         files[n] = shimmer(v.image(n)) if n.endswith(".png") else v.read(n)
     files["shaders/core/lightmap.fsh"] = patched(v, "lightmap.fsh", "    fragColor = vec4(color, 1.0);", TINT)
@@ -94,8 +102,10 @@ def contents(version):
     dot = Image.new("RGBA", (8, 8), (255, 255, 255, 0))
     dot.paste((255, 255, 255, 255), (3, 3, 5, 5))
     out["assets/cryo/textures/particle/dot.png"] = dot
+    for i in range(8):
+        out[f"assets/cryo/textures/particle/spark_{i}.png"] = spark(v.image(f"textures/particle/generic_{i}.png"))
     out["pack.mcmeta"] = {"pack": {"description": DESCRIPTION.format(version), **META[version]}}
-    out["pack.png"] = icon()
+    out["pack.png"] = icon(v)
     return out
 
 

@@ -28,24 +28,50 @@ def test_no_fire_on_screen_and_flat_square_fire_on_blocks(v, out):
         rows = (a[..., 3] > 0)
         assert (rows.all(1) | ~rows.any(1)).all()  # a straight strip, no flame shapes
         assert 0 < rows.any(1).mean() <= 1 / 16
+        c = a[rows]
+        assert (c[:, 2] >= c[:, 1]).all() and (c[:, 1] > c[:, 0]).all()  # blue, no purple
     fire_models = [n for n in v.names("models/block/") if "block/fire_1" in v.read(n).decode()]
     assert fire_models
     for n in fire_models:
         assert "fire_1" not in json.dumps(out[n])
 
 
-def test_crystal_is_only_thin_blue_lines_with_nothing_inside(out):
+def is_blue(c):
+    return (c[..., 2] > c[..., 0] + 40).all() and (c[..., 1] > c[..., 0]).all()  # not white, not violet
+
+
+def test_crystal_is_blue_lines_with_nothing_inside(out):
     t = tex(out, "entity/end_crystal/end_crystal")
     h, w = t.shape[:2]
     assert w == 2 * h
     u = w // 64
     assert set(np.unique(t[..., 3])) <= {0, 255}
     glass, core = t[8 * u:16 * u, 0:8 * u], t[0:16 * u, 32 * u:]
-    assert 0.05 < (glass[..., 3] > 0).mean() < 0.15
+    assert 0.12 < (glass[..., 3] > 0).mean() < 0.2
     assert core[..., 3].max() == 0
-    for a in (glass, tex(out, "item/end_crystal")):
-        c = a[a[..., 3] > 0]
-        assert (c[:, 2] > c[:, 0] + 40).all() and (c[:, 1] > c[:, 0]).all()  # blue, never white or violet
+    assert is_blue(glass[glass[..., 3] > 0])
+
+
+def test_crystal_gradient_is_strong_and_has_no_seams(out):
+    t = tex(out, "entity/end_crystal/end_crystal")[..., :3]
+    n = t.shape[1] // 8
+    down, up, west, north, east, south = (t[y * n:(y + 1) * n, x * n:(x + 1) * n]
+                                          for x, y in ((1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (3, 1)))
+    # Faces that meet along an edge of the cube, as the game folds them
+    for a, b in ((west[:, -1], north[:, 0]), (north[:, -1], east[:, 0]), (east[:, -1], south[:, 0]),
+                 (south[:, -1], west[:, 0]), (down[-1], north[0]), (up[-1], north[-1])):
+        assert np.abs(a - b).max() <= 12
+    lines = np.concatenate([f[0] for f in (down, up, west, north, east, south)] + [f[-1] for f in (up, north, south)])
+    assert lines[:, 0].max() - lines[:, 0].min() > 120 and lines[:, 1].max() - lines[:, 1].min() > 120
+
+
+def test_crystal_icon_is_the_vanilla_one_in_the_crystals_colors(v, out):
+    old, new = np.asarray(v.image("textures/item/end_crystal.png").convert("RGBA")), tex(out, "item/end_crystal")
+    assert (old[..., 3] == new[..., 3]).all()
+    assert is_blue(new[new[..., 3] > 0])
+    assert np.abs(new[1, 1, :3] - new[14, 14, :3]).max() > 100  # the frame has the gradient
+    gem = new[3:13, 3:13]
+    assert len(np.unique(gem[gem[..., 3] > 0], axis=0)) >= 6  # the gem keeps its shading
 
 
 def test_obsidian_is_dark_and_crying_obsidian_is_obvious(out):
@@ -66,9 +92,10 @@ def test_anchor_is_detailed_pixel_art_at_normal_resolution(out):
 def test_charged_anchor_top_is_a_dark_opening_with_thin_swirls(out):
     a = tex(out, "block/respawn_anchor_top")[..., :3].astype(int)
     frames = a.reshape(-1, 16, 16, 3)
-    inside = frames[:, 3:13, 3:13].mean(-1)
+    inside = frames[:, 2:14, 2:14].mean(-1)
     for f in inside:
         assert 0.1 < (f > 110).mean() < 0.35
+    assert is_blue(a[a.max(-1) > 90])
     assert all((frames[i] != frames[i - 1]).any() for i in range(len(frames)))  # it moves
 
 
@@ -78,11 +105,21 @@ def test_anchor_ring_is_black_or_lit_and_one_charge_is_enough(out):
         assert (s == on[0]).all()
     ring = (off != on[0]).any(-1)
     assert 0.15 < ring.mean() < 0.4
-    assert ring[4].all()  # goes all the way around the block
+    assert ring[3].all() and not ring[:3].any()  # goes all the way around the block, under a slim rim
     assert off[ring].max() < 25
     lit = on[0][ring]
-    assert lit.mean() > 150 and (lit[:, 0] > lit[:, 1]).all()  # lavender, not light blue
+    assert lit.mean() > 150 and is_blue(lit)
     assert on[0][~ring].mean() < 60  # the rest stays dark
+    for n in ("side0", "side1", "top", "top_off", "bottom"):
+        a = tex(out, f"block/respawn_anchor_{n}")
+        assert (a[..., 1] > a[..., 0]).all(), n  # no purple left
+
+
+def test_anchor_rim_is_two_pixels_on_top(out):
+    lit, off = tex(out, "block/respawn_anchor_top")[:16, :, :3], tex(out, "block/respawn_anchor_top_off")[..., :3]
+    same = (lit == off).all(-1)
+    assert same[:2].all() and same[-2:].all() and same[:, :2].all() and same[:, -2:].all()
+    assert off[2:14, 2:14].max() < 25
 
 
 def test_totem_is_the_vanilla_one_with_a_big_blue_tint(v, out):

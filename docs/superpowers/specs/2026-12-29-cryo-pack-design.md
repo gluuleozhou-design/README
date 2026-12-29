@@ -13,6 +13,12 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
+## Changes after the third build (newest, these win over everything below)
+- Anchor, its sparks and fire are blue instead of purple. The anchor's rim is slimmer: 2 px on top, 3 px on the sides.
+- Crystal lines are 3 px of 72 instead of 2, with one gradient running corner to corner through the cube.
+- Crystal icon is the vanilla icon, pixel for pixel, in the crystal's colors.
+- Glowstone is blue, not its vanilla color.
+
 ## Changes after the second build (these win over everything below them in time)
 - Pop is about half a second instead of over two.
 - Grass, stone, cobblestone, deepslate and ores get a stronger blue tint than other blocks.

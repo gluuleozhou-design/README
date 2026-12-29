@@ -30,7 +30,7 @@ def test_declares_the_right_version(v, z):
 def test_pop_and_blast_particles_are_invisible(v, z):
     hidden = {"totem_of_undying", "explosion", "poof", "smoke", "large_smoke"}
     got = {n.split("/")[-1][:-5] for n in z.namelist() if n.startswith("assets/minecraft/particles/")}
-    assert got == hidden | {"entity_effect"}
+    assert got == hidden | {"entity_effect", "reverse_portal"}
     for n in hidden:
         assert load(z, f"assets/minecraft/particles/{n}.json") == {"textures": ["cryo:blank"]}
     im = Image.open(io.BytesIO(z.read("assets/cryo/textures/particle/blank.png"))).convert("RGBA")
@@ -117,3 +117,13 @@ def test_hidden_particles_cannot_show_slivers_of_other_images(v, z):
     assert len(blank) == 4 and min(blank) == "blank"
     for im in blank.values():
         assert min(im.size) > big and np.asarray(im)[..., 3].max() == 0
+
+
+def test_charged_anchor_sparks_are_blue(v, z):
+    """The game multiplies this particle's image by purple (0.9, 0.3, 1.0), so the image has to cancel that out."""
+    names = load(z, "assets/minecraft/particles/reverse_portal.json")["textures"]
+    assert len(names) == len(v.json("particles/reverse_portal.json")["textures"])
+    for n in names:
+        a = np.asarray(Image.open(io.BytesIO(z.read(f"assets/cryo/textures/particle/{n.split(':')[1]}.png"))).convert("RGBA"))
+        c = a[a[..., 3] > 0][:, :3] * (0.9, 0.3, 1.0)
+        assert len(c) and (c[:, 2] > c[:, 1]).all() and (c[:, 1] > c[:, 0]).all()

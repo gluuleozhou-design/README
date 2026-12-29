@@ -230,9 +230,9 @@ def build(v):
     out = {}
 
     def own(name):
-        """The block's own average color, frosted. Glowstone averages to brown, so it gets its bright tone."""
+        """The block's own average color, frosted. Glowstone is the exception: it glows blue."""
         if name == "glowstone":
-            return frost((244, 188, 104), 0.1)
+            return 104, 170, 255
         return frost(average(v.image(f"textures/block/{name}.png")), STRONG if name in BLUER else AMOUNT)
 
     def put(name, im, meta=None):
