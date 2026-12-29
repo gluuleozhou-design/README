@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from cryo import blocks
+from cryo.palette import lab
 
 
 @pytest.fixture(scope="session")
@@ -27,29 +28,22 @@ def test_terrain_materials_are_all_different(out):
     assert len({tex(out, n).getpixel((16, 16)) for n in names}) == len(names)
 
 
-def test_blocks_keep_their_vanilla_color(v, out):
+def test_blocks_keep_their_vanilla_color_and_are_not_washed_blue(v, out):
     for n in ("stone", "dirt", "sand", "netherrack", "end_stone", "deepslate", "oak_planks", "gravel", "bedrock",
               "cobblestone", "nether_bricks", "blackstone", "red_wool", "lime_concrete", "bricks", "terracotta"):
-        old, new = blocks.average(v.image(f"textures/block/{n}.png")), blocks.average(tex(out, n))
-        limit = 52 if n in ("stone", "cobblestone", "deepslate") else 42  # these get a stronger tint
-        assert max(abs(a - b) for a, b in zip(old, new)) <= limit, (n, old, new)
-        assert new[2] - new[0] > old[2] - old[0], n
+        old, new = (np.array(blocks.average(im)) for im in (v.image(f"textures/block/{n}.png"), tex(out, n)))
+        assert np.abs(old - new).max() <= 26, (n, old, new)
+        old, new = lab(old), lab(new)
+        c_old, c_new = np.hypot(*old[1:]), np.hypot(*new[1:])
+        if c_old > 0.03:
+            assert c_new > c_old * 0.97, n  # as rich as vanilla or richer
+        else:
+            assert new[2] < old[2] and c_new < 0.045, n  # grays: a little blue
 
 
-def test_grass_stone_cobble_and_ores_are_bluer_than_other_blocks(v, out):
-    def shift(n):
-        old, new = blocks.average(v.image(f"textures/block/{n}.png")), blocks.average(tex(out, n))
-        return (new[2] - new[0]) - (old[2] - old[0])
-
-    for n in ("stone", "cobblestone", "deepslate"):
-        assert shift(n) > shift("andesite") * 1.3, n
-    # Ores sit in exactly the same stone
+def test_ores_sit_in_exactly_the_same_stone(out):
     assert tex(out, "iron_ore").getpixel((30, 3)) == tex(out, "stone").getpixel((30, 3))
     assert tex(out, "deepslate_iron_ore").getpixel((30, 3)) == tex(out, "deepslate").getpixel((30, 3))
-    at = (50, 173)
-    old, grass, leaf = (x.getpixel(at) for x in (v.image("textures/colormap/grass.png"), out["textures/colormap/grass.png"],
-                                                 out["textures/colormap/foliage.png"]))
-    assert grass[2] - old[2] > 1.3 * (leaf[2] - v.image("textures/colormap/foliage.png").getpixel(at)[2])
 
 
 def test_grass_and_leaves_still_follow_the_biome(v, out):
@@ -57,7 +51,8 @@ def test_grass_and_leaves_still_follow_the_biome(v, out):
     r, g, b, _ = tex(out, "grass_block_top").getpixel((16, 16))
     assert max(r, g, b) - min(r, g, b) < 40  # gray, the game multiplies the biome color in
     old, new = v.image("textures/colormap/grass.png").getpixel((50, 173)), out["textures/colormap/grass.png"].getpixel((50, 173))
-    assert max(new[:3]) == new[1] and new[2] > old[2]
+    assert max(new[:3]) == new[1] and new[2] > old[2]  # cooler
+    assert max(new[:3]) - min(new[:3]) >= 0.9 * (max(old[:3]) - min(old[:3]))  # but not grayer
 
 
 def test_grass_tufts_are_low(out):
@@ -86,8 +81,35 @@ def test_floors_line_up_instead_of_rotating(v, out):
     assert "blockstates/lily_pad.json" not in out
 
 
-def test_covers_a_lot(out):
-    assert sum(k.startswith("textures/block/") for k in out) > 250
+def test_covers_every_block_in_the_game(v, out):
+    """Everything except the cracks shown while mining, and what pvp.py draws."""
+    mine = {f"textures/block/{n}.png" for n in blocks.ELSEWHERE}
+    left = {n for n in v.names("textures/block/") if n.endswith(".png")} - set(out) - mine
+    assert all("destroy_stage" in n for n in left), sorted(left)[:20]
+    for kind in ("chest", "bed", "shulker", "signs", "decorated_pot"):  # blocks the game draws like creatures
+        files = [n for n in v.names(f"textures/entity/{kind}/") if n.endswith(".png")]
+        assert files and all(n in out for n in files), kind
+    assert "textures/item/oak_door.png" in out and "textures/item/lantern.png" in out  # their icons match
+
+
+def test_simplified_textures_keep_their_shape_and_animation(v, out):
+    for n in out:
+        if not n.endswith(".png") or "block/" not in n and "entity/" not in n:
+            continue
+        old, new = v.image(n), out[n]
+        if new.width == old.width and new.height == old.height:
+            meta = n + ".mcmeta"
+            assert (meta in v.files) == (meta in out), n
+    for n in ("poppy", "oak_door_top", "ladder", "rail", "lantern", "campfire_fire"):
+        old, new = (np.asarray(x.convert("RGBA"))[..., 3] for x in (v.image(f"textures/block/{n}.png"), tex(out, n)))
+        assert (old == new).all(), n
+
+
+def test_simplified_textures_really_are_simpler(v, out):
+    colors = lambda im: len(im.convert("RGBA").getcolors(99999))
+    names = [n for n in out if n.startswith("textures/block/") and n.endswith(".png")]
+    fewer = [n for n in names if colors(out[n]) <= max(8, colors(v.image(n)))]
+    assert len(fewer) > 0.95 * len(names)
 
 
 def test_glowstone_is_bright_blue_and_not_mistaken_for_sea_lantern(out):

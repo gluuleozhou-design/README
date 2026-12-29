@@ -154,6 +154,25 @@ BLOCKS = ("stone cobblestone deepslate andesite granite dirt sand gravel netherr
 ORES = "coal iron copper gold redstone lapis diamond emerald".split()
 
 
+# Rows of the base, left to right: depth, height, blocks
+BASE = (
+    (-3, 0, "oak_log birch_planks " + "stone_bricks " * 9 + "birch_planks oak_log"),
+    (-3, 1, "oak_log bookshelf note_block target redstone_lamp[lit=true] sculk chiseled_copper copper_bulb[lit=true] "
+            "honeycomb_block tnt loom[facing=south] bee_nest[facing=south] oak_log"),
+    (-3, 2, "oak_log melon carved_pumpkin[facing=south] hay_block white_glazed_terracotta blue_glazed_terracotta "
+            "dispenser[facing=south] observer[facing=south] cherry_planks warped_stem crimson_stem ancient_debris oak_log"),
+    (-2, 0, "crafting_table furnace[facing=south,lit=true] barrel[facing=south] chest[facing=south] "
+            "ender_chest[facing=south] blue_shulker_box white_shulker_box enchanting_table anvil beacon "
+            "smithing_table blast_furnace[facing=south] hopper"),
+    (0, 0, "iron_door[facing=north,half=lower] spruce_door[facing=north,half=lower] cherry_door[facing=north,half=lower] "
+           "air lantern soul_lantern air red_bed[facing=east,part=foot] red_bed[facing=east,part=head] air "
+           "iron_trapdoor[facing=south,open=true] oak_trapdoor[facing=south,open=true] ladder[facing=south]"),
+    (0, 1, "iron_door[facing=north,half=upper] spruce_door[facing=north,half=upper] cherry_door[facing=north,half=upper]"),
+    (2, 0, "poppy dandelion cornflower allium oxeye_daisy oak_sapling torch blue_orchid red_tulip lily_of_the_valley "
+           "azure_bluet sweet_berry_bush[age=3] campfire"),
+)
+
+
 def arena():
     r = random.Random(4)
     c = ["difficulty peaceful", "gamemode adventure @a",  # no outline around the block you look at
@@ -190,6 +209,15 @@ def arena():
             x, y = -5 + i % 4 * 3 + r.randint(0, 1), (-7 if i < 4 else -5) + r.randint(0, 1)
             c.append(pit + f"setblock ~{x} ~{y} ~-6 {ore}_ore")
             c.append(pit + f"setblock ~{-5 + (i * 3 + r.randint(0, 1)) % 11} ~{r.randint(-11, -9)} ~-6 deepslate_{ore}_ore")
+    # A base: storage, tools, light and plants
+    base = "execute at @e[type=marker,tag=base,limit=1] run "
+    c += [on(0, 32, 'summon marker ~ ~ ~ {Tags:["base"]}'), base + "fill ~-8 ~ ~-5 ~8 ~8 ~8 air",
+          base + "fill ~-8 ~-1 ~-5 ~8 ~-1 ~8 grass_block", base + "fill ~-6 ~-1 ~-3 ~6 ~-1 ~0 spruce_planks",
+          base + 'summon marker ~ ~1.1 ~-2 {Tags:["basecenter"]}']
+    for z, y, row in BASE:
+        for i, b in enumerate(row.split()):
+            if b != "air":
+                c.append(base + f"setblock ~{i - 6} ~{y} ~{z} {b}")
     # Block samples
     c += [on(-26, 0, "summon marker ~ ~ ~ {Tags:[\"wall\"]}")]
     wall = "execute at @e[type=marker,tag=wall,limit=1] run "
@@ -217,11 +245,15 @@ STAGES = [
                   "@e[type=marker,tag=ores,limit=1] feet"]),
     ("samples", 50, ["execute at @e[type=marker,tag=wall,limit=1] run tp @a ~ ~ ~7 facing entity "
                      "@e[type=marker,tag=samples,limit=1] feet"]),
+    ("base", 50, ["execute at @e[type=marker,tag=base,limit=1] run fill ~-1 ~1 ~3 ~1 ~1 ~5 barrier",
+                  "execute at @e[type=marker,tag=base,limit=1] run tp @a ~ ~2 ~3.4 facing entity "
+                  "@e[type=marker,tag=basecenter,limit=1] feet"]),
     ("night", 50, [AT_FIGHT, "scoreboard players set #dark t 1", "time set 18000"]),
     ("floorfire", 50, ["scoreboard players set #dark t 0", on(1, 0, "setblock ~ ~ ~ fire"), on(2, 0, "setblock ~ ~ ~ fire"),
                        on(-1, 1, "setblock ~ ~ ~ fire")]),
     ("burning", 50, ["effect give @a fire_resistance 30 1 true", "execute at @p run setblock ~ ~ ~ fire"]),
     ("clear", 50, ["execute at @p run fill ~-4 ~-2 ~-4 ~4 ~2 ~2 air replace fire", "effect clear @a", OFFHAND]),
+    ("charge", 40, ["execute at @a run playsound block.respawn_anchor.charge block @a ~ ~ ~"]),
     ("pop", 60, ["damage @p 100 generic"]),
     ("blast", 50, ["effect clear @a", OFFHAND, "gamemode creative @a",
                    "damage @e[type=end_crystal,sort=nearest,limit=1] 1 generic"]),

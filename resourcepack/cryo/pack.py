@@ -12,7 +12,7 @@ from . import blocks, models, pvp, sounds
 from .palette import ICE, LAVENDER, SKY, VIOLET, mix
 from .vanilla import Vanilla
 
-DESCRIPTION = "\u00a7b\u00a7lCryo \u00a7d{}\n\u00a77Crystal PvP, lavender ice"
+DESCRIPTION = "\u00a7b\u00a7lCryo \u00a7d{}\n\u00a77Crystal PvP, ice blue"
 META = {
     "1.21.4": {"pack_format": 46},
     "1.21.11": {"min_format": 75, "max_format": 75},
@@ -20,11 +20,11 @@ META = {
 # Poof and smoke: 1.21.11 adds them to explosions. Large smoke: big dark squares while you burn.
 HIDDEN = ("totem_of_undying", "explosion", "poof", "smoke", "large_smoke")
 
-TINT_COLOR = (0.86, 0.92, 1.0)
+TINT_COLOR, TINT_AMOUNT = (0.86, 0.92, 1.0), 0.3
 TINT = """    // Cryo tint: same brightness as vanilla, slightly cooler
-    color = mix(color, max(color.r, max(color.g, color.b)) * vec3({:.2f}, {:.2f}, {:.2f}), 0.6);
+    color = mix(color, max(color.r, max(color.g, color.b)) * vec3({:.2f}, {:.2f}, {:.2f}), {:.2f});
 
-""".format(*TINT_COLOR)
+""".format(*TINT_COLOR, TINT_AMOUNT)
 
 
 # Crystals are drawn at full color with no shading, so their lines stay bright blue in shadow.

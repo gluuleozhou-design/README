@@ -34,7 +34,7 @@ def compare(pack, plain):
     w, h, bar = 800, 450, 34
     rows = (("arena", "The fight"), ("anchors", "Anchors"), ("ores", "Stone and ores"), ("pop1", "Totem pop"),
             ("blast", "Crystal blast"), ("burning", "On fire"), ("floorfire", "Fire on the floor"),
-            ("samples", "Blocks"))
+            ("samples", "Blocks"), ("base", "More blocks"))
     im = Image.new("RGB", (w * 2 + 12, (h + bar) * len(rows)), (18, 17, 38))
     d = ImageDraw.Draw(im)
     font = ImageFont.load_default(20)
@@ -47,24 +47,34 @@ def compare(pack, plain):
 
 
 def demo():
-    """As heard in game: two pops, the four blasts, then a fast fight."""
+    """As heard in game: pop, anchor charges, blasts, the smaller chimes, then a fast fight."""
     sr = sounds.SR
-    out = np.zeros(int(10 * sr))
+    out = np.zeros(int(18 * sr))
+    made = sounds.recipes()
 
-    def add(x, at, gain=0.75):
+    def add(name, at, speed=1.0, gain=0.72):
+        x = made[name] if speed == 1 else sounds.stretch(made[name], speed)
         i = int(at * sr)
         out[i:i + len(x)] += x[: len(out) - i] * gain
 
     rng = np.random.default_rng(1)
-    pop, blasts = sounds.pop(), [sounds.explosion(i) for i in range(4)]
+    pop, charge, blast = "item/totem/use_totem", "block/respawn_anchor/charge", "random/explode"
     add(pop, 0.2)
     add(pop, 1.5)
+    for i in range(3):
+        add(f"{charge}{i + 1}", 2.9 + i * 1.1)
     for i in range(4):
-        add(sounds.stretch(blasts[i], sounds.GAME_PITCH), 2.9 + i * 0.8)
-    for i in range(10):
-        add(sounds.stretch(blasts[i % 4], sounds.GAME_PITCH * rng.uniform(0.9, 1.1)), 6.6 + i * 0.24, 0.6)
-    add(pop, 7.9)
-    add(pop, 8.7)
+        add(f"{blast}{i + 1}", 6.3 + i * 0.8, sounds.GAME_PITCH)
+    add("block/respawn_anchor/set_spawn1", 9.6)
+    add("random/levelup", 11.2)
+    for i in range(3):
+        add("random/successful_hit", 12.7 + i * 0.3, 0.45)
+    for i in range(10):  # the fight: anchors and crystals back to back with two pops
+        add(f"{blast}{i % 4 + 1}", 14.0 + i * 0.3, sounds.GAME_PITCH * rng.uniform(0.9, 1.1), 0.55)
+    add(f"{charge}2", 14.15, gain=0.55)
+    add(f"{charge}1", 15.35, gain=0.55)
+    add(pop, 15.0)
+    add(pop, 16.5)
     out = np.tanh(out) * 0.95
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-b:a",
                     "192k", str(OUT / "sounds-demo.mp3")], input=out.astype("<f4").tobytes(), check=True)

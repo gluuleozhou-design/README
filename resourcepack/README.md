@@ -10,18 +10,22 @@ A clean, frosty crystal PvP resource pack for Minecraft Java **1.21.4** and **1.
 3. Move Cryo to the right-hand side, at the top, then click Done.
 
 ## What it changes
-- **Blocks:** every block keeps its own color with a small blue tint, drawn flat and simple with a faint straight grid. Grass, stone, cobblestone and ores are a bit bluer than the rest. Glowstone glows blue. Low grass.
+- **Blocks:** every block in the game is covered, including chests, beds, shulker boxes, doors and signs. Each keeps its own color, a little richer, drawn flat and simple. Blue is only a hint on gray blocks, and strong in the thin lines between bricks and tiles. Glowstone glows blue. Low grass.
 - **Crystals:** glowing wireframe with nothing inside, in a gradient from ice to cyan to deep blue. The hotbar icon is the vanilla one in the same colors. Obsidian is near-black with a soft edge, crying obsidian has purple streaks.
 - **Anchors:** detailed 16x16 pixel art in dark blue with a slim rim. The V-shaped ring is black when empty and lit from the first charge.
 - **Fire:** none on screen. On blocks it is a thin light blue square outline. You notice you're burning from your hearts.
 - **Particles:** no pop, blast or smoke particles (this also hides smoke from torches and the puff when mobs die). Potion swirls are small dots.
 - **Items:** about 56% size in hand. The totem is the vanilla one in icy blue, and smaller. The enchantment shimmer is blue instead of purple. Hotbar icons are unchanged in size. The pop animation is a small flash.
-- **Sounds:** short icy thump for explosions (crystals, anchors and TNT share one sound in the game). Pops are the vanilla sound, deeper, punchier and over in about half a second.
+- **Sounds:** all made for this pack, and all tuned to the same scale so they blend in a fight.
+  - Explosions: a short icy thump with a sub under it and a quick breath of glass and choir. Crystals, anchors and TNT share one sound in the game.
+  - Pop: the vanilla sound, deeper and punchier, opening into a soft chord. About half a second.
+  - Anchor: charging clicks in, glides up and opens into a chord, with three variations. Running out and setting your spawn match it.
+  - XP, level up and the ding when your arrow hits a player are soft glass bells. Sword hits are unchanged.
 
 Tested in unmodified Minecraft. Shader packs (Iris) replace the game's lighting, so the tint and crystal glow may not show with one on.
 
 ## Change it
-The strength of the blue tint is `AMOUNT` in `cryo/palette.py`, and `STRONG` for grass, stone and ores. Sizes are in `cryo/models.py`, and sound pitch is `DEEPER` and `POP_PITCH` in `cryo/sounds.py`.
+The blue in gray blocks is `COOL` in `cryo/palette.py`, and `COOLER` for stone and ores. The tint over the whole world is `TINT_AMOUNT` in `cryo/pack.py`. Sizes are in `cryo/models.py`. Sound recipes are in `cryo/sounds.py`, with pitch in `DEEPER` and `POP_PITCH`.
 
     pip install numpy pillow pytest        # also needs ffmpeg
     python3 build.py                       # writes dist/

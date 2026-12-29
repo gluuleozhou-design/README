@@ -13,7 +13,16 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the third build (newest, these win over everything below)
+## Changes after the fourth build (newest, these win over everything below)
+- Blue is controlled: colored blocks keep their own color and get richer, gray faces get only a hint, and the strong blue sits in the
+  thin lines between bricks and tiles. The lighting tint is half as strong.
+- Every block texture is covered. The ones people see most are drawn by code; the rest are the vanilla texture cut down to a few solid
+  colors with small specks removed (`cryo/clean.py`). Block-breaking cracks stay vanilla.
+- All sounds are rebuilt from a small set of instruments (`cryo/synth.py`) in G major pentatonic: glass bells, choir, sub bass, short hall.
+  The hit always comes first and the chord stays under or behind it. The blast keeps the hit from the earlier builds.
+- New anchor sounds (charge, deplete, set spawn) and matching XP, level-up and arrow-hit chimes. Sword hits stay vanilla.
+
+## Changes after the third build (these win over the ones below them)
 - Anchor, its sparks and fire are blue instead of purple. The anchor's rim is slimmer: 2 px on top, 3 px on the sides.
 - Crystal lines are 3 px of 72 instead of 2, with one gradient running corner to corner through the cube.
 - Crystal icon is the vanilla icon, pixel for pixel, in the crystal's colors.

@@ -1,11 +1,12 @@
-"""World blocks: each keeps its own color with a little frost, drawn flat with one quiet line and no noise."""
+"""Every block in the game. Common ones are drawn flat with one quiet line; the rest are simplified vanilla textures."""
 import math
 from fnmatch import fnmatch
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .palette import AMOUNT, AZURE, CYAN, FROST, ICE, STRONG, PERIWINKLE, frost, lightness, mix, shade
+from .clean import simplify_file
+from .palette import COOL, COOLER, ICE, PERIWINKLE, from_lab, grade, groove, lab, lightness, mix, shade
 
 S = 32
 
@@ -24,7 +25,11 @@ RULES = [
     ("resin_block", "flat"), ("resin_bricks", "brick"), ("bricks", "brick"),
     ("red_mushroom_block", "flat"), ("glowstone", "glow"), ("sea_lantern", "glow"),
     ("stripped_*_top", "ring"), ("*_log_top", "ring"), ("*_stem_top", "ring"),
-    ("stripped_*", "bark"), ("*_log", "bark"), ("mushroom_stem", "flat"),
+    ("stripped_*", "bark"), ("*_log", "bark"),
+    ("furnace_side", "casing"), ("furnace_top", "casing"), ("smoker_bottom", "casing"), ("blast_furnace_top", "casing"),
+    ("piston_bottom", "inset"), ("barrel_top", "lid"), ("barrel_bottom", "lid"), ("barrel_side", "staves"),
+    ("hay_block_side", "straw"), ("hay_block_top", "ring"), ("jukebox_side", "inset"), ("note_block", "note"),
+    ("smithing_table_bottom", "plank"), ("crafter_bottom", "inset"), ("mushroom_stem", "flat"),
     ("bamboo_mosaic", "tile"), ("*_planks", "plank"),
     ("chiseled_bookshelf*", None), ("*copper*", None),
     ("chiseled_*", "inset"), ("*mossy_stone_bricks", "brick"),
@@ -43,13 +48,11 @@ RULES = [
     "bedrock"
 ).split()]
 
-GEMS = {"diamond": CYAN, "emerald": (110, 240, 170), "gold": (255, 214, 110), "iron": (255, 214, 196),
-        "lapis": (70, 110, 255), "redstone": (255, 92, 110), "coal": (44, 46, 82), "copper": (255, 164, 122),
-        "quartz": ICE}
+GEMS = {"diamond": (64, 224, 250), "emerald": (24, 214, 112), "gold": (255, 204, 48), "iron": (236, 184, 152),
+        "lapis": (42, 88, 238), "redstone": (242, 32, 48), "coal": (36, 38, 56), "copper": (242, 122, 74),
+        "quartz": (240, 234, 228)}
 
-
-# These carry a bit more blue than the rest. Deepslate is here so that its ores match it. Grass gets its extra blue
-# through the biome color map further down.
+# These carry a bit more blue than the other grays. Deepslate is here so that its ores match it.
 BLUER = {"stone", "cobblestone", "mossy_cobblestone", "deepslate", "deepslate_top", "cobbled_deepslate"}
 
 
@@ -75,7 +78,7 @@ def flat(c):
 
 def brick(c):
     im, d = canvas(c)
-    m = shade(c, -0.055)
+    m = groove(c, 0.055)
     for y in (0, 16):
         d.line([(0, y), (S - 1, y)], fill=m)
     d.line([(0, 0), (0, 15)], fill=m)
@@ -85,7 +88,7 @@ def brick(c):
 
 def tile(c):
     im, d = canvas(c)
-    m = shade(c, -0.05)
+    m = groove(c, 0.05)
     for p in (0, 16):
         d.line([(0, p), (S - 1, p)], fill=m)
         d.line([(p, 0), (p, S - 1)], fill=m)
@@ -94,7 +97,7 @@ def tile(c):
 
 def plank(c):
     im, d = canvas(c)
-    m, alt = shade(c, -0.05), shade(c, 0.012)
+    m, alt = groove(c, 0.05), shade(c, 0.012)
     for i in range(4):
         if i % 2:
             d.rectangle([0, i * 8, S - 1, i * 8 + 7], fill=alt)
@@ -104,7 +107,7 @@ def plank(c):
 
 def bark(c):
     im, d = canvas(c)
-    m = shade(c, -0.035)
+    m = groove(c, 0.035)
     for x in (0, 8, 16, 24):
         d.line([(x, 0), (x, S - 1)], fill=m)
     return im
@@ -113,26 +116,26 @@ def bark(c):
 def ring(c):
     im, d = canvas(c)
     d.rectangle([0, 0, S - 1, S - 1], outline=shade(c, -0.09), width=3)
-    d.rounded_rectangle([9, 9, 22, 22], 3, outline=shade(c, -0.035), width=2)
+    d.rounded_rectangle([9, 9, 22, 22], 3, outline=groove(c, 0.035), width=2)
     return im
 
 
 def inset(c):
     im, d = canvas(c)
     d.rectangle([0, 0, S - 1, S - 1], outline=shade(c, 0.03))
-    d.rectangle([4, 4, S - 5, S - 5], outline=shade(c, -0.035))
+    d.rectangle([4, 4, S - 5, S - 5], outline=groove(c, 0.035))
     return im
 
 
 def band(c):
     im, d = canvas(c)
     d.rectangle([0, 0, S - 1, 6], fill=shade(c, 0.025))
-    d.line([(0, 7), (S - 1, 7)], fill=shade(c, -0.05))
+    d.line([(0, 7), (S - 1, 7)], fill=groove(c, 0.05))
     return im
 
 
 def cobble(c, gap=None):
-    im, d = canvas(gap or shade(c, -0.05))
+    im, d = canvas(gap or groove(c, 0.05))
     for box in ((1, 1, 18, 14), (20, 1, 31, 14), (1, 16, 10, 31), (12, 16, 31, 31)):
         d.rounded_rectangle(box, 3, fill=c)
     return im
@@ -163,7 +166,71 @@ def ore(c, g):
     return im
 
 
-DRAW = {"flat": flat, "brick": brick, "tile": tile, "plank": plank, "bark": bark, "ring": ring, "inset": inset,
+def casing(c):
+    """Machine side: a plain plate in a frame."""
+    im, d = canvas(c)
+    d.rectangle([0, 0, S - 1, S - 1], outline=shade(c, -0.09), width=2)
+    d.rectangle([2, 2, S - 3, S - 3], outline=shade(c, 0.05))
+    d.line([(3, 16), (S - 4, 16)], fill=groove(c, 0.06))
+    return im
+
+
+def lid(c):
+    im = bark(shade(c, 0.03))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, S - 1, S - 1], outline=shade(c, -0.13), width=3)
+    d.rectangle([3, 3, S - 4, S - 4], outline=groove(c, 0.05))
+    return im
+
+
+def staves(c):
+    im = bark(shade(c, 0.02))
+    d = ImageDraw.Draw(im)
+    for y in (4, 24):
+        d.rectangle([0, y, S - 1, y + 3], fill=(62, 58, 70))
+        d.line([(0, y), (S - 1, y)], fill=(92, 90, 108))
+    return im
+
+
+def straw(c):
+    im = bark(c)
+    d = ImageDraw.Draw(im)
+    for y in (6, 22):
+        d.rectangle([0, y, S - 1, y + 3], fill=(178, 52, 34))
+    return im
+
+
+def comb(c):
+    """Honeycomb: rows of rounded cells, every other row shifted by half a cell."""
+    im, d = canvas((255, 196, 66))
+    for row, y in enumerate((0, 8, 16, 24)):
+        for x in range(-8 if row % 2 else 0, S, 16):
+            d.polygon([(x + 1, y + 2), (x + 4, y), (x + 11, y), (x + 14, y + 2), (x + 14, y + 4), (x + 11, y + 6),
+                       (x + 4, y + 6), (x + 1, y + 4)], fill=c)
+    return im
+
+
+def debris(c):
+    im = band(c)
+    d = ImageDraw.Draw(im)
+    for x, y, w in ((3, 3, 9), (19, 3, 6), (8, 13, 12), (25, 14, 5), (2, 22, 6), (14, 23, 13)):
+        d.rectangle([x, y, x + w, y + 3], fill=shade(c, 0.1))
+        d.line([(x, y + 4), (x + w, y + 4)], fill=shade(c, -0.09))
+    return im
+
+
+def note(c):
+    im = inset(c)
+    d = ImageDraw.Draw(im)
+    light = shade(c, 0.2)
+    d.rectangle([12, 9, 21, 11], fill=light)
+    for x in (12, 20):
+        d.rectangle([x, 9, x + 1, 20], fill=light)
+        d.rectangle([x - 3, 19, x + 1, 22], fill=light)
+    return im
+
+
+DRAW = {"casing": casing, "lid": lid, "staves": staves, "straw": straw, "note": note, "flat": flat, "brick": brick, "tile": tile, "plank": plank, "bark": bark, "ring": ring, "inset": inset,
         "band": band, "cobble": cobble, "gem": gem, "glow": glow}
 
 
@@ -226,14 +293,59 @@ def average(im):
     return tuple((a[..., :3] * w).sum((0, 1)) / max(w.sum(), 1e-6))
 
 
+def tinted(name):
+    """Gray textures that the game colors by biome. They stay gray, or the biome color would shift."""
+    return name in ("vine", "lily_pad", "sugar_cane", "bush", "leaf_litter", "pink_petals_stem", "wildflowers_stem",
+                    "grass_block_top") or name.endswith(
+        ("melon_stem", "pumpkin_stem", "_grass", "fern", "_grass_bottom", "_grass_top", "fern_bottom", "fern_top")
+    ) or "redstone_dust" in name or name.endswith("_leaves") and not name.startswith(("cherry", "azalea", "flowering", "pale"))
+
+
+def fresh(colormap, turn):
+    """Biome greens turned a little toward blue-green and made richer."""
+    a = np.asarray(colormap.convert("RGBA"))
+    x = lab(a[..., :3])
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    x[..., 1:] = x[..., 1:] @ np.array(((c, s), (-s, c))) * 1.06
+    return Image.fromarray(np.dstack([from_lab(x).round().astype("uint8"), a[..., 3]]), "RGBA")
+
+
+# Drawn in pvp.py
+ELSEWHERE = {"obsidian", "crying_obsidian", "fire_0", "fire_1", "soul_fire_0", "soul_fire_1", "respawn_anchor_bottom",
+             "respawn_anchor_top", "respawn_anchor_top_off", *(f"respawn_anchor_side{i}" for i in range(5))}
+# Blocks the game draws like creatures, with textures of their own
+MODELED = ("chest/", "bed/", "shulker/", "signs/", "decorated_pot/", "bell/", "conduit/", "enchanting_table_book")
+
+
+def the_rest(v, out):
+    """Simplified vanilla for every block not drawn above, plus the icons of blocks that have one."""
+    for path in v.names("textures/"):
+        if not path.endswith(".png") or path in out:
+            continue
+        folder, name = path[len("textures/"):-4].split("/", 1)
+        if folder == "block":
+            wanted = name not in ELSEWHERE and not name.startswith("destroy_stage")
+        elif folder == "entity":
+            wanted = name.startswith(MODELED)
+        else:
+            wanted = folder == "item" and f"blockstates/{name}.json" in v.files and name not in (
+                "barrier", "light", "structure_void")
+        if wanted:
+            fine = "door" in name or "pottery" in name  # panels on pale doors are barely darker than the door
+            out[path] = simplify_file(v.read(path), 9 if folder == "entity" else 6,
+                                      *((0.022, 0.3) if fine else (0.05, 1)), 0 if tinted(name) else COOL)
+            if path + ".mcmeta" in v.files:
+                out[path + ".mcmeta"] = v.read(path + ".mcmeta")
+
+
 def build(v):
     out = {}
 
     def own(name):
-        """The block's own average color, frosted. Glowstone is the exception: it glows blue."""
+        """The block's own average color, graded. Glowstone is the exception: it glows blue."""
         if name == "glowstone":
             return 104, 170, 255
-        return frost(average(v.image(f"textures/block/{name}.png")), STRONG if name in BLUER else AMOUNT)
+        return grade(average(v.image(f"textures/block/{name}.png")), COOLER if name in BLUER else 0 if tinted(name) else COOL)
 
     def put(name, im, meta=None):
         path = f"textures/block/{name}.png"
@@ -257,7 +369,7 @@ def build(v):
             put(name, inset(own("sand" if "sand" in name else "gravel")))
         elif rule[1] == "ore":
             host = "deepslate" if name.startswith("deepslate") else "netherrack" if name.startswith("nether") else "stone"
-            put(name, ore(own(host), frost(next(c for g, c in GEMS.items() if g in name), 0.12)))
+            put(name, ore(own(host), next(c for g, c in GEMS.items() if g in name)))
         else:
             put(name, DRAW[rule[1]](base))
 
@@ -284,8 +396,7 @@ def build(v):
     for n in ("tall_grass_top", "large_fern_top"):
         put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
     for n in v.names("textures/colormap/"):
-        amount = STRONG if n.endswith("/grass.png") else AMOUNT
-        out[n] = Image.blend(v.image(n), Image.new("RGBA", (256, 256), (*FROST, 255)), amount)
+        out[n] = fresh(v.image(n), 11 if n.endswith("/grass.png") else 6)
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):
@@ -304,9 +415,26 @@ def build(v):
         if path.endswith("_stained_glass.png"):
             n = path[len("textures/block/"):-4]
             put(n, glass(own(n), 105))
+    for n, base, vein in (("crimson_stem", (92, 25, 30), (164, 32, 34)), ("warped_stem", (56, 52, 78), (24, 152, 146))):
+        im = bark(base)
+        d = ImageDraw.Draw(im)
+        for x, y0, y1 in ((3, 2, 13), (12, 12, 27), (20, 0, 9), (20, 24, 31), (28, 8, 22)):
+            d.line([(x, y0), (x, y1)], fill=vein, width=2)
+        put(n, im)
+    put("honeycomb_block", comb((226, 134, 14)))
+    put("ancient_debris_side", debris((96, 58, 49)))
+    im = ring((96, 58, 49))
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 4, S - 5, S - 5], outline=(150, 132, 124), width=2)
+    d.rectangle([13, 13, 18, 18], fill=(150, 132, 124))
+    put("ancient_debris_top", im)
+    im, d = canvas((62, 206, 198))
+    d.rectangle([4, 4, S - 5, S - 5], fill=(116, 230, 224))
+    d.rectangle([9, 9, S - 10, S - 10], fill=(206, 252, 250))
+    put("beacon", im)
     put("prismarine", cobble(own("prismarine")))
-    put("magma", cobble(frost((62, 32, 30)), frost((255, 138, 48))))
-    lava = frost((222, 92, 24), 0.06), frost((255, 172, 70), 0.06)
+    put("magma", cobble((66, 28, 26), (255, 138, 40)))
+    lava = (226, 88, 18), (255, 172, 62)
     slow = {"animation": {"frametime": 4, "interpolate": True}}
     put("lava_still", fluid(16, 16, *lava), slow)
     put("lava_flow", fluid(32, 16, *lava, scale=2), slow)
@@ -315,4 +443,5 @@ def build(v):
         im.putalpha(150)
         put(n, im, slow)
     put("water_overlay", Image.new("RGBA", (16, 16), (210, 210, 220, 130)))
+    the_rest(v, out)
     return out

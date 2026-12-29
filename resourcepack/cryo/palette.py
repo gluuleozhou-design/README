@@ -1,5 +1,7 @@
-"""Shared colors, and the one rule every block follows: its own color plus a little frost."""
+"""Shared colors, and the one rule every block follows: its own color, richer, with blue only in the grays."""
 import math
+
+import numpy as np
 
 LAVENDER = (195, 187, 250)
 SKY = (160, 208, 255)
@@ -9,7 +11,8 @@ AZURE = (96, 178, 255)
 CYAN = (120, 232, 255)
 ICE = (242, 246, 255)
 
-FROST, AMOUNT, STRONG = (140, 180, 255), 0.17, 0.28
+COOL, COOLER = 0.010, 0.017  # how much blue a gray gets; COOLER is for stone and ores
+BLUE = np.array((-0.25, -0.97))  # the direction of blue in Oklab's a, b plane
 
 
 def mix(a, b, t):
@@ -62,5 +65,43 @@ def shade(rgb, dl):
     return oklch(min(0.985, max(0.05, L + dl)), math.hypot(a, b), math.degrees(math.atan2(b, a)))
 
 
-def frost(rgb, amount=AMOUNT):
-    return mix(rgb[:3], FROST, amount)
+_TO_LMS = np.array(((0.4122214708, 0.5363325363, 0.0514459929), (0.2119034982, 0.6806995451, 0.1073969566),
+                    (0.0883024619, 0.2817188376, 0.6299787005)))
+_TO_LAB = np.array(((0.2104542553, 0.7936177850, -0.0040720468), (1.9779984951, -2.4285922050, 0.4505937099),
+                    (0.0259040371, 0.7827717662, -0.8086757660)))
+
+
+def lab(rgb):
+    """to_oklab for whole arrays."""
+    c = np.asarray(rgb, float) / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return np.cbrt(c @ _TO_LMS.T) @ _TO_LAB.T
+
+
+def from_lab(x):
+    c = np.clip((x @ np.linalg.inv(_TO_LAB).T) ** 3 @ np.linalg.inv(_TO_LMS).T, 0, 1)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055) * 255
+
+
+def grade(rgb, cool=COOL):
+    """The pack's color rule, for one color or a whole array.
+
+    Dull colors get richer, strong ones stay as they are. Blue goes into the grays, which have no color of their own;
+    a brown or a red would only turn muddy from it."""
+    x = lab(np.asarray(rgb, float)[..., :3])
+    ab = x[..., 1:]
+    chroma = np.hypot(ab[..., 0], ab[..., 1])[..., None]
+    gray = np.exp(-(chroma / 0.045) ** 2)
+    blue = cool * (gray + 0.12 * (1 - gray))
+    ab = ab * (1 + 0.2 * np.exp(-(chroma / 0.16) ** 2)) + BLUE * blue
+    light = np.minimum(x[..., :1], 1 - 1.5 * blue)  # pure white has no room for any color
+    out = from_lab(np.concatenate([light, ab], -1))
+    return tuple(int(round(float(c))) for c in out) if out.ndim == 1 else out
+
+
+def groove(rgb, dl):
+    """A darker line leaning toward the totem's deep blue. Between gray bricks and tiles it is really blue."""
+    L, a, b = to_oklab(rgb)
+    gray = math.exp(-(math.hypot(a, b) / 0.045) ** 2)
+    x = np.array((max(0.05, L - dl), *(np.array((a, b)) * 0.75 + BLUE * (0.028 + 0.034 * gray))))
+    return tuple(int(round(float(c))) for c in from_lab(x))
