@@ -13,7 +13,13 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Second color: Cryo Lavender (newest)
+## Changes after the lavender version (newest, these win over everything below)
+- Anchor: flat faces, 2 px rim, smaller feet, five shades in all. Same V ring and swirl.
+- Sounds start from the game's own recordings instead of synthesized bells and choir, and must stay recognizable: a test checks that
+  each is closest to its own original. The twist is tuned amethyst, about 10 dB under the hit and in front only in the tail.
+- Added sword hits, crits, pearl landing and gear breaking. Dull silence at the start of the recordings is cut, so they react faster.
+
+## Second color: Cryo Lavender
 - Same files, designs and sounds as the blue version, built by the same code (`cryo/themes.py`). Blue turns to lavender at the same
   brightness: the lean of gray blocks, the thin lines, anchor, crystal, totem, fire, glowstone, shimmer, sparks and the screen tint.
 - Blocks that really are blue (wool, lapis, diamond, ice) stay blue. Obsidian and crying obsidian are the same in both.

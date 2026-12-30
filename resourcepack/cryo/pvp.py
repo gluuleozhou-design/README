@@ -37,70 +37,70 @@ def crying_obsidian():
 
 
 # ---- respawn anchor ------------------------------------------------------------------------------------------
-# 16x16 pixel art. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
+# 16x16 pixel art, as flat as the other blocks. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
 # charge is all it takes to detonate. The other letters are shades, light to dark.
 
-SHADES = {"a": (68, 88, 128), "b": (53, 68, 102), "c": (38, 50, 77), "d": (28, 37, 58), "e": (20, 27, 43),
-          "f": (14, 19, 31), "g": (9, 12, 21), "t": (106, 125, 160), "u": (71, 87, 116)}
+SHADES = {"b": (53, 68, 102), "d": (28, 37, 58), "e": (20, 27, 43), "f": (14, 19, 31), "u": (71, 87, 116)}
+EMPTY = (6, 9, 17)
 ANCHOR_SIDE = """
-abbabbabbabbabba
-bcdccdccddccdccb
-deedeeddeedeedee
+bbbbbbbbbbbbbbbb
+dddddddddddddddd
 ****************
-ttu**********utt
-edtu********utde
-fedtu******utdef
-efedtu****utdefe
-fefedtuuuutdefef
-efefedttttdefefe
-fefefeddddefefef
-tufefeddddefefut
-*tufefeddefefut*
-**tefceffecfet**
-**tfedceecdeft**
-**ugfeddddefgu**
+uu************uu
+euu**********uue
+eeuu********uuee
+eeeuu******uueee
+eeeeuu****uueeee
+eeeeeuuuuuueeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+ueeeeeeeeeeeeeeu
+*ueeeeeeeeeeeeu*
+**ueeeeeeeeeeu**
 """
 ANCHOR_FRAME = """
-abbabbabbabbabba
-bcdccdccddccdccb
+bbbbbbbbbbbbbbbb
+bddddddddddddddb
 bd............db
-ac............ca
-bc............cb
-bd............da
-ac............cb
 bd............db
-ad............cb
-bc............da
-bc............cb
-ad............ca
-bc............db
-ac............cb
-bccdccddccdccdcb
-abbabbabbabbabba
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bd............db
+bddddddddddddddb
+bbbbbbbbbbbbbbbb
 """
 ANCHOR_BOTTOM = """
-fefefgffeefgfefe
-eddcddcddcddcdde
-fdeefeefefeefedf
-ecefffgfffgfeece
-fdefddedeeddfedf
-edffdeffefedffde
-feefeffgfgfeeffe
-fdgfefgggfgefgdf
-ecfgeffgggfefgce
-fdeffegfgffeffdf
-feffdefeffedefef
-edefddeededdfede
-fceefffgfffgfecf
-edfeefeefefeefde
-fdcddcddcddcddcf
-efefgfeffegfefef
+dddddddddddddddd
+deeeeeeeeeeeeeed
+deeeeeeeeeeeeeed
+deeeeeeeeeeeeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeffffffffeeed
+deeeeeeeeeeeeeed
+deeeeeeeeeeeeeed
+deeeeeeeeeeeeeed
+dddddddddddddddd
 """
 
 
 def ring_light(y):
     """Brightest along the band, easing toward the bottom of the V and of the feet."""
-    k = (y - 3) / 5 if y < 10 else (y - 11) / 5
+    k = (y - 2) / 5 if y < 10 else (y - 11) / 4
     return tuple(round(a + (b - a) * k) for a, b in zip((212, 240, 255), (94, 168, 255)))
 
 
@@ -113,12 +113,12 @@ def pixels(art, special):
 
 
 def anchor_side(charged):
-    return pixels(ANCHOR_SIDE, lambda x, y: ring_light(y) if charged else (5, 8, 15) if (x + y) % 3 else (9, 13, 23))
+    return pixels(ANCHOR_SIDE, lambda x, y: ring_light(y) if charged else EMPTY)
 
 
 def anchor_top(charged, frames=16):
     if not charged:
-        return pixels(ANCHOR_FRAME, lambda x, y: (5, 8, 15) if (x * 3 + y) % 5 else (9, 13, 23))
+        return pixels(ANCHOR_FRAME, lambda x, y: EMPTY)
     # Mostly dark, with two thin glowing arms turning inward
     levels = ((10, 14, 26), (16, 22, 40), (30, 43, 72), (55, 88, 146), (104, 163, 236), (202, 235, 255))
     out = Image.new("RGBA", (16, 16 * frames))

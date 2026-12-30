@@ -1,174 +1,219 @@
-"""The recipes: icy blasts, a deep totem pop, anchors that sing, and matching chimes.
+"""Minecraft's own sounds, rebuilt: tighter, punchier, and with one twist that runs through all of them.
 
-Each one is a punch first and a chord second. The tail stays short and quiet so that a fast fight stays clear."""
+Every recipe starts from the real recording, so you know at once what you heard. The twist is the game's amethyst:
+it is tuned to notes of one scale, and each hit leaves a little of that crystal ring behind."""
 import subprocess
 from functools import lru_cache
 
 import numpy as np
 
-from .synth import SR, band, bell, choir, finish, grains, hall, highpass, hz, master, stretch, sub
+from .synth import (SR, band, finish, grains, hall, highpass, hz, limit, loudness, lowpass, master, punch, stretch, sub)
 from .vanilla import VERSIONS, Vanilla
 
-DEEPER = 0.88  # blast speed: about two semitones below the first version of the sound
-GAME_PITCH = 0.7  # the game plays explosions at about this speed, so they are written pre-sped-up
+DEEPER = 0.88  # icy hit inside the blasts: about two semitones below its first version
+GAME_PITCH = 0.7  # the game plays explosions at about this speed
 POP_PITCH = 0.78  # about four semitones below vanilla
 
 
-def seconds(n, sr=SR):
-    return np.arange(n) / sr
+def seconds(n):
+    return np.arange(n) / SR
 
 
-def strum(n, sr, notes, start, gap, decay, soften=0.86):
-    """Bells one after another, each a little quieter and shorter."""
-    return sum(bell(n, sr, hz(x), decay * soften ** i, start + i * gap) * soften ** i for i, x in enumerate(notes))
+@lru_cache(maxsize=None)
+def recording(name):
+    """A game sound from the moment it starts. Many have 20 to 60 ms of near silence first, which feels like lag."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         input=Vanilla(VERSIONS[0]).sound(name), capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    start = max(0, np.nonzero(np.abs(x) > 0.1 * np.abs(x).max())[0][0] - int(0.003 * SR))
+    x = x[start:].copy()
+    x[:96] *= np.linspace(0, 1, 96)
+    return x
 
 
-def add(a, b, gain=1.0):
-    """a + b * gain, where b may be shorter."""
-    a = a.copy()
-    m = min(len(a), len(b))
-    a[:m] += b[:m] * gain
-    return a
+def body(name, speed, hold, decay, length):
+    """The recording at another speed, left alone for `hold` seconds and then faded so that it is over in time."""
+    x = stretch(recording(name), speed)[: int(length * SR)]
+    x = np.pad(x, (0, int(length * SR) - len(x)))
+    x = x * np.exp(-np.maximum(seconds(len(x)) - hold, 0) / decay)
+    return x / np.abs(x).max()
+
+
+# The amethyst recordings and the pitch of their loudest tone
+AMETHYST = (("block/amethyst/step1", 3952), ("block/amethyst/step9", 3520), ("block/amethyst/step5", 5272))
+SHATTER = (("block/amethyst_cluster/break1", 4431), ("block/amethyst_cluster/break2", 3521),
+           ("block/amethyst_cluster/break3", 2956), ("block/amethyst_cluster/break4", 5273))
+
+
+def crystal(length, notes, start=0.0, gap=0.03, fade=0.9, decay=0.3, source=AMETHYST):
+    """Amethyst struck once per note, each strike a little softer. Slowed-down room noise below the note is cut."""
+    out = np.zeros(int(length * SR))
+    for i, note in enumerate(notes):
+        name, tone = source[i % len(source)]
+        speed = hz(note) / tone
+        x = highpass(stretch(recording(name)[: int(length * speed * SR)], speed), SR, hz(note) * 0.6)
+        x = x / np.abs(x).max() * np.exp(-seconds(len(x)) / decay)
+        at = int((start + i * gap) * SR)
+        m = min(len(x), len(out) - at)
+        out[at:at + m] += x[:m] * fade ** i
+    return out
+
+
+def put(length, x):
+    n = int(length * SR)
+    return np.pad(x[:n], (0, max(0, n - len(x))))
+
+
+def vanilla_loudness(name):
+    return loudness(recording(name))
 
 
 # ---- crystal, anchor and TNT blasts --------------------------------------------------------------------------
 
 def thump(seed=0):
-    """The icy hit itself."""
+    """The icy hit at the front of every blast."""
     rng = np.random.default_rng(100 + seed)
-    sr = SR * GAME_PITCH
-    n = int(0.52 * sr)
-    t = seconds(n, sr)
+    n = int(0.52 * SR)
+    t = seconds(n)
     k = (1.0, 0.94, 1.07, 0.98)[seed % 4]
-
-    phase = 2 * np.pi * np.cumsum(k * (47 + 150 * np.exp(-t / 0.024))) / sr
+    phase = 2 * np.pi * np.cumsum(k * (47 + 150 * np.exp(-t / 0.024))) / SR
     low = np.tanh(2.4 * np.sin(phase + 0.9)) * np.exp(-t / 0.085)
     knock = np.sin(2 * phase) * np.exp(-t / 0.035)
-    body = band(n, sr, 160, 850, rng) * np.exp(-t / 0.036)
-    click = band(n, sr, 1500, 12000, rng) * np.exp(-t / 0.0035)
-    frost = band(n, sr, 3800, 12500, rng) * np.exp(-t / 0.024)
-    shards = grains(n, sr, 20, 0.028, 2300 * k, 7600 * k, 0.004, 0.018, rng)
-    air = band(n, sr, 60, 420, rng) * np.exp(-t / 0.085) * (1 - np.exp(-t / 0.012))
-    x = 0.78 * low + 0.35 * knock + 0.6 * body + 0.9 * click + 0.7 * frost + 0.95 * shards + 0.2 * air
+    mid = band(n, SR, 160, 850, rng) * np.exp(-t / 0.036)
+    click = band(n, SR, 1500, 12000, rng) * np.exp(-t / 0.0035)
+    frost = band(n, SR, 3800, 12500, rng) * np.exp(-t / 0.024)
+    shards = grains(n, SR, 20, 0.028, 2300 * k, 7600 * k, 0.004, 0.018, rng)
+    x = 0.78 * low + 0.35 * knock + 0.6 * mid + 0.9 * click + 0.5 * frost + 0.6 * shards
     return stretch(master(x, 1.25, 1.0, 0.25), DEEPER)
 
 
-# Notes and how loud: the hit has to stay in front of the chord in all four
-BLAST_CHORDS = (("G5", "D6", "B6"), ("D5", "A5", "E6"), ("B5", "E6", "G6"), ("A5", "D6", "G6"))
-BLAST_CHORD_GAIN = (0.5, 1.0, 1.0, 0.75)
+BLAST_NOTES = (("D6", "G6", "B6"), ("B5", "E6", "A6"), ("E6", "G6", "D7"), ("A5", "D6", "G6"))
+
+
+def heard_explosion(seed=0):
+    """Vanilla's boom with the long rumble cut off, a mace-like slam under it, and crystal shattering out of it."""
+    rng = np.random.default_rng(200 + seed)
+    length = 1.15
+    n = int(length * SR)
+    boom = punch(body(f"random/explode{seed + 1}", GAME_PITCH * 0.95, 0.07, 0.17, length), 0.5)
+    slam = body(f"item/mace/smash_ground{seed % 3 + 1}", 0.82, 0.04, 0.09, length)
+    hit = put(length, thump(seed))
+    drop = sub(n, SR, 88, 37, 0.07, 0.006, 0.17)
+    shatter = highpass(crystal(length, BLAST_NOTES[seed][:1], 0.004, source=SHATTER[seed:] + SHATTER[:seed]), SR, 500)
+    ring = crystal(length, BLAST_NOTES[seed], 0.03, 0.04, 0.92, 0.36)
+    space = hall(0.5 * shatter + 0.5 * ring + 0.3 * highpass(boom, SR, 500), SR, 0.75, rng, 0.7)
+    x = np.tanh(0.95 * boom + 0.6 * slam + 0.6 * hit + 0.55 * drop) + 0.4 * shatter + 0.33 * ring + 0.2 * space
+    return finish(x, -9.5, 0.35)
 
 
 def explosion(seed=0):
-    """The hit, a sub that rolls on under it, and a breath of choir and glass in the hall behind."""
-    rng = np.random.default_rng(200 + seed)
-    sr = SR * GAME_PITCH
-    n = int(0.85 * sr)
-    chord = BLAST_CHORDS[seed % 4]
-    hit = add(np.zeros(n), thump(seed))
-    roll = sub(n, sr, 66, 39, 0.06, 0.03, 0.12)
-    glass = strum(n, sr, chord, 0.008, 0.016, 0.12)
-    voices = choir(n, sr, [hz(x) / 4 for x in chord] + [hz(chord[0]) / 2], 0.025, 0.12, rng, 3)
-    halo = strum(n, sr, [x[0] + str(int(x[1]) + 1) for x in chord[:2]], 0.02, 0.02, 0.12)
-    space = hall(0.5 * glass + 0.4 * voices + 0.2 * halo + 0.3 * highpass(hit, sr, 700), sr, 0.65, rng, 0.8)
-    bloom = BLAST_CHORD_GAIN[seed % 4] * (0.12 * glass + 0.085 * voices + 0.22 * space)
-    return finish(1.0 * hit + 0.45 * roll + bloom, -10, 0.35, sr)
+    """Sped up, because the game slows explosions down again."""
+    return limit(stretch(heard_explosion(seed), 1 / GAME_PITCH), 0.93)
 
 
 # ---- totem ---------------------------------------------------------------------------------------------------
 
-@lru_cache(maxsize=1)
-def vanilla_pop():
-    ogg = Vanilla(VERSIONS[0]).sound("item/totem/use_totem")
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-                         input=ogg, capture_output=True, check=True).stdout
-    return np.frombuffer(raw, "<f4").astype(float)
-
-
 def pop():
-    """The vanilla totem, deeper, with a solid punch on the front and a chord blooming out of it."""
+    """The vanilla totem four semitones down, with a real pop on the front and crystal rising out of it."""
     rng = np.random.default_rng(7)
-    n = int(1.0 * SR)
+    length = 1.1
+    n = int(length * SR)
     t = seconds(n)
-    body = stretch(vanilla_pop(), POP_PITCH)[:n]
-    f = np.fft.rfftfreq(n, 1 / SR)
-    body = np.fft.irfft(np.fft.rfft(body) / np.sqrt(1 + (f / 5200) ** 4), n)  # takes the edge off the hiss
-    body *= np.exp(-np.maximum(t - 0.12, 0) / 0.14)
-
+    main = punch(body("item/totem/use_totem", POP_PITCH, 0.16, 0.17, length), 0.4)
+    main = lowpass(main, SR, 6500)  # takes the edge off the hiss
     fall = 2 * np.pi * np.cumsum(hz("G1") + 170 * np.exp(-t / 0.026)) / SR
-    punch = np.tanh(2.2 * np.sin(fall + 0.6)) * np.exp(-t / 0.12)
-    cork = np.sin(2 * np.pi * np.cumsum(300 + 420 * np.exp(-t / 0.012)) / SR) * np.exp(-t / 0.028)
-    snap = band(n, SR, 900, 5000, rng) * np.exp(-t / 0.006)
-    voices = choir(n, SR, [hz(x) for x in ("G2", "D3", "B3", "D4")], 0.022, 0.19, rng)
-    glass = strum(n, SR, ("G4", "B4", "D5", "G5"), 0.012, 0.026, 0.2)
-    halo = strum(n, SR, ("D6", "G6"), 0.05, 0.03, 0.2)
-    space = hall(0.6 * voices + 0.5 * glass + 0.14 * halo + 0.25 * highpass(body, SR, 300), SR, 0.8, rng, 0.7)
-    hit = np.tanh(1.0 * body + 1.05 * punch + 0.42 * cork + 0.2 * snap)
-    return finish(hit + 0.24 * voices + 0.13 * glass + 0.3 * space, -8.5, 0.3)
+    thud = np.tanh(2.2 * np.sin(fall + 0.6)) * np.exp(-t / 0.11)
+    cork = put(length, stretch(recording("random/pop"), 0.5))
+    cork /= np.abs(cork).max()
+    snap = body("item/shield/block1", 0.9, 0.01, 0.02, length)
+    rise = crystal(length, ("G5", "B5", "D6", "G6"), 0.035, 0.045, 0.97, 0.36)
+    space = hall(0.7 * rise + 0.3 * highpass(main, SR, 300), SR, 0.8, rng, 0.7)
+    x = np.tanh(1.05 * main + 0.8 * thud + 0.45 * cork + 0.2 * snap) + 0.4 * rise + 0.26 * space
+    return finish(x, -7.8, 0.3)
 
 
 # ---- respawn anchor ------------------------------------------------------------------------------------------
 
-CHARGES = (("G4", "D5", "G5", "B5"), ("A4", "D5", "A5", "D6"), ("B4", "E5", "G5", "E6"))
+CHARGE_NOTES = (("G5", "B5", "D6", "G6"), ("A5", "D6", "E6", "A6"), ("B5", "D6", "G6", "B6"))
 
 
 def charge(seed=0):
-    """Glowstone clicks in, power glides up an octave, and it opens into a chord."""
+    """Vanilla's charge, but it locks in with a clunk, swells up from below and sparkles upward."""
     rng = np.random.default_rng(300 + seed)
-    n = int(1.0 * SR)
+    length = 1.15
+    n = int(length * SR)
     t = seconds(n)
-    notes = CHARGES[seed % 3]
-    root = hz("G2")
-    click = (sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, d in ((1870, 0.012), (3140, 0.008), (4710, 0.005)))
-             / 3 + 0.5 * band(n, SR, 1500, 9000, rng) * np.exp(-t / 0.004))
-    seat = sub(n, SR, 150, hz("G1"), 0.018, 0.001, 0.07)
-    rise = np.minimum(t / 0.13, 1)
-    phase = 2 * np.pi * np.cumsum(root * 2 ** (rise ** 1.6)) / SR
-    power = sum(np.sin(k * phase) / k ** 1.4 for k in range(1, 7)) * (0.25 + 0.75 * rise) * np.exp(-np.maximum(t - 0.13, 0) / 0.16)
-    sweep = band(n, SR, 2500, 9000, rng) * rise ** 2 * np.exp(-np.maximum(t - 0.13, 0) / 0.05)
-    glass = strum(n, SR, notes, 0.03, 0.04, 0.2, 0.93)
-    late = int(0.1 * SR)
-    voices = np.concatenate([np.zeros(late), choir(n - late, SR, [root, hz("D3")] + [hz(x) / 2 for x in notes[:3]], 0.035, 0.16, rng)])
-    warm = sub(n, SR, hz("G1"), hz("G1"), 1, 0.06, 0.17)
-    halo = strum(n, SR, [notes[2][0] + "6", notes[1][0] + "6"], 0.12, 0.04, 0.2)
-    space = hall(0.7 * glass + 0.6 * voices + 0.18 * halo + 0.2 * power + 0.3 * sweep, SR, 0.9, rng, 0.85)
-    return finish(0.6 * click + 0.8 * seat + 0.2 * power + 0.1 * sweep + 0.32 * glass + 0.34 * voices + 0.4 * warm
-                  + 0.42 * space, -11, 0.35)
+    main = body(f"block/respawn_anchor/charge{seed + 1}", 1.0, 0.42, 0.17, length)
+    clunk = body(f"block/end_portal/eyeplace{seed + 1}", 0.8, 0.05, 0.05, length)
+    metal = body(f"item/armor/equip_netherite{seed + 1}", 0.8, 0.05, 0.05, length)
+    seat = sub(n, SR, 150, hz("G1"), 0.018, 0.001, 0.06)
+    rise = np.minimum(t / 0.3, 1)
+    swell = np.sin(2 * np.pi * np.cumsum(hz("G1") * 2 ** rise) / SR) * rise * np.exp(-np.maximum(t - 0.3, 0) / 0.14)
+    sparkle = crystal(length, CHARGE_NOTES[seed], 0.07, 0.07, 1.0)
+    space = hall(0.8 * sparkle + 0.3 * highpass(main, SR, 300), SR, 0.9, rng, 0.8)
+    x = main + 0.34 * clunk + 0.2 * metal + 0.42 * seat + 0.2 * swell + 0.42 * sparkle + 0.28 * space
+    return finish(x, vanilla_loudness(f"block/respawn_anchor/charge{seed + 1}") + 3.5, 0.3)
 
 
 def deplete(seed=0):
-    """The charge running out: the same bells going down, and the power falling away."""
+    """Vanilla's power-down with the same crystal falling."""
     rng = np.random.default_rng(400 + seed)
-    n = int(1.0 * SR)
-    t = seconds(n)
-    phase = 2 * np.pi * np.cumsum(hz("G2") * (1 + np.exp(-t / 0.12))) / SR
-    power = sum(np.sin(k * phase) / k ** 1.5 for k in range(1, 6)) * np.exp(-t / 0.2)
-    glass = strum(n, SR, CHARGES[seed][::-1], 0.002, 0.055, 0.22, 0.9)
-    voices = choir(n, SR, [hz("G2"), hz("D3"), hz("A3")], 0.03, 0.2, rng)
-    space = hall(0.7 * glass + 0.5 * voices, SR, 1.0, rng, 0.6)
-    return finish(0.25 * power + 0.35 * glass + 0.35 * voices + 0.5 * space, -14, 0.3)
+    length, name = 1.1, f"block/respawn_anchor/deplete{seed + 1}"
+    main = body(name, 0.94, 0.3, 0.17, length)
+    fall = crystal(length, CHARGE_NOTES[seed][::-1], 0.01, 0.075, 0.95)
+    space = hall(0.8 * fall + 0.3 * main, SR, 0.9, rng, 0.6)
+    return finish(main + 0.3 * fall + 0.24 * space, vanilla_loudness(name) + 1.5, 0.3)
 
 
 def set_spawn(seed=0):
-    """The full chord, held a little longer."""
     rng = np.random.default_rng(500 + seed)
-    n = int(1.7 * SR)
-    notes = (("G4", "B4", "D5"), ("G4", "D5", "E5"), ("A4", "D5", "G5"))[seed]
-    glass = strum(n, SR, notes, 0.002, 0.07, 0.42, 0.95)
-    voices = choir(n, SR, [hz("G2"), hz("D3")] + [hz(x) / 2 for x in notes], 0.07, 0.42, rng)
-    warm = sub(n, SR, hz("G1"), hz("G1"), 1, 0.05, 0.4)
-    space = hall(0.6 * glass + 0.6 * voices, SR, 1.5, rng, 0.7)
-    return finish(0.3 * glass + 0.5 * voices + 0.4 * warm + 0.55 * space, -15, 0.35)
+    length, name = 1.7, f"block/respawn_anchor/set_spawn{seed + 1}"
+    main = body(name, 1.0, 0.7, 0.28, length)
+    chord = crystal(length, (("G5", "B5", "D6"), ("G5", "D6", "E6"), ("A5", "D6", "G6"))[seed], 0.01, 0.09, 1.0)
+    space = hall(0.8 * chord + 0.3 * main, SR, 1.3, rng, 0.7)
+    return finish(main + 0.34 * chord + 0.28 * space, vanilla_loudness(name) + 2.5, 0.3)
+
+
+# ---- hits, pearls and breaking -------------------------------------------------------------------------------
+
+def solid(name, speed=0.95, weight=0.16, ice=0.0, note="G6", snap=0.5, more=1.5):
+    """The recording a little deeper, with a harder front edge and a short knock under it. ice adds crystal."""
+    x = punch(stretch(recording(name), speed), snap)
+    length = len(x) / SR + (0.12 if ice else 0.03)
+    x = put(length, x / np.abs(x).max())
+    n = len(x)
+    knock = sub(n, SR, 165, 58, 0.014, 0.0008, 0.035)
+    x = np.tanh(x + weight * knock) + ice * crystal(length, (note,), 0.002, decay=0.12, source=SHATTER[1:])
+    return finish(x, vanilla_loudness(name) + more, 0.25)
+
+
+def hits():
+    out = {}
+    at = "entity/player/attack/"
+    for i in range(3):  # a crit is a quick run of impacts, so its timing stays and it gets a glint of crystal
+        out[f"{at}crit{i + 1}"] = solid(f"{at}crit{i + 1}", 0.98, 0.2, 0.13, ("G6", "A6", "B6")[i], 0.3)
+    for i in range(6):
+        out[f"{at}strong{i + 1}"] = solid(f"{at}strong{i + 1}")
+    for i in range(4):
+        out[f"{at}knockback{i + 1}"] = solid(f"{at}knockback{i + 1}", 0.94, 0.2, 0.06, ("D6", "E6", "G6", "A6")[i])
+    for i in range(7):
+        out[f"{at}sweep{i + 1}"] = solid(f"{at}sweep{i + 1}", 0.94, 0.08, 0.04, "D7", 0.2, 0)
+    for i, n in enumerate(("mob/endermen/portal", "mob/endermen/portal2")):  # where a pearl lands
+        out[n] = solid(n, 0.92, 0.2, 0.2, ("D6", "G6")[i], 0.3, 1)
+    out["random/break"] = solid("random/break", 0.92, 0.25, 0.3, "E6")  # shield, armor or tool gone
+    return out
 
 
 # ---- chimes --------------------------------------------------------------------------------------------------
 
-def chime(notes, gap, decay, length, seed, loud=-12.5, speed=1.0):
-    """Bells with a little air. speed is how fast the game plays it, so that it still lands in key."""
-    rng = np.random.default_rng(seed)
-    sr = SR * speed
-    n = int(length * sr)
-    glass = strum(n, sr, notes, 0.0, gap, decay, 0.95)
-    return finish(glass + 0.45 * hall(glass, sr, length * 0.8, rng, 0.8), loud, 0.35, sr)
+def chime(name, speed, notes, gap, length, ring=0.3, played=1.0):
+    """Vanilla's chime, slightly warmer, doubled by crystal. `played` is how fast the game plays it."""
+    rng = np.random.default_rng(len(name))
+    main = put(length, stretch(recording(name), speed * played))
+    main /= np.abs(main).max()
+    bells = crystal(length, notes, 0.0, gap, 0.95)
+    x = finish(main + ring * bells + 0.05 * hall(main + bells, SR, length * 0.8, rng, 0.8), -13, 0.35)
+    return limit(stretch(x, 1 / played), 0.93)
 
 
 def recipes():
@@ -177,9 +222,10 @@ def recipes():
     out |= {f"block/respawn_anchor/charge{i + 1}": charge(i) for i in range(3)}
     out |= {f"block/respawn_anchor/deplete{i + 1}": deplete(i) for i in range(2)}
     out |= {f"block/respawn_anchor/set_spawn{i + 1}": set_spawn(i) for i in range(3)}
-    out["random/orb"] = chime(("D6", "A6"), 0.028, 0.1, 0.55, 11, speed=0.9)
-    out["random/successful_hit"] = chime(("G5", "D6"), 0.02, 0.13, 0.5, 12, speed=0.45)
-    out["random/levelup"] = chime(("G4", "B4", "D5", "G5", "B5", "D6"), 0.075, 0.36, 1.5, 13)
+    out |= hits()
+    out["random/orb"] = chime("random/orb", 0.927, ("D6", "A6"), 0.03, 0.6)
+    out["random/successful_hit"] = chime("random/successful_hit", 0.927, ("D5", "G5"), 0.02, 0.7, 0.35, 0.45)
+    out["random/levelup"] = chime("random/levelup", 0.93, ("G5", "B5", "D6", "G6", "B6"), 0.09, 1.6)
     return out
 
 

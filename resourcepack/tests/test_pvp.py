@@ -53,7 +53,7 @@ def test_blue_is_an_accent_and_not_a_wash(out):
                     ("block/respawn_anchor_side0", 0.04), ("block/respawn_anchor_side1", 0.05),
                     ("block/respawn_anchor_top", 0.058), ("block/respawn_anchor_bottom", 0.036)):
         assert 0.02 < blueness(tex(out, n)) < most, n
-    ring = tex(out, "block/respawn_anchor_side1")[5, 5]
+    ring = tex(out, "block/respawn_anchor_side1")[5, 7]
     assert ring[2] > ring[0] + 60  # the charge itself is still clearly blue
 
 
@@ -98,12 +98,15 @@ def test_obsidian_is_dark_and_crying_obsidian_is_obvious(out):
     assert 0.06 < purple.mean() < 0.5
 
 
-def test_anchor_is_detailed_pixel_art_at_normal_resolution(out):
+def test_anchor_is_simple_flat_pixel_art(out):
+    """The user found the shaded, checkered one too bulky and detailed next to the flat blocks."""
     for n in ("side0", "side1", "top", "top_off", "bottom"):
         a = tex(out, f"block/respawn_anchor_{n}")
         assert a.shape[1] == 16, n
-    for n in ("side0", "side1"):
-        assert len(np.unique(tex(out, f"block/respawn_anchor_{n}").reshape(-1, 4), axis=0)) >= 7, n
+    side = tex(out, "block/respawn_anchor_side0")[..., :3]
+    assert len(np.unique(side.reshape(-1, 3), axis=0)) <= 5
+    assert (side[9:13, 1:15] == side[9, 1]).all()  # one calm surface under the V
+    assert (side == side[:, ::-1]).all()
 
 
 def test_charged_anchor_top_is_a_dark_opening_with_thin_swirls(out):
@@ -121,8 +124,8 @@ def test_anchor_ring_is_black_or_lit_and_one_charge_is_enough(out):
     for s in on[1:]:
         assert (s == on[0]).all()
     ring = (off != on[0]).any(-1)
-    assert 0.15 < ring.mean() < 0.4
-    assert ring[3].all() and not ring[:3].any()  # goes all the way around the block, under a slim rim
+    assert 0.15 < ring.mean() < 0.33  # a V, not a slab
+    assert ring[2].all() and not ring[:2].any()  # goes all the way around the block, under a slim rim
     assert off[ring].max() < 25
     lit = on[0][ring]
     assert lit.mean() > 150 and is_blue(lit)

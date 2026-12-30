@@ -1,6 +1,4 @@
-"""Instruments for sounds.py: glass bells, a small choir, sub bass, noise and a hall. Everything is mono.
-
-sr is samples per second *as heard*. Sounds the game slows down are written with a lower sr."""
+"""Tools for sounds.py: noise, sub bass, a hall, punch and loudness. Everything is mono."""
 import numpy as np
 
 SR = 48000
@@ -36,34 +34,6 @@ def grains(n, sr, count, spread, f_lo, f_hi, d_lo, d_hi, rng):
     return out / np.abs(out).max()
 
 
-def bell(n, sr, f, decay, at=0.0):
-    """Struck glass, like a celesta: a pure tone whose upper partials fade first, doubled for a slow shimmer."""
-    out = np.zeros(n)
-    i = int(at * sr)
-    t = np.arange(n - i) / sr
-    for ratio, amp, life in ((1, 1, 1), (2, 0.34, 0.62), (3.01, 0.15, 0.4), (4.17, 0.08, 0.25), (5.43, 0.05, 0.16)):
-        if f * ratio < sr * 0.45:
-            for cents in (-2.2, 2.2):
-                out[i:] += amp / 2 * np.sin(2 * np.pi * f * ratio * 2 ** (cents / 1200) * t) * np.exp(-t / (decay * life))
-    return out * np.concatenate([np.zeros(i), 1 - np.exp(-t / 0.0012)])
-
-
-def choir(n, sr, notes, attack, decay, rng, voices=4):
-    """People singing a soft 'ah': slightly different pitches and vibratos, shaped by the resonances of a mouth."""
-    t = np.arange(n) / sr
-    out = np.zeros(n)
-    formants = ((780, 130, 1.0), (1180, 150, 0.5), (2850, 260, 0.13), (3800, 330, 0.07))
-    for f in notes:
-        for _ in range(voices):
-            wobble = 9 * np.sin(2 * np.pi * rng.uniform(4.6, 5.8) * t + rng.uniform(0, 6.28)) * np.minimum(t / 0.25, 1)
-            phase = 2 * np.pi * np.cumsum(f * 2 ** ((rng.normal(0, 5) + wobble) / 1200)) / sr
-            for k in range(1, int(min(6500, sr * 0.45) / f) + 1):
-                mouth = 0.16 + sum(a / (1 + ((k * f - c) / w) ** 2) for c, w, a in formants)
-                out += mouth / k ** 1.15 * np.sin(k * phase + rng.uniform(0, 6.28))
-    out *= (1 - np.exp(-t / attack)) * np.exp(-t / decay)
-    return out / np.abs(out).max()
-
-
 def sub(n, sr, start, end, glide, attack, decay):
     """A round low tone that falls from one pitch to another."""
     t = np.arange(n) / sr
@@ -85,19 +55,44 @@ def hall(x, sr, seconds, rng, bright=0.6):
     return np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(echo, size), size)[: len(x)]
 
 
+def punch(x, amount, fast=0.002, slow=0.05):
+    """Transient shaper: lifts the attack out of the sound without changing its color."""
+    def level(seconds):
+        w = np.hanning(int(seconds * SR) | 1)
+        return np.sqrt(np.convolve(x ** 2, w / w.sum(), "same") + 1e-9)
+
+    return x * np.clip(level(fast) / level(slow), 0.4, 2.5) ** amount
+
+
+# Fourier transforms are many times faster for lengths made of small factors
+FAST = np.array(sorted(n for a in range(22) for b in range(14) for c in range(10) for d in range(8)
+                       if 1000 < (n := 2 ** a * 3 ** b * 5 ** c * 7 ** d) < 2 ** 22))
+
+
+def _filter(x, sr, curve):
+    n = int(FAST[np.searchsorted(FAST, len(x) + 2000)])
+    return np.fft.irfft(np.fft.rfft(x, n) * curve(np.fft.rfftfreq(n, 1 / sr)), n)[:len(x)]
+
+
+def lowpass(x, sr, f0):
+    return _filter(x, sr, lambda f: 1 / np.sqrt(1 + (f / f0) ** 4))
+
+
 def highpass(x, sr, f0):
-    f = np.fft.rfftfreq(len(x), 1 / sr)
-    return np.fft.irfft(np.fft.rfft(x) * (f / f0) ** 2 / np.sqrt(1 + (f / f0) ** 4), len(x))
+    return _filter(x, sr, lambda f: (f / f0) ** 2 / np.sqrt(1 + (f / f0) ** 4))
 
 
 def stretch(x, speed):
     """Play at another speed: slower is deeper. Resampled exactly, so the high crackle is not dulled."""
     pad = 2048
-    x = np.concatenate([np.zeros(pad), x, np.zeros(pad)])
-    n, m = len(x), round(len(x) / speed)
-    y = np.fft.irfft(np.fft.rfft(x), m) * m / n
-    start = round(pad / speed)
-    return y[start:start + round((n - 2 * pad) / speed)]
+    first = np.searchsorted(FAST, len(x) + 2 * pad)
+    sizes = FAST[first:first + 160]
+    outs = FAST[np.clip(np.searchsorted((FAST[1:] + FAST[:-1]) / 2, sizes / speed), 0, len(FAST) - 1)]
+    best = np.abs(outs / sizes * speed - 1).argmin()  # the pair of fast lengths closest to the wanted speed
+    n, m = int(sizes[best]), int(outs[best])
+    y = np.fft.irfft(np.fft.rfft(np.concatenate([np.zeros(pad), x, np.zeros(n - pad - len(x))])), m) * m / n
+    start = round(pad * m / n)
+    return y[start:start + round(len(x) / speed)]
 
 
 def master(x, drive=1.0, peak=0.93, fade=0.25):

@@ -47,9 +47,9 @@ def compare(pack, plain):
 
 
 def demo():
-    """As heard in game: pop, anchor charges, blasts, the smaller chimes, then a fast fight."""
+    """As heard in game: pop, anchor charges, blasts, hits, a pearl, chimes, then a fast fight."""
     sr = sounds.SR
-    out = np.zeros(int(18 * sr))
+    out = np.zeros(int(23 * sr))
     made = sounds.recipes()
 
     def add(name, at, speed=1.0, gain=0.72):
@@ -58,23 +58,26 @@ def demo():
         out[i:i + len(x)] += x[: len(out) - i] * gain
 
     rng = np.random.default_rng(1)
-    pop, charge, blast = "item/totem/use_totem", "block/respawn_anchor/charge", "random/explode"
+    pop, charge, blast, hit = "item/totem/use_totem", "block/respawn_anchor/charge", "random/explode", "entity/player/attack/"
     add(pop, 0.2)
-    add(pop, 1.5)
+    add(pop, 1.7)
     for i in range(3):
-        add(f"{charge}{i + 1}", 2.9 + i * 1.1)
+        add(f"{charge}{i + 1}", 3.2 + i * 1.3)
     for i in range(4):
-        add(f"{blast}{i + 1}", 6.3 + i * 0.8, sounds.GAME_PITCH)
-    add("block/respawn_anchor/set_spawn1", 9.6)
-    add("random/levelup", 11.2)
+        add(f"{blast}{i + 1}", 7.2 + i * 1.1, sounds.GAME_PITCH)
+    for i, n in enumerate(("strong1", "crit1", "strong3", "crit2", "knockback1", "crit3")):
+        add(hit + n, 11.8 + i * 0.5, gain=0.5)
+    add("mob/endermen/portal", 14.9)
+    add("random/break", 15.9)
+    add("random/levelup", 16.6)
     for i in range(3):
-        add("random/successful_hit", 12.7 + i * 0.3, 0.45)
+        add("random/orb", 18.2 + i * 0.12, 0.9 + 0.05 * i, 0.3)
     for i in range(10):  # the fight: anchors and crystals back to back with two pops
-        add(f"{blast}{i % 4 + 1}", 14.0 + i * 0.3, sounds.GAME_PITCH * rng.uniform(0.9, 1.1), 0.55)
-    add(f"{charge}2", 14.15, gain=0.55)
-    add(f"{charge}1", 15.35, gain=0.55)
-    add(pop, 15.0)
-    add(pop, 16.5)
+        add(f"{blast}{i % 4 + 1}", 19.0 + i * 0.3, sounds.GAME_PITCH * rng.uniform(0.9, 1.1), 0.55)
+        add(f"{hit}crit{i % 3 + 1}", 19.12 + i * 0.3, gain=0.3)
+    add(f"{charge}2", 19.15, gain=0.5)
+    add(pop, 20.0)
+    add(pop, 21.6)
     out = np.tanh(out) * 0.95
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-b:a",
                     "192k", str(OUT / "sounds-demo.mp3")], input=out.astype("<f4").tobytes(), check=True)
