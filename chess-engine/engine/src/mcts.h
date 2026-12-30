@@ -13,7 +13,7 @@ namespace nova {
 
 struct SearchParams {
   float cpuct = 1.75f, cpuctBase = 19652.0f, cpuctFactor = 2.0f;
-  float fpuReduction = 0.33f;
+  float fpuReduction = 0.5f;
   float policyTemp = 1.3f;
   float movesLeftMax = 0.03f, movesLeftSlope = 0.0027f;
 };
