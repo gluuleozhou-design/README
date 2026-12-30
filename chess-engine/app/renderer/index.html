@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Nova Chess</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div id="board" role="grid" aria-label="Chess board"></div>
+    <aside>
+      <h1>Nova Chess</h1>
+      <p id="status" role="status">Starting the engine…</p>
+      <dl>
+        <div><dt>Evaluation</dt><dd id="score">–</dd></div>
+        <div><dt>Positions searched</dt><dd id="nodes">–</dd></div>
+        <div><dt>Running on</dt><dd id="device">–</dd></div>
+      </dl>
+      <ol id="moves" aria-label="Moves"></ol>
+      <label>Engine time per move
+        <select id="time">
+          <option value="300">0.3 seconds</option>
+          <option value="1000" selected>1 second</option>
+          <option value="3000">3 seconds</option>
+          <option value="10000">10 seconds</option>
+        </select>
+      </label>
+      <div class="buttons">
+        <button id="white">New game as White</button>
+        <button id="black">New game as Black</button>
+        <button id="undo">Take back</button>
+      </div>
+    </aside>
+  </main>
+  <dialog id="promotion" aria-label="Promote to"></dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

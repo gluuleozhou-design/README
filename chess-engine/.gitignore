@@ -1,0 +1,6 @@
+engine/build/
+*.onnx
+!weights/*.onnx
+__pycache__/
+training/data/
+training/runs/

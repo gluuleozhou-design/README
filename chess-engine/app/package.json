@@ -1,0 +1,25 @@
+{
+  "name": "nova-chess",
+  "version": "0.1.0",
+  "description": "Nova Chess: a neural network chess engine with a simple board.",
+  "author": "Nova developers",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --x64"
+  },
+  "dependencies": { "chess.js": "1.4.0" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "dev.nova.chess",
+    "productName": "Nova Chess",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "uci.js", "preload.js", "renderer/**/*"],
+    "extraResources": [{ "from": "engine", "to": "engine" }],
+    "win": { "icon": "icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Nova-Chess-Setup-${version}.exe" },
+    "portable": { "artifactName": "Nova-Chess-Portable-${version}.exe" }
+  }
+}
