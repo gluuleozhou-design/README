@@ -20,6 +20,7 @@
   "build": {
     "appId": "dev.nova.chess",
     "productName": "Nova Chess",
+    "publish": null,
     "directories": {
       "output": "dist"
     },
