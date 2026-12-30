@@ -4,12 +4,18 @@ A clean, frosty crystal PvP resource pack for Minecraft Java **1.21.4** and **1.
 
 ![Arena](preview/arena.png)
 
+It comes in two colors with the same designs and sounds: **Cryo** (ice blue, above) and **Cryo Lavender** (soft purple).
+
+![Lavender](preview/lavender.png)
+
 ## Install
-1. Download the zip for your version from [`dist/`](dist): `Cryo-1.21.4.zip` or `Cryo-1.21.11.zip`. Don't unzip it.
+1. Download the zip for your color and game version from [`dist/`](dist): `Cryo-…` or `Cryo-Lavender-…`, ending in `1.21.4` or `1.21.11`. Don't unzip it.
 2. In Minecraft: Options > Resource Packs > Open Pack Folder, and drop the zip in.
 3. Move Cryo to the right-hand side, at the top, then click Done.
 
 ## What it changes
+The colors below are for the blue version. In Cryo Lavender, everything described as blue is lavender.
+
 - **Blocks:** every block in the game is covered, including chests, beds, shulker boxes, doors and signs. Each keeps its own color, a little richer, drawn flat and simple. Blue is only a hint on gray blocks, and strong in the thin lines between bricks and tiles. Glowstone glows icy blue. Low grass.
 - **Crystals:** glowing wireframe with nothing inside, in a gradient from white ice to blue. The hotbar icon is the vanilla one in the same colors. Obsidian is near-black with a soft edge, crying obsidian has purple streaks.
 - **Anchors:** detailed 16x16 pixel art in dark slate with a slim rim. The V-shaped ring is black when empty and glows icy blue from the first charge.
@@ -25,7 +31,7 @@ A clean, frosty crystal PvP resource pack for Minecraft Java **1.21.4** and **1.
 Tested in unmodified Minecraft. Shader packs (Iris) replace the game's lighting, so the tint and crystal glow may not show with one on.
 
 ## Change it
-The blue in gray blocks is `COOL` in `cryo/palette.py`, and `COOLER` for stone and ores. The tint over the whole world is `TINT_AMOUNT` in `cryo/pack.py`. Sizes are in `cryo/models.py`. Sound recipes are in `cryo/sounds.py`, with pitch in `DEEPER` and `POP_PITCH`.
+Each color version is a few lines in `cryo/themes.py`; add one there and `build.py` makes it. The blue in gray blocks is `COOL` in `cryo/palette.py`, and `COOLER` for stone and ores. The tint over the whole world is `TINT_AMOUNT` in `cryo/pack.py`. Sizes are in `cryo/models.py`. Sound recipes are in `cryo/sounds.py`, with pitch in `DEEPER` and `POP_PITCH`.
 
     pip install numpy pillow pytest        # also needs ffmpeg
     python3 build.py                       # writes dist/
