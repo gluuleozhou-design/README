@@ -43,6 +43,7 @@ struct Pending { Slot* slot; Tree* tree; };
 std::shared_ptr<Backend> load(const std::string& w) {
   BackendOptions o;
   o.weights = w;
+  o.batch = 256;  // many games run at once, so graphics cards can be fed large batches
   if (const char* t = getenv("NOVA_THREADS")) o.threads = atoi(t);
 #ifdef NOVA_OPENVINO
   return makeOpenVino(w, o.threads, 32);

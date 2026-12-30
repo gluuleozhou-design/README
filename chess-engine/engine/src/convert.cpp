@@ -145,6 +145,7 @@ int main(int argc, char** argv) {
   std::string tmp = std::string(argv[2]) + ".tmp";
   FILE* o = fopen(tmp.c_str(), "wb");
   if (!o || fwrite(out.data(), sizeof(Record), out.size(), o) != out.size() || fclose(o)) return perror(argv[2]), 1;
+  remove(argv[2]);  // Windows will not rename over an existing file
   if (rename(tmp.c_str(), argv[2])) return perror(argv[2]), 1;
   printf("%s: games %zu, sampled %zu, written %zu, rejected %zu, unreadable %zu\n", argv[1], games, seen, out.size(), bad, broken);
 }

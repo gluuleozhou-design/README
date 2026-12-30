@@ -118,6 +118,7 @@ if __name__ == "__main__":
     DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
     AMP = True
     torch.manual_seed(a.seed)
+    torch.backends.cudnn.benchmark = True
     ckpt = os.path.join(a.out, "checkpoint.pt")
     ck = torch.load(ckpt, map_location="cpu", weights_only=True) if os.path.exists(ckpt) else None
     if ck:
@@ -153,7 +154,7 @@ if __name__ == "__main__":
         rec = np.fromfile(a.val, np.uint8).reshape(-1, RECORD)[:16384]
         val = [make_batch(rec[i:i + 1024], False, 0) for i in range(0, len(rec) - 1023, 1024)]
     net.train()
-    stream = iter(Stream(a.data, a.batch, seed=a.seed + step, refresh=a.refresh))
+    stream = iter(Stream(a.data, a.batch, seed=a.seed + step, workers=3 if DEVICE == "cuda" else 1, refresh=a.refresh))
     start = t0 = last_save = time.time()
     s0, acc = step, {}
 
@@ -193,7 +194,8 @@ if __name__ == "__main__":
         if step % 100 == 0:
             now = time.time()
             stats = " ".join(f"{k} {v/(step-s0):.4f}" for k, v in acc.items())
-            print(f"step {step}/{total} {stats} | {(step-s0)*a.batch/(now-t0):.0f} pos/s", flush=True)
+            speed = (step - s0) * a.batch / (now - t0)
+            print(f"step {step}/{total} {stats} | {speed:.0f} pos/s, {(total-step)*a.batch/speed/3600:.1f} h left", flush=True)
             t0, s0, acc = now, step, {}
         if time.time() - last_save > a.save_minutes * 60:
             checkpoint()

@@ -26,7 +26,15 @@ scripts/build-windows.sh weights/nova.onnx   # Windows installer and training ki
 engine/build/test_search weights/nova.onnx   # search tests
 ```
 
-## Train
+## Train on a Windows PC with an NVIDIA card
+
+Extract `nova-training-windows.zip` and double-click `train-on-this-pc.bat`. It installs everything it needs
+inside its own folder, measures the graphics card, picks the largest network that card can train in about
+8 hours, downloads recorded games, trains, and then keeps teaching itself. Close the window to stop and run it
+again to continue. Improved networks are copied into the Nova Chess app automatically.
+Build the zip with `scripts/build-training-kit.sh <validation-records>`.
+
+## Train by hand
 
 ```bash
 pip install torch numpy onnx onnxruntime python-chess

@@ -75,6 +75,7 @@ if __name__ == "__main__":
     for r in range(done, done + a.rounds):
         t = time.time()
         raw, shard = os.path.join(a.out, "raw.tmp"), os.path.join(a.out, "games", f"round{r:05d}.bin")
+        print(f"Round {r + 1}: playing {a.games} games against itself...", flush=True)
         stats = play("train", best_onnx, raw, a.games, a.nodes, 1000 + r, a.parallel)
         rec = np.fromfile(raw, np.uint8).reshape(-1, RECORD)
         np.random.default_rng(r).shuffle(rec)
@@ -90,6 +91,7 @@ if __name__ == "__main__":
         subprocess.run([sys.executable, os.path.join(HERE, "train.py"), "--data", *data, "--out", cand_dir, "--init", best_pt, "--samples", str(samples),
                         "--lr", str(a.lr), "--adam-lr", str(a.lr / 10), "--warmup", "30", "--ema", "0.99", "--save-minutes", "1000", "--seed", str(r)], check=True)
         t_train = time.time() - t - t_play
+        print(f"Round {r + 1}: {a.match_games}-game match, new version against the old one...", flush=True)
         cand_pt = os.path.join(cand_dir, "checkpoint.pt")
         export(cand_pt, cand_onnx)
         m = play("match", cand_onnx, best_onnx, a.match_games, a.match_nodes, 500000 + r, min(a.match_games, a.parallel))
@@ -101,4 +103,4 @@ if __name__ == "__main__":
                     seconds_train=round(t_train), seconds_match=round(time.time() - t - t_play - t_train))
         with open(log, "a") as f:
             f.write(json.dumps(line) + "\n")
-        print(json.dumps(line), flush=True)
+        print(f"Round {r + 1}: new version {'KEPT' if accepted else 'rejected'}: {m['wins']} wins, {m['draws']} draws, {m['losses']} losses ({m['elo']:+.0f} Elo)\n", flush=True)

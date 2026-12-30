@@ -3,6 +3,7 @@ import ctypes
 import glob
 import os
 import queue
+import re
 import threading
 
 import numpy as np
@@ -50,7 +51,7 @@ class Stream:
     """
 
     def __init__(self, patterns, batch, seed=0, augment=True, workers=1, refresh=False):
-        self.patterns = [(p.rpartition("@")[0], float(p.rpartition("@")[2])) if "@" in p else (p, None) for p in patterns]
+        self.patterns = [(m[1], float(m[2])) if (m := re.match(r"(.*)@([0-9.]+)$", p)) else (p, None) for p in patterns]
         self.batch, self.augment, self.refresh = batch, augment, refresh
         self.rng = np.random.default_rng(seed)
         self.shards, self.pos, self.share = {}, {}, {}
