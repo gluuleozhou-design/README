@@ -15,7 +15,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import torch
@@ -32,8 +31,33 @@ VALIDATION = os.path.join(HERE, "..", "weights", "validation.dat")
 INCLUDED = os.path.join(HERE, "..", "weights", "nova.pt")
 
 
-def web(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nova-chess-trainer/1.0"}), timeout=60)
+def download(url, path, size=0, stop=None):
+    """Fetches url into path with curl (part of Windows), continuing where it left off.
+
+    Leela's server refuses about one request in fifteen, so failures are retried for a while."""
+    problem = ""
+    for attempt in range(25 if size else 10):
+        if attempt and not stop:
+            say(f"  No answer from Leela's server, trying again... ({problem})")
+        if attempt and (stop.wait if stop else time.sleep)(min(3 * attempt, 30)):
+            return
+        if size and os.path.exists(path) and os.path.getsize(path) > size:
+            os.remove(path)
+        if not size or not os.path.exists(path) or os.path.getsize(path) < size:
+            cmd = ["curl", "-sSfL", "-A", "nova-chess-trainer/1.0", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60", "-o", path]
+            p = subprocess.Popen(cmd + (["-C", "-"] if size else []) + [url], stderr=subprocess.PIPE, text=True, errors="replace")
+            while p.poll() is None:
+                if stop and stop.is_set():
+                    p.kill()
+                time.sleep(0.2)
+            problem = p.stderr.read().strip() or f"curl error {p.returncode}"
+            if stop and stop.is_set():
+                return
+            if p.returncode:
+                continue
+        if not size or os.path.getsize(path) == size:
+            return
+    raise SystemExit(f"\nLeela's server could not be reached after many tries. Run this again later; finished parts are kept.\nDetails: {problem}")
 
 
 def say(text=""):
@@ -91,55 +115,52 @@ def fetch_games(folder, count):
     if len(glob.glob(os.path.join(folder, "training-*.bin"))) >= count:
         return
     say("Fetching the list of Leela's games...")
-    try:
-        with web(SOURCE) as r:
-            page = r.read().decode()
-    except OSError as e:
-        raise SystemExit(f"Leela's server could not be reached ({e}). Check the internet connection and try again.")
+    listing = os.path.join(folder, "list.html")
+    download(SOURCE, listing)
+    with open(listing, encoding="utf-8", errors="replace", newline="") as f:
+        page = f.read()
+    os.remove(listing)
     found = re.findall(r'href="(training-run1-test80-20250[1-8]\d\d-\d{4}\.tar)">.*?(\d+)\s*[\r\n]', page)
     names = [(n, int(size)) for n, size in found if 650e6 < int(size) < 1000e6]
     if len(names) < count:
         raise SystemExit("The list of games could not be read. Please try again later.")
     wanted = [names[i * len(names) // count] for i in range(count)]
-    got = {n: size if os.path.exists(os.path.join(folder, n.replace(".tar", ".bin"))) else 0 for n, size in wanted}
-    ready = {n for n in got if got[n]}
+    ready = {n for n, _ in wanted if os.path.exists(os.path.join(folder, n.replace(".tar", ".bin")))}
     stop = threading.Event()
 
     def one(job):
         name, size = job
         tar = os.path.join(folder, name)
-        for _ in range(8):
-            if stop.is_set():
-                return
-            got[name] = 0
-            try:
-                with web(SOURCE + name) as r, open(tar, "wb") as f:
-                    while (chunk := r.read(1 << 20)) and not stop.is_set():
-                        f.write(chunk)
-                        got[name] += len(chunk)
-            except OSError:
-                pass  # dropped connection: start this archive again
-            if got[name] == size:
-                break
-            stop.wait(5)
-        else:
-            raise SystemExit("\nThe download keeps failing. Run this again later; finished parts are kept.")
+        download(SOURCE + name, tar, size, stop)
+        if stop.is_set():
+            return
         with convert_lock:  # needs a few GB of memory, so one at a time
             subprocess.run([tool("convert"), tar, tar.replace(".tar", ".bin"), "1.0", str(size)], check=True, stdout=subprocess.DEVNULL)
-        os.remove(tar)
         ready.add(name)
+        os.remove(tar)
 
     convert_lock = threading.Lock()
-    total, start, before = sum(size for _, size in wanted), time.time(), sum(got.values())
+
+    def progress():
+        done = 0
+        for n, size in wanted:
+            try:
+                done += size if n in ready else os.path.getsize(os.path.join(folder, n))
+            except OSError:
+                pass  # not started
+        return done
+
+    total, start, before = sum(size for _, size in wanted), time.time(), progress()
     say(f"Downloading {(total - before) / 1e9:.1f} GB of games.")
     with ThreadPoolExecutor(4) as pool:
         jobs = [pool.submit(one, j) for j in wanted if j[0] not in ready]
         try:
             while not all(j.done() for j in jobs):
                 time.sleep(1)
-                have = sum(got.values())
-                speed = max(1.0, (have - before) / (time.time() - start))
-                print(f"\r  {have / 1e9:.2f} of {total / 1e9:.1f} GB, {speed / 1e6:.1f} MB/s, about {max(0, total - have) / speed / 60:.0f} min left, {len(ready)}/{count} archives ready   ", end="", flush=True)
+                have = progress()
+                speed = (have - before) / (time.time() - start)
+                left = f"about {max(0, total - have) / speed / 60:.0f} min left" if speed > 1e4 else "waiting for the server"
+                print(f"\r  {have / 1e9:.2f} of {total / 1e9:.1f} GB, {speed / 1e6:.1f} MB/s, {left}, {len(ready)}/{count} archives ready      ", end="", flush=True)
                 if any(j.done() and j.exception() for j in jobs):
                     break
         finally:
