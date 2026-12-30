@@ -15,7 +15,7 @@
 using namespace nova;
 
 #ifdef NOVA_OPENVINO
-namespace nova { std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads); }
+namespace nova { std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads, int chunk); }
 #endif
 
 namespace {
@@ -45,7 +45,7 @@ std::shared_ptr<Backend> load(const std::string& w) {
   o.weights = w;
   if (const char* t = getenv("NOVA_THREADS")) o.threads = atoi(t);
 #ifdef NOVA_OPENVINO
-  return makeOpenVino(w, o.threads);
+  return makeOpenVino(w, o.threads, 32);
 #else
   return makeBackend(o);
 #endif

@@ -40,16 +40,20 @@ def make_batch(records, augment, seed):
 
 
 class Stream:
-    """Endless batches drawn evenly, in proportion to size, from every shard matching the patterns.
+    """Endless batches drawn from every shard matching the patterns.
+
+    A pattern may end in "@share" (for example "selfplay/*.bin@0.3") to fix its share of
+    each batch; the rest is split between the other patterns in proportion to size.
 
     Shards are already shuffled internally, so sequential reads across all of them
     give well-mixed batches without random disk access.
     """
 
     def __init__(self, patterns, batch, seed=0, augment=True, workers=1, refresh=False):
-        self.patterns, self.batch, self.augment, self.refresh = patterns, batch, augment, refresh
+        self.patterns = [(p.rpartition("@")[0], float(p.rpartition("@")[2])) if "@" in p else (p, None) for p in patterns]
+        self.batch, self.augment, self.refresh = batch, augment, refresh
         self.rng = np.random.default_rng(seed)
-        self.shards, self.pos = {}, {}
+        self.shards, self.pos, self.share = {}, {}, {}
         self.lock = threading.Lock()
         self.scan()
         if not self.shards:
@@ -59,15 +63,21 @@ class Stream:
             threading.Thread(target=self.work, daemon=True).start()
 
     def scan(self):
-        for pat in self.patterns:
+        for pat, share in self.patterns:
             for f in sorted(glob.glob(pat)):
                 if f not in self.shards and os.path.getsize(f) >= RECORD:
                     m = np.memmap(f, np.uint8, "r").reshape(-1, RECORD)
-                    self.shards[f], self.pos[f] = m, int(self.rng.integers(len(m)))
+                    self.shards[f], self.pos[f], self.share[f] = m, int(self.rng.integers(len(m))), (pat, share)
 
     def draw(self):
         names = list(self.shards)
-        w = np.array([len(self.shards[n]) for n in names], float)
+        size = np.array([len(self.shards[n]) for n in names], float)
+        w = np.zeros(len(names))
+        groups = {g: np.array([self.share[n] == g for n in names]) for g in set(self.share.values())}
+        fixed = sum(share for _, share in groups if share is not None)
+        free = sum(size[m].sum() for (_, share), m in groups.items() if share is None)
+        for (_, share), m in groups.items():
+            w[m] = size[m] / size[m].sum() * share if share is not None else size[m] / free * (1 - fixed)
         counts = self.rng.multinomial(self.batch, w / w.sum())
         out = []
         for n, c in zip(names, counts):

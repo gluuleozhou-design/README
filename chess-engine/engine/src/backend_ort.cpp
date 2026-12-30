@@ -49,6 +49,14 @@ std::wstring widen(const std::string& s) {
 }
 #endif
 
+bool fileExists(const std::string& p) {
+#ifdef _WIN32
+  return GetFileAttributesW(widen(p).c_str()) != INVALID_FILE_ATTRIBUTES;
+#else
+  return access(p.c_str(), R_OK) == 0;
+#endif
+}
+
 struct Runtime {
   const OrtApi* api = nullptr;
   OrtEnv* env = nullptr;
@@ -183,14 +191,22 @@ double positionsPerSecond(Backend& b) {
 
 }  // namespace
 
+#ifdef NOVA_OPENVINO
+std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads, int chunk);
+#endif
+
 std::unique_ptr<Backend> makeBackend(const BackendOptions& o, std::vector<std::string>* log) {
+#ifdef NOVA_OPENVINO
+  if (o.device == "openvino") return makeOpenVino(o.weights, o.threads, 8);
+#endif
   auto say = [&](const std::string& s) { if (log) log->push_back(s); };
   std::unique_ptr<Backend> best;
   double bestSpeed = 0;
   std::string lastError = "no usable device";
-  auto consider = [&](int dml) {
+  auto consider = [&](int dml, const std::string& file, const char* note = "") {
     try {
-      std::unique_ptr<Backend> b(new OrtBackend(o.weights, dml, o.threads, o.batch ? o.batch : 64));
+      std::unique_ptr<Backend> b(new OrtBackend(file, dml, o.threads, o.batch ? o.batch : 64));
+      b->name += note;
       if (dml < 0 && o.batch) b->batch = o.batch;
       double s = positionsPerSecond(*b);
       say(b->name + ": " + std::to_string(int(s)) + " positions/s");
@@ -201,9 +217,15 @@ std::unique_ptr<Backend> makeBackend(const BackendOptions& o, std::vector<std::s
     }
   };
 #ifdef _WIN32
-  if (o.device != "cpu") for (int i = 0; i < 2; i++) consider(i);
+  if (o.device != "cpu") for (int i = 0; i < 2; i++) consider(i, o.weights);
 #endif
-  if (o.device != "gpu" || !best) consider(-1);
+  if (o.device != "gpu" || !best) {
+    consider(-1, o.weights);
+    // name.onnx may come with name-int8.onnx: nearly identical play, usually much faster on processors.
+    const size_t dot = o.weights.rfind(".onnx");
+    const std::string small = dot == std::string::npos ? "" : o.weights.substr(0, dot) + "-int8.onnx";
+    if (!small.empty() && fileExists(small)) consider(-1, small, " (int8)");
+  }
   if (!best) throw std::runtime_error(lastError);
   say("using " + best->name);
   return best;

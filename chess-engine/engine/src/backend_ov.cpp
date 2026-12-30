@@ -16,7 +16,7 @@ void ok(ov_status_e s, const char* what) {
 
 class OvBackend : public Backend {
  public:
-  OvBackend(const std::string& file, int threads) {
+  OvBackend(const std::string& file, int threads, int chunk) : kChunk(chunk) {
     if (threads <= 0) threads = int(std::thread::hardware_concurrency());
     const std::string n = std::to_string(threads);
     ok(ov_core_create(&core_), "start");
@@ -66,7 +66,7 @@ class OvBackend : public Backend {
   }
 
  private:
-  static constexpr int kChunk = 32;
+  const int kChunk;
   struct Req { ov_infer_request_t* r; float* in; float* out[3]; int first, count; };
   float* data(bool input, ov_infer_request_t* r, size_t i) {
     ov_tensor_t* t = nullptr;
@@ -85,8 +85,8 @@ class OvBackend : public Backend {
 
 }  // namespace
 
-std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads) {
-  return std::unique_ptr<Backend>(new OvBackend(weights, threads));
+std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads, int chunk) {
+  return std::unique_ptr<Backend>(new OvBackend(weights, threads, chunk));
 }
 
 }  // namespace nova

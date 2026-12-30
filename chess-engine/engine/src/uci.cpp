@@ -88,7 +88,7 @@ int main() {
       const SearchParams d;
       say("id name Nova\nid author Nova developers\n"
           "option name WeightsFile type string default <next to the engine>\n"
-          "option name Device type combo default auto var auto var cpu var gpu\n"
+          "option name Device type combo default auto var auto var cpu var gpu var openvino\n"
           "option name Threads type spin default 0 min 0 max 256\n"
           "option name BatchSize type spin default 0 min 0 max 1024\n"
           "option name MoveOverhead type spin default 30 min 0 max 5000\n"
