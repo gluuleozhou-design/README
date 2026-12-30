@@ -1,18 +1,37 @@
 """Shared colors, and the one rule every block follows: its own color, richer, with blue only in the grays."""
 import math
+from contextlib import contextmanager
 
 import numpy as np
+from PIL import Image
 
-LAVENDER = (195, 187, 250)
-SKY = (160, 208, 255)
+from . import themes
+
 PERIWINKLE = (176, 190, 255)
-VIOLET = (150, 128, 255)
-AZURE = (96, 178, 255)
 CYAN = (120, 232, 255)
 ICE = (242, 246, 255)
 
 COOL, COOLER = 0.010, 0.017  # how much blue a gray gets; COOLER is for stone and ores
-BLUE = np.array((-0.25, -0.97))  # the direction of blue in Oklab's a, b plane
+_now = themes.ICE
+
+
+@contextmanager
+def themed(theme):
+    """Everything drawn inside this block comes out in the given theme."""
+    global _now
+    before, _now = _now, theme
+    try:
+        yield
+    finally:
+        _now = before
+
+
+def theme():
+    return _now
+
+
+def accent():
+    return np.array(_now.accent)
 
 
 def mix(a, b, t):
@@ -93,7 +112,7 @@ def grade(rgb, cool=COOL):
     chroma = np.hypot(ab[..., 0], ab[..., 1])[..., None]
     gray = np.exp(-(chroma / 0.045) ** 2)
     blue = cool * (gray + 0.12 * (1 - gray))
-    ab = ab * (1 + 0.2 * np.exp(-(chroma / 0.16) ** 2)) + BLUE * blue
+    ab = ab * (1 + 0.2 * np.exp(-(chroma / 0.16) ** 2)) + accent() * blue
     light = np.minimum(x[..., :1], 1 - 1.5 * blue)  # pure white has no room for any color
     out = from_lab(np.concatenate([light, ab], -1))
     return tuple(int(round(float(c))) for c in out) if out.ndim == 1 else out
@@ -103,5 +122,32 @@ def groove(rgb, dl):
     """A darker line leaning toward the totem's deep blue. Between gray bricks and tiles it is really blue."""
     L, a, b = to_oklab(rgb)
     gray = math.exp(-(math.hypot(a, b) / 0.045) ** 2)
-    x = np.array((max(0.05, L - dl), *(np.array((a, b)) * 0.75 + BLUE * (0.028 + 0.034 * gray))))
+    x = np.array((max(0.05, L - dl), *(np.array((a, b)) * 0.75 + accent() * (0.028 + 0.034 * gray))))
     return tuple(int(round(float(c))) for c in from_lab(x))
+
+
+def turn(rgb):
+    """Blue to the theme's color, equally light. Greens, reds and violets are left alone. Takes one color or an array."""
+    if _now.hue is None:
+        return rgb
+    x = lab(np.asarray(rgb, float)[..., :3])
+    hue, chroma = np.degrees(np.arctan2(x[..., 2], x[..., 1])) % 360, np.hypot(x[..., 1], x[..., 2])
+    new = np.radians(np.where((hue > 195) & (hue < 290), _now.hue + (hue - 250) * 0.15, hue))
+    for _ in range(40):  # some light blues have no equally strong lavender on a screen
+        out = np.stack([x[..., 0], chroma * np.cos(new), chroma * np.sin(new)], -1)
+        over = np.abs(lab(from_lab(out)) - out).max(-1) > 0.004
+        if not over.any():
+            break
+        chroma = np.where(over, chroma * 0.96, chroma)
+    out = from_lab(out).round()
+    return tuple(int(c) for c in out) if out.ndim == 1 else out
+
+
+def turned(im):
+    """turn() for an image."""
+    if _now.hue is None:
+        return im
+    a = np.asarray(im.convert("RGBA"))
+    out = np.dstack([turn(a[..., :3]).clip(0, 255), a[..., 3]]).astype("uint8")
+    out[a[..., 3] == 0] = 0
+    return Image.fromarray(out, "RGBA")

@@ -76,8 +76,8 @@ def despeckle(label, centers, solid, strength):
 
 
 @lru_cache(maxsize=4096)
-def simplify_file(png, *args):
-    """The same for the bytes of a file. Most textures are identical in every game version, so results are kept."""
+def simplify_file(png, theme, *args):
+    """The same for the bytes of a file. Most textures are identical in every game version, so results are kept, by theme."""
     return simplify(Image.open(io.BytesIO(png)), *args)
 
 

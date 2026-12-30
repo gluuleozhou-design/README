@@ -7,6 +7,7 @@ import pytest
 from PIL import Image
 
 from cryo import pack
+from cryo.themes import ICE
 
 
 @pytest.fixture(scope="session")
@@ -58,8 +59,8 @@ def test_only_the_crystal_glows(v, z):
 def test_lighting_is_tinted_but_not_brightened(v, z):
     src = z.read("assets/minecraft/shaders/core/lightmap.fsh").decode()
     assert src.count("Cryo tint") == 1
-    assert src.replace(pack.TINT, "") == v.read("shaders/core/lightmap.fsh").decode()
-    assert max(pack.TINT_COLOR) == 1.0 and pack.TINT_COLOR[2] == 1.0
+    assert src.replace(pack.tint(ICE), "") == v.read("shaders/core/lightmap.fsh").decode()
+    assert max(ICE.tint) == ICE.tint[2] == 1.0
 
 
 def test_every_model_reference_exists(v, z):

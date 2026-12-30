@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .clean import simplify_file
-from .palette import COOL, COOLER, ICE, PERIWINKLE, from_lab, grade, groove, lab, lightness, mix, shade
+from .palette import COOL, COOLER, ICE, PERIWINKLE, from_lab, grade, groove, lab, lightness, mix, shade, theme, turn
 
 S = 32
 
@@ -332,7 +332,7 @@ def the_rest(v, out):
                 "barrier", "light", "structure_void")
         if wanted:
             fine = "door" in name or "pottery" in name  # panels on pale doors are barely darker than the door
-            out[path] = simplify_file(v.read(path), 9 if folder == "entity" else 6,
+            out[path] = simplify_file(v.read(path), theme().name, 9 if folder == "entity" else 6,
                                       *((0.022, 0.3) if fine else (0.05, 1)), 0 if tinted(name) else COOL)
             if path + ".mcmeta" in v.files:
                 out[path + ".mcmeta"] = v.read(path + ".mcmeta")
@@ -344,7 +344,7 @@ def build(v):
     def own(name):
         """The block's own average color, graded. Glowstone is the exception: it glows blue."""
         if name == "glowstone":
-            return 132, 180, 250
+            return turn((132, 180, 250))
         return grade(average(v.image(f"textures/block/{name}.png")), COOLER if name in BLUER else 0 if tinted(name) else COOL)
 
     def put(name, im, meta=None):
@@ -408,7 +408,7 @@ def build(v):
             out[n] = state
 
     # Glass, ice, lights, fluids
-    put("glass", glass(PERIWINKLE))
+    put("glass", glass(turn(PERIWINKLE)))
     put("tinted_glass", glass(own("tinted_glass"), 150))
     put("ice", glass(own("ice"), 150))
     for path in v.names("textures/block/"):

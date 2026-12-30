@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .blocks import S
-from .palette import CYAN, PERIWINKLE
+from .palette import CYAN, PERIWINKLE, turned
 
 OBSIDIAN, EDGE, CORNER = (13, 12, 25), (54, 50, 92), (112, 116, 178)
 
@@ -223,6 +223,9 @@ def build(v):
     }
     for i in range(5):
         out[f"textures/block/respawn_anchor_side{i}.png"] = anchor_side(i > 0)
+    for n, x in out.items():
+        if isinstance(x, Image.Image) and "obsidian" not in n:
+            out[n] = turned(x)
     # Fire blocks used both sprites; point them all at the visible one.
     for n in v.names("models/block/"):
         text = v.read(n).decode()
