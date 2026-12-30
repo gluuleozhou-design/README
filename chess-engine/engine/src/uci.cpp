@@ -36,6 +36,7 @@ struct Engine {
     std::vector<std::string> log;
     try {
       if (opt.weights.empty()) opt.weights = exeDir() + "/nova.onnx";
+      opt.warn = [](const std::string& s) { say("info string " + s); };
       backend = makeBackend(opt, &log);
       searcher.reset(new Searcher(backend));
     } catch (const std::exception& e) {

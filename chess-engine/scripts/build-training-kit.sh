@@ -1,6 +1,7 @@
 #!/bin/bash
 # Makes nova-training-windows.zip: everything needed to train on a Windows PC with an
-# NVIDIA card. Built on Linux; needs g++-mingw-w64-x86-64, libz-mingw-w64-dev, curl, unzip.
+# NVIDIA card, plus the app to play against it. Built on Linux, after build-windows.sh.
+# Needs g++-mingw-w64-x86-64, libz-mingw-w64-dev, curl, unzip.
 #   scripts/build-training-kit.sh <validation-records>
 # Uses weights/nova.pt, weights/nova.onnx and weights/nova-int8.onnx.
 set -euo pipefail
@@ -22,6 +23,8 @@ cp "$root"/weights/nova{.pt,.onnx,-int8.onnx} "$kit/weights/"
 cp "$1" "$kit/weights/validation.dat"
 sed 's/$/\r/' "$root/scripts/train-on-this-pc.bat" > "$kit/train-on-this-pc.bat"
 cp "$root/README.md" "$kit/"
+sed 's/$/\r/' "$root/scripts/START-HERE.txt" > "$kit/START-HERE.txt"
+cp "$root"/app/dist/Nova-Chess-Setup-*.exe "$kit/"
 cd "$root/app/dist" && rm -f nova-training-windows.zip
 python3 -c "import shutil; shutil.make_archive('nova-training-windows', 'zip', '.', 'nova-training-windows')"
 ls -la nova-training-windows.zip

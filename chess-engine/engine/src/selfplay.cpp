@@ -45,6 +45,7 @@ std::shared_ptr<Backend> load(const std::string& w) {
   o.weights = w;
   o.batch = 256;  // many games run at once, so graphics cards can be fed large batches
   if (const char* t = getenv("NOVA_THREADS")) o.threads = atoi(t);
+  o.warn = [](const std::string& s) { fprintf(stderr, "%s\n", s.c_str()); };
 #ifdef NOVA_OPENVINO
   return makeOpenVino(w, o.threads, 16);
 #else

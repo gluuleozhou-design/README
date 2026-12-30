@@ -335,7 +335,8 @@ Move Searcher::search(const Game& g, const Limits& lim, std::atomic<bool>& stop,
     int n = 0;
     std::future<void> done;
   };
-  const int cap = backend_->batch, lanes = backend_->gpu ? 2 : 1;  // keep the GPU busy while we search
+  // With a graphics card, the next batch is gathered while the last one is evaluated.
+  const int cap = backend_->batch, lanes = backend_->gpu ? 2 : 1;
   std::vector<Batch> pool(static_cast<size_t>(lanes));
   for (auto& b : pool)
     b.leaves.resize(size_t(cap)), b.in.resize(size_t(cap) * kPlanes * 64), b.p.resize(size_t(cap) * kPolicySize), b.v.resize(size_t(cap) * 3), b.m.resize(size_t(cap));
@@ -376,7 +377,7 @@ Move Searcher::search(const Game& g, const Limits& lim, std::atomic<bool>& stop,
     Batch& b = pool[turn % pool.size()];
     finish(b);
     // Small trees get small batches: early choices matter more than throughput.
-    int want = backend_->gpu ? cap : std::min<int>(cap, 1 + int(tree_.root()->n / 12));
+    int want = lanes > 1 ? cap : std::min<int>(cap, 1 + int(tree_.root()->n / 12));
     if (lim.nodes) want = int(std::min<int64_t>(want, std::max<int64_t>(1, lim.nodes - tree_.root()->n)));
     int collisions = 0, resolved = 0;
     while (b.n < want && collisions < want && resolved < 8 * cap) {

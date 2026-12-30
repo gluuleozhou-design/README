@@ -1,4 +1,5 @@
 // Talks UCI to the engine process. One search at a time; a newer request cancels an older one.
+// If the engine process dies while thinking, it is restarted without the graphics card.
 const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
 const readline = require('readline');
@@ -9,25 +10,31 @@ class UciEngine extends EventEmitter {
     this.file = file;
     this.pending = null;
     this.lastError = '';
+    this.died = false;
+    this.processorOnly = false;
   }
 
   start() {
     if (this.proc) return this.ready;
+    this.lastError = '';
     this.ready = new Promise((resolve, reject) => {
       const proc = spawn(this.file, [], { windowsHide: true });
       this.proc = proc;
       const fail = (message) => {
         if (this.proc !== proc) return;
         this.proc = null;
+        this.died = true;
         reject(new Error(message));
-        if (this.pending) this.pending.reject(new Error(message));
+        const p = this.pending;
         this.pending = null;
+        if (p) p.cancelled ? p.resolve(null) : p.reject(new Error(message));
       };
       proc.on('error', (e) => fail(`The engine could not start: ${e.message}`));
       proc.on('exit', (code) => fail(this.lastError || `The engine stopped unexpectedly (code ${code}).`));
       proc.stdin.on('error', () => {});
       readline.createInterface({ input: proc.stdout }).on('line', (line) => this.onLine(line, resolve));
       this.send('uci');
+      if (this.processorOnly) this.send('setoption name Device value cpu');
       this.send('isready');
     });
     this.ready.catch(() => {});
@@ -62,6 +69,17 @@ class UciEngine extends EventEmitter {
 
   // Resolves to a move in UCI notation, or null if the search was cancelled.
   async search(moves, movetime) {
+    this.died = false;
+    try {
+      return await this.request(moves, movetime);
+    } catch (e) {
+      if (!this.died || this.processorOnly) throw e;
+      this.processorOnly = true;
+      return this.request(moves, movetime);
+    }
+  }
+
+  async request(moves, movetime) {
     await this.cancel();
     await this.start();
     return new Promise((resolve, reject) => {

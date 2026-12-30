@@ -3,6 +3,7 @@
 // onnxruntime.dll is never picked up by accident.
 #include <algorithm>
 #include <chrono>
+#include <mutex>
 #include <stdexcept>
 #include <thread>
 
@@ -174,6 +175,34 @@ class OrtBackend : public Backend {
   std::vector<float> padIn_, padP_, padV_;
 };
 
+class GuardedGpu : public Backend {
+ public:
+  GuardedGpu(std::unique_ptr<Backend> card, std::function<std::unique_ptr<Backend>()> spare, std::function<void(const std::string&)> warn)
+      : now_(std::move(card)), spare_(std::move(spare)), warn_(std::move(warn)) { describe(); }
+
+  void run(const float* planes, int n, float* policy, float* wdl, float* moves) override {
+    std::lock_guard<std::mutex> one(mutex_);
+    try {
+      return now_->run(planes, n, policy, wdl, moves);
+    } catch (const std::exception& e) {
+      if (!spare_) throw;
+      if (warn_) warn_("the graphics card failed, continuing on the processor (" + std::string(e.what()) + ")");
+    }
+    now_.release();  // cleaning up after a failed driver can hang or crash, so its memory is left alone
+    now_ = spare_();
+    spare_ = nullptr;
+    describe();
+    now_->run(planes, n, policy, wdl, moves);
+  }
+
+ private:
+  void describe() { name = now_->name, batch = now_->batch, gpu = now_->gpu; }
+  std::mutex mutex_;
+  std::unique_ptr<Backend> now_;
+  std::function<std::unique_ptr<Backend>()> spare_;
+  std::function<void(const std::string&)> warn_;
+};
+
 double positionsPerSecond(Backend& b) {
   const int n = b.batch;
   std::vector<float> in(size_t(n) * kPlanes * 64, 0.5f), p(size_t(n) * kPolicySize), v(size_t(n) * 3), m(n);
@@ -190,6 +219,11 @@ double positionsPerSecond(Backend& b) {
 }
 
 }  // namespace
+
+std::unique_ptr<Backend> guardGpu(std::unique_ptr<Backend> card, std::function<std::unique_ptr<Backend>()> spare,
+                                  std::function<void(const std::string&)> warn) {
+  return std::unique_ptr<Backend>(new GuardedGpu(std::move(card), std::move(spare), std::move(warn)));
+}
 
 #ifdef NOVA_OPENVINO
 std::unique_ptr<Backend> makeOpenVino(const std::string& weights, int threads, int chunk);
@@ -228,6 +262,11 @@ std::unique_ptr<Backend> makeBackend(const BackendOptions& o, std::vector<std::s
   }
   if (!best) throw std::runtime_error(lastError);
   say("using " + best->name);
+  if (best->gpu) {
+    BackendOptions cpu = o;
+    cpu.device = "cpu";
+    best = guardGpu(std::move(best), [cpu] { return makeBackend(cpu); }, o.warn);
+  }
   return best;
 }
 

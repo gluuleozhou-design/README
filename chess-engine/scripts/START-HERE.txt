@@ -1,0 +1,15 @@
+NOVA CHESS
+
+TO TRAIN
+  Double-click  train-on-this-pc  (Windows calls it a "Windows Batch File").
+  A black window opens. Press 1 and then Enter when it asks.
+  The first start downloads about 3 GB of tools, then about 13 GB of chess games.
+  Keep the laptop plugged in with the lid open.
+  Close the window to stop. Double-click the same file again to continue.
+
+TO PLAY
+  Double-click  Nova-Chess-Setup-0.1.0  to install the app.
+  If Windows warns about an unknown publisher: More info, then Run anyway.
+  The training puts each better network into the installed app by itself.
+
+If something goes wrong, copy the last lines of the window and send them.

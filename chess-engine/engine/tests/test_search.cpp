@@ -2,6 +2,8 @@
 //   test_search <weights.onnx>
 #include <chrono>
 #include <cstdio>
+#include <stdexcept>
+#include <thread>
 #include "../src/mcts.h"
 using namespace nova;
 static int fails = 0;
@@ -12,6 +14,20 @@ struct Flat : Backend {
   Flat() { batch = 8; }
   void run(const float*, int n, float* p, float* v, float* m) override {
     std::fill_n(p, size_t(n) * kPolicySize, 0.0f), std::fill_n(v, n * 3, 0.0f), std::fill_n(m, n, 0.5f);
+  }
+};
+
+// Behaves like DirectML: fails if two threads use it at once, and can be told to break down.
+struct Card : Flat {
+  std::atomic<int> inside{0}, overlaps{0}, runs{0};
+  int failAt = -1;
+  Card() { batch = 16, gpu = true, name = "card"; }
+  void run(const float* in, int n, float* p, float* v, float* m) override {
+    if (inside++) overlaps++;
+    std::this_thread::sleep_for(std::chrono::microseconds(300));
+    Flat::run(in, n, p, v, m);
+    inside--;
+    if (failAt >= 0 && runs++ >= failAt) throw std::runtime_error("graphics card gone");
   }
 };
 
@@ -67,6 +83,27 @@ int main(int argc, char** argv) {
     CHECK(s.tree().setGame(other) == 0);
     think(s, other, 500);
     checkCounts(s.tree().root());
+  }
+  {  // a graphics card is never asked to do two things at once
+    auto card = std::make_unique<Card>();
+    Card* c = card.get();
+    std::shared_ptr<Backend> b = guardGpu(std::move(card), nullptr, nullptr);
+    CHECK(b->gpu && b->batch == 16 && b->name == "card");
+    Searcher s(b, 12);
+    CHECK(bool(think(s, Game(), 6000)));
+    CHECK(c->overlaps == 0);
+    checkCounts(s.tree().root());
+  }
+  {  // if it breaks down in the middle of a search, the processor takes over and the move still comes
+    auto card = std::make_unique<Card>();
+    card->failAt = 20;
+    int spares = 0, notes = 0;
+    std::shared_ptr<Backend> b = guardGpu(std::move(card), [&] { spares++; return std::unique_ptr<Backend>(new Flat); }, [&](const std::string&) { notes++; });
+    Searcher s(b, 12);
+    CHECK(bool(think(s, Game(), 6000)));
+    CHECK(spares == 1 && notes == 1 && !b->gpu && b->batch == 8);
+    checkCounts(s.tree().root());
+    CHECK(bool(think(s, Game("8/8/4k3/8/8/3RK3/8/8 w - - 0 1"), 500)));
   }
   if (argc > 1) {
     BackendOptions o; o.weights = argv[1]; o.device = "cpu";
