@@ -86,14 +86,15 @@ main > * { animation: enter .24s cubic-bezier(.2, .8, .3, 1); }
 /* Overview */
 .overview { height: 100%; padding: 46px 20px 18px; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 268px; gap: 14px 16px; }
 .dial-box { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-.dial-wrap { position: relative; width: min(100%, 358px); aspect-ratio: 1; flex: 0 1 auto; min-height: 0; container-type: inline-size; }
-.overview:has(.notice:not([hidden])) .dial-wrap { width: min(100%, 318px); }
+/* The dial takes whatever space the message below it leaves, and stays round. */
+.dial-space { flex: 1; min-height: 0; width: 100%; container-type: size; display: grid; place-items: center; }
+.dial-wrap { --size: 358px; position: relative; width: min(100cqw, 100cqh, var(--size)); aspect-ratio: 1; container-type: inline-size; }
 .dial { position: relative; width: 100%; height: 100%; display: block; }
 .dial circle { fill: none; }
 .hair { stroke-width: 1; }
 .band { stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .9s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
 .band.zero { opacity: 0; }
-.track { stroke: #13201A; }
+.track { stroke: rgb(18 168 117 / .12); }
 .glyph { fill: none; stroke: var(--text-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ticks { stroke: #2C4035; stroke-width: 5; stroke-dasharray: .5 2.5; }
 .state-ring { stroke-width: 2; transition: stroke-width .5s; }
@@ -167,7 +168,7 @@ main > * { animation: enter .24s cubic-bezier(.2, .8, .3, 1); }
 .cell + .cell { border-left: 1px solid var(--border); }
 .mode-icon { display: grid; color: var(--accent); }
 [data-mode=remote] .mode-icon .icon:first-child, [data-mode=self-hosted] .mode-icon .icon:last-child { display: none; }
-.field { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.field { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .field .btn.link { justify-self: start; margin: 0 0 0 -6px; padding: 2px 6px; }
 .chart { flex-direction: column; align-items: stretch; gap: 5px; }
 .chart-head { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
@@ -196,7 +197,9 @@ main > * { animation: enter .24s cubic-bezier(.2, .8, .3, 1); }
 .btn.link:hover { color: var(--text); }
 
 select { appearance: base-select; align-items: center; }
-select > button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Chromium gives this button no box of its own, so its content does the shortening. */
+select > button { color: inherit; text-align: left; }
+selectedcontent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 select::picker(select) { appearance: base-select; border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 5px; margin: 6px 0; box-shadow: 0 10px 28px rgb(0 0 0 / .5); max-height: 260px; }
 select::picker-icon { content: ''; width: 7px; height: 7px; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); margin-left: auto; }
 select option { padding: 7px 10px; border-radius: 7px; min-height: 32px; }
@@ -327,4 +330,4 @@ summary:hover { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 [data-animations=off] :is(*, ::before, ::after) { animation: none !important; transition: none !important; }
-@media (min-width: 1200px) { .dial-wrap { width: min(100%, 480px); } .overview { grid-template-columns: minmax(0, 1fr) 320px; } .page > * { max-width: 980px; margin-inline: auto; } }
+@media (min-width: 1200px) { .dial-wrap { --size: 480px; } .overview { grid-template-columns: minmax(0, 1fr) 320px; } .page > * { max-width: 980px; margin-inline: auto; } }

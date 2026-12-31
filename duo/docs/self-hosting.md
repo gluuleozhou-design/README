@@ -131,6 +131,14 @@ Never use the same profile on two devices at the same time: they will keep disco
 
 To reach devices at home while other traffic keeps using your normal connection, change `AllowedIPs` in the profile to your own networks, such as `10.8.0.0/24, 192.168.1.0/24`, and remove the `DNS` line. DUO then shows "Connected" rather than "Protected", because only those networks use the VPN.
 
+## Getting the best speed
+
+- **The server's upload speed is the limit.** Everything you download goes through your server, which has to send it on to you. A home connection with 30 Mbps upload gives you at most 30 Mbps, however fast your own network is. A rented server usually has far more.
+- **Use a cable for the server,** not Wi-Fi.
+- **Keep it close.** The further away the server is, the longer every website takes to start loading.
+- **Send only what you need.** If the goal is to reach devices at home, use a profile for only your home network, as described above. All other traffic then keeps its normal speed.
+- **An old Raspberry Pi can be the bottleneck.** Run `top` on it during a download. If the processor is fully busy, a newer device helps.
+
 ## If it does not connect
 
 | What you see | What to check |

@@ -42,7 +42,7 @@ export function overview(ctx) {
   const coreIcon = icon('bolt', 38);
   const core = h('button', { type: 'button', class: 'core', onclick: () => ctx.toggle() }, coreIcon, label, h('span', { class: 'dial-lines' }, sub, hint));
   const notice = h('div', { class: 'notice', role: 'alert', hidden: true });
-  const dialBox = h('section', { class: 'dial-box' }, h('div', { class: 'dial-wrap' }, h('i', { class: 'aura' }), h('i', { class: 'ripple' }), dial, h('i', { class: 'comet' }), core), notice);
+  const dialBox = h('section', { class: 'dial-box' }, h('div', { class: 'dial-space' }, h('div', { class: 'dial-wrap' }, h('i', { class: 'aura' }), h('i', { class: 'ripple' }), dial, h('i', { class: 'comet' }), core)), notice);
 
   // --- Connection info ---
   const rows = {};

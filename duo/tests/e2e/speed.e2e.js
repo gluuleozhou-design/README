@@ -55,19 +55,27 @@ const mtu = (name) => Number(L.ps(`(Get-NetIPInterface -InterfaceAlias '${name}'
     return `first ${JSON.stringify(cold)}, again ${JSON.stringify(warm)}`;
   });
 
-  await r.step('websites open right after connecting', async () => {
-    const times = [];
-    for (let i = 0; i < 4; i++) {
-      await m.disconnect(); await L.dns.lookup('www.microsoft.com').catch(() => {});
+  // Windows asks the DNS servers of its highest ranking adapter first. A very
+  // fast network card ranks as high as the VPN; here it is put at the top.
+  const card = Number(L.ps("(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1).InterfaceIndex"));
+  const metric = (alias) => L.ps(`(Get-NetIPInterface -InterfaceAlias '${alias}' -AddressFamily IPv4).InterfaceMetric`);
+  for (const [name, set] of [['as it is', '-AutomaticMetric Enabled'], ['at the highest priority', '-InterfaceMetric 1']]) {
+    await r.step(`websites open right after connecting, network card ${name}`, async () => {
+      await m.disconnect();
+      L.ps(`Set-NetIPInterface -InterfaceIndex ${card} -AddressFamily IPv4 ${set}`);
       const { connected } = await connect('full');
-      const [first, a] = await timed(() => L.dns.lookup(`a${Date.now()}.example.com`));
-      const [second] = await timed(() => L.dns.lookup(`b${Date.now()}.example.com`));
-      assert.equal(a.address, '203.0.113.10');
-      times.push(`connect ${connected}, lookups ${first} and ${second} ms`);
-      if (first > 3000 && i === 0) console.log(L.ps(`Get-NetIPAddress -InterfaceAlias DUO | Format-Table IPAddress,AddressState,PrefixOrigin | Out-String; Get-DnsClientServerAddress -InterfaceAlias DUO | Out-String; Get-NetIPInterface -InterfaceAlias DUO | Format-List * | Out-String`));
-    }
-    return times.join('; ');
-  }, 90000);
+      const times = [];
+      for (let i = 0; i < 2; i++) {
+        const [ms, a] = await timed(() => L.dns.lookup(`a${i}${Date.now()}.example.com`));
+        assert.equal(a.address, '203.0.113.10');
+        times.push(ms);
+      }
+      const note = `connect ${connected} ms, lookups ${times.join(' and ')} ms, priority: DUO ${metric('DUO')}, card ${L.ps(`(Get-NetIPInterface -InterfaceIndex ${card} -AddressFamily IPv4).InterfaceMetric`)}`;
+      assert.ok(Math.max(...times) < 1000, note);
+      return note;
+    });
+  }
+  L.ps(`Set-NetIPInterface -InterfaceIndex ${card} -AddressFamily IPv4 -AutomaticMetric Enabled`);
 
   await r.step('throughput through the tunnel', async () => {
     const cpu = os.cpus();

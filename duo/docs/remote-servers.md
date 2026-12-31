@@ -24,6 +24,17 @@ DUO has no agreement with any provider, and plans can change. Always check the p
 
 You can add as many profiles as you like, for example one per country.
 
+## Getting the best speed
+
+A VPN cannot be faster than your own internet connection: everything takes a detour through the server. How much you lose depends mostly on the server.
+
+- **Choose a server close to you.** Add a few profiles and press **Find fastest** on the Servers page. DUO measures how quickly each one answers and selects the quickest.
+- **Try another server when one is busy.** A server can answer quickly and still be crowded, which is common with free ones. The speed on the Overview page while you download something is the real measure.
+- **Compare.** Run a speed test in your browser with DUO off, then on. If it is slow both times, the VPN is not the cause.
+- **On Wi-Fi, try a cable or 5 GHz.** It helps with and without a VPN.
+
+DUO picks the right packet size for your network by itself.
+
 ## What depends on the provider
 
 - **Speed and availability.** Free servers are often busier. If one is slow, try another profile.

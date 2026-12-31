@@ -171,6 +171,9 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     await card('Old server').locator('button:has-text("Test")').click();
     await card('Old server').locator('text=No answer').waitFor({ timeout: 15000 });
     await card('Old server').locator('summary').click();
+    await page.click('button:has-text("Find fastest")');
+    await card('Home Network').locator('.tag:has-text("Fastest")').waitFor({ timeout: 20000 });
+    assert.match(await page.textContent('#toasts'), /Home Network answered first, in [\d.]+ ms/);
     await shot('04-servers');
   });
 

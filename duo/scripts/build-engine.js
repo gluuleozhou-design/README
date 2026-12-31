@@ -27,7 +27,7 @@ function buildGo() {
   const cwd = path.join(root, 'vpn', 'engine');
   const env = { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' };
   for (const name of ['duo-service', 'duo-probe']) {
-    run('go', ['build', '-trimpath', '-ldflags', `-s -w -X main.version=${version}${process.env.V6RULE ? ` -X duo/engine/internal/tunnel.v6rule=${process.env.V6RULE}` : ""}`, '-o', path.join(outDir, `${name}.exe`), `./cmd/${name}`], { cwd, env });
+    run('go', ['build', '-trimpath', '-ldflags', `-s -w -X main.version=${version}${process.env.METRICFIX ? ` -X duo/engine/internal/tunnel.metricFix=${process.env.METRICFIX}` : ""}`, '-o', path.join(outDir, `${name}.exe`), `./cmd/${name}`], { cwd, env });
   }
 }
 

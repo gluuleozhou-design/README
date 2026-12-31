@@ -32,6 +32,15 @@ Numbers come from the engine (download, upload), an ICMP ping through the tunnel
 - **IPv6.** Many servers carry only IPv4. DUO then routes IPv6 into the tunnel, where it ends, instead of letting it bypass the VPN. "Follow the profile" in Settings turns this off.
 - **Checking.** Diagnostics has a leak check that looks at the real routes, compares public addresses and tries a DNS query outside the tunnel.
 
+## Speed
+
+The traffic itself is handled by WireGuard's own driver in the Windows kernel. DUO is not in its path, so it cannot slow it down, and there is no switch in DUO that would make it faster. What DUO does take care of:
+
+- **Packet size.** While the service starts, `duo-probe mtu` sends pings of different sizes that may not be split up. If the way to the server cannot carry WireGuard's default size, as with some mobile and fibre connections, the tunnel gets the largest size that fits. Otherwise WireGuard keeps its own choice. When switching servers the last measurement is used, because the pings would go through the old tunnel.
+- **IPv6.** When the server carries only IPv4, programs that try IPv6 first are refused at once, instead of waiting for a time-out.
+
+`tests/e2e/speed.e2e.js` measures all of this on Windows.
+
 ## Kill switch
 
 Off by default. When it is on, WireGuard's own firewall rules block everything outside the tunnel, including local devices, for as long as the tunnel exists. That also holds when the server disappears or DUO crashes.

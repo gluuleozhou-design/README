@@ -54,8 +54,8 @@ jobs:
       - run: node tests/e2e/engine.e2e.js build/test/duo-testserver.exe
 
   speed:
-    name: Speed on Windows (${{ matrix.v6 }})
-    strategy: { fail-fast: false, matrix: { v6: [tcp, all, none] } }
+    name: Speed on Windows (${{ matrix.fix }})
+    strategy: { fail-fast: false, matrix: { fix: ['on', 'off'] } }
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -67,7 +67,7 @@ jobs:
           go-version: stable
           cache-dependency-path: duo/vpn/engine/go.sum
       - run: node scripts/build-engine.js
-        env: { V6RULE: "${{ matrix.v6 }}" }
+        env: { METRICFIX: "${{ matrix.fix }}" }
       - run: go build -o ../../build/test/ ./cmd/duo-testserver
         working-directory: duo/vpn/engine
       - run: node tests/e2e/speed.e2e.js build/test/duo-testserver.exe

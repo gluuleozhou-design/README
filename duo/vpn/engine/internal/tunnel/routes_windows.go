@@ -1,6 +1,7 @@
 package tunnel
 
 import (
+	"errors"
 	"net"
 	"net/netip"
 	"unsafe"
@@ -16,6 +17,39 @@ var (
 	lookupV4 = netip.MustParseAddr("1.1.1.1")
 	lookupV6 = netip.MustParseAddr("2606:4700:4700::1111")
 )
+
+func adapterLUID() (winipcfg.LUID, error) {
+	ifc, err := net.InterfaceByName(Name)
+	if err != nil {
+		return 0, err
+	}
+	return winipcfg.LUIDFromIndex(uint32(ifc.Index))
+}
+
+// preferAdapter makes the tunnel the first choice of Windows. Without it, a
+// very fast network adapter can rank equal or higher, and Windows then sends
+// every name lookup to that adapter's DNS servers first. Those are blocked, so
+// each lookup would take twelve seconds. WireGuard does this itself, but only
+// for a /0 route, which DUO avoids unless the kill switch is on.
+func preferAdapter() error {
+	luid, err := adapterLUID()
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, family := range []winipcfg.AddressFamily{windows.AF_INET, windows.AF_INET6} {
+		row, err := luid.IPInterface(family)
+		if errors.Is(err, windows.ERROR_NOT_FOUND) {
+			continue // the adapter does not use this family
+		}
+		if err == nil {
+			row.UseAutomaticMetric, row.Metric = false, 0
+			err = row.Set()
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
 
 // readRouting asks Windows which adapter Internet traffic would use right now.
 func readRouting() *Routing {
