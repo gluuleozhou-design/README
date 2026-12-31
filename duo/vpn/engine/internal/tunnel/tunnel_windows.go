@@ -42,8 +42,6 @@ const (
 	dataDirSDDL = "O:SYG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
 )
 
-var metricFix = "on"
-
 type State string
 
 const (
@@ -197,7 +195,7 @@ func (e *Engine) Up(ctx context.Context, p protocol.UpParams) *protocol.Error {
 	if perr := waitRunning(ctx); perr != nil {
 		return fail(perr)
 	}
-	if plan.FullTunnel && metricFix == "on" {
+	if plan.FullTunnel {
 		if err := preferAdapter(); err != nil {
 			log.Printf("adapter priority: %v", err)
 		}
