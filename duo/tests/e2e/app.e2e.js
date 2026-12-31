@@ -93,8 +93,9 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
 
 (async () => {
   const phys = L.physical();
-  const full = new L.Server(serverExe, { port: 51822, token: 'full' });
-  const split = new L.Server(serverExe, { port: 51821, allowed: '10.66.0.0/24, 203.0.113.0/24', dns: false, token: 'split' });
+  const [fullPort, splitPort, deadPort] = await L.freePorts(3);
+  const full = new L.Server(serverExe, { port: fullPort, token: 'full' });
+  const split = new L.Server(serverExe, { port: splitPort, allowed: '10.66.0.0/24, 203.0.113.0/24', dns: false, token: 'split' });
   await Promise.all([full.start(), split.start()]);
 
   await r.step('the installer shows its options and installs', async () => {
@@ -155,7 +156,7 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     await page.click('.modal button:has-text("Cancel")');
     await add('Self-hosted', 'Home Network', 'Living room', full.conf, { shot: '03-save-server' });
     await add('Remote', 'Work files', 'Utrecht', split.conf, { provider: 'Example provider' });
-    await add('Self-hosted', 'Old server', '', full.conf.replace('51822', '51999'));
+    await add('Self-hosted', 'Old server', '', full.conf.replace(`:${fullPort}`, `:${deadPort}`));
     const raw = fs.readFileSync(path.join(data, 'servers.dat'));
     const key = /PrivateKey = (\S+)/.exec(full.conf)[1];
     assert.equal(raw.includes(key), false, 'the private key must not be readable on disk');

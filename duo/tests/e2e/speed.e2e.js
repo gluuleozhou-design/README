@@ -39,13 +39,14 @@ const mtu = (name) => Number(L.ps(`(Get-NetIPInterface -InterfaceAlias '${name}'
 
 (async () => {
   const exe = path.resolve(process.argv[2]);
-  const full = new L.Server(exe, { port: 51832, token: 'full' });
+  const [fullPort, narrowPort] = await L.freePorts(2);
+  const full = new L.Server(exe, { port: fullPort, token: 'full' });
   // A second way to the same server, through a network that only carries
   // packets of 1420 bytes, like some mobile, DSL and fibre connections.
-  const narrow = new L.Server(exe, { port: 51833, allowed: '10.77.0.1/32', dns: false, extra: ['-prefix', '10.77.0', '-relay', '51834=127.0.0.1:51832'] });
+  const narrow = new L.Server(exe, { port: narrowPort, allowed: '10.77.0.1/32', dns: false, extra: ['-prefix', '10.77.0', '-relay', `51834=127.0.0.1:${fullPort}`] });
   await Promise.all([full.start(), narrow.start()]);
   profiles.full = full.conf;
-  profiles.narrow = full.conf.replace('127.0.0.1:51832', '10.77.0.1:51834');
+  profiles.narrow = full.conf.replace(`127.0.0.1:${fullPort}`, '10.77.0.1:51834');
   execFileSync(service, ['install', '--client', process.execPath], { stdio: 'inherit' });
 
   await r.step('time to connect', async () => {

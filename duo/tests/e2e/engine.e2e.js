@@ -43,11 +43,12 @@ const install = (client) => execFileSync(service, ['install', '--client', client
   const phys = L.physical();
   console.log('physical adapter', phys);
   const exe = path.resolve(process.argv[2]);
-  const split = new L.Server(exe, { port: 51821, allowed: '10.66.0.0/24, 203.0.113.0/24', dns: false, token: 'split' });
-  const full = new L.Server(exe, { port: 51822, token: 'full' });
+  const [fullPort, splitPort, deadPort] = await L.freePorts(3);
+  const split = new L.Server(exe, { port: splitPort, allowed: '10.66.0.0/24, 203.0.113.0/24', dns: false, token: 'split' });
+  const full = new L.Server(exe, { port: fullPort, token: 'full' });
   await Promise.all([split.start(), full.start()]);
   profiles.split = split.conf; profiles.full = full.conf;
-  profiles.dead = full.conf.replace('51822', '51999');
+  profiles.dead = full.conf.replace(`:${fullPort}`, `:${deadPort}`);
 
   await r.step('the helper refuses programs that are not DUO', async () => {
     install(path.join(process.env.SystemRoot, 'System32', 'cmd.exe'));

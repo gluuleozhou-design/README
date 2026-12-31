@@ -42,9 +42,24 @@ class Runner {
   }
 }
 
+/** UDP ports nothing uses. Windows reserves ranges for itself, different on every machine. */
+async function freePorts(count) {
+  const free = (port, type) => new Promise((resolve) => {
+    const s = dgram.createSocket({ type, ipv6Only: type === 'udp6' });
+    s.on('error', (e) => { s.close(); resolve(!['EADDRINUSE', 'EACCES'].includes(e.code)); });
+    s.bind(port, () => s.close(() => resolve(true)));
+  });
+  const ports = [];
+  for (let port = 21820; ports.length < count && port < 45000; port += 97) {
+    if (await free(port, 'udp4') && await free(port, 'udp6')) ports.push(port);
+  }
+  if (ports.length < count) throw new Error('no free UDP ports');
+  return ports;
+}
+
 /** A restartable WireGuard server on this machine. */
 class Server {
-  constructor(exe, { port = 51820, allowed = '0.0.0.0/0', token = 'duo', dns: withDns = true, host = '127.0.0.1', extra = [] } = {}) {
+  constructor(exe, { port, allowed = '0.0.0.0/0', token = 'duo', dns: withDns = true, host = '127.0.0.1', extra = [] } = {}) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'duo-e2e-'));
     Object.assign(this, { exe, token, confPath: path.join(d, 'client.conf') });
     this.args = ['-port', port, '-host', host, '-allowed', allowed, `-dns=${withDns}`, '-token', token, '-state', path.join(d, 'state'), '-client-config', this.confPath, ...extra].map(String);
@@ -140,4 +155,5 @@ async function eventually(fn, ms, every = 250) {
   }
 }
 
-module.exports = { Runner, Server, httpGet, tcp, dnsQuery, ps, serviceState, physical, throughput, eventually, wait, dns };
+module.exports = {
+  freePorts, Runner, Server, httpGet, tcp, dnsQuery, ps, serviceState, physical, throughput, eventually, wait, dns };
