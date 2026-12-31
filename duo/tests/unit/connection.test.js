@@ -9,7 +9,7 @@ const { FakeHelper } = require('./fake-helper');
 const fast = { poll: 5, tick: 10, tickHidden: 20, latency: 20, quietIdle: 60, quietBusy: 40, answer: 40, pokeEvery: 15, backoff: [20, 40] };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function setup(t, { settings = {}, running = true, ping = async () => ({ target: '10.0.0.1', rttMs: 7 }), timing = {} } = {}) {
+async function setup(t, { settings = {}, running = true, ping = async () => ({ target: '10.0.0.1', rttMs: 7 }), timing = {}, pathMtu } = {}) {
   const fake = new FakeHelper();
   if (running) await fake.listen();
   let starts = 0;
@@ -17,7 +17,7 @@ async function setup(t, { settings = {}, running = true, ping = async () => ({ t
   const values = { killSwitch: false, ipv6Mode: 'protect', dnsMode: 'profile', customDns: [], autoReconnect: true, connectionTimeout: 0.15, ...settings };
   const known = new Set(['a', 'b']);
   const m = new ConnectionManager({
-    helper, ping, timing: { ...fast, ...timing },
+    helper, ping, pathMtu, timing: { ...fast, ...timing },
     settings: { get: (k) => values[k] },
     profiles: { get: (id) => (known.has(id) ? { id } : null), secret: () => 'CONFIG' },
   });
@@ -61,6 +61,29 @@ test('a lost ping is retried soon, but a server that never answers is not polled
   await wait(300);
   assert.equal(m.snapshot().latency, null);
   assert.equal(silent, 3, 'one try and two quick retries');
+});
+
+test('the packet size is measured before connecting, never through another tunnel', async (t) => {
+  const seenBy = []; let found = 1360;
+  const { m, fake } = await setup(t, { pathMtu: async (config) => { seenBy.push([config, fake.t.state]); return found; } });
+  const sent = () => fake.calls.filter((c) => c.method === 'up').at(-1).params.mtu;
+  await m.connect('a');
+  assert.equal(sent(), 1360);
+  await m.connect('b'); // switching: the first tunnel is still up, so the known value is used
+  assert.equal(sent(), 1360);
+  assert.deepEqual(seenBy, [['CONFIG', 'stopped']]);
+  await m.disconnect();
+  found = null; // no answer: leave the choice to WireGuard
+  await m.connect('a');
+  assert.equal(sent(), 0);
+  assert.equal(seenBy.length, 2);
+});
+
+test('a failed measurement does not get in the way', async (t) => {
+  const { m, fake } = await setup(t, { pathMtu: async () => { throw new Error('x'); } });
+  await m.connect('a');
+  assert.equal(m.snapshot().state, 'connected');
+  assert.equal(fake.calls.find((c) => c.method === 'up').params.mtu, 0);
 });
 
 test('starts the service when it is not running', async (t) => {

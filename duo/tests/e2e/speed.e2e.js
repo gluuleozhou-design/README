@@ -10,6 +10,7 @@ const path = require('node:path');
 const { HelperClient } = require('../../vpn/helper-client');
 const { ConnectionManager } = require('../../vpn/connection-manager');
 const { createProbe } = require('../../networking/probe');
+const { parseConfig, handshakeRequest } = require('../../vpn/config');
 const L = require('./lib');
 
 const bin = path.join(__dirname, '..', '..', 'build', 'bin');
@@ -22,7 +23,7 @@ const profiles = {};
 const values = { killSwitch: false, ipv6Mode: 'protect', dnsMode: 'profile', customDns: [], autoReconnect: true, connectionTimeout: 10 };
 const helper = new HelperClient();
 const m = new ConnectionManager({
-  helper, ping: probe.ping, log: (s) => console.log(`      . ${s}`),
+  helper, ping: probe.ping, pathMtu: (c) => probe.mtu(handshakeRequest(parseConfig(c)).host), log: (s) => console.log(`      . ${s}`),
   settings: { get: (k) => values[k] },
   profiles: { get: (id) => (profiles[id] ? { id } : null), secret: (id) => profiles[id] },
 });
@@ -50,6 +51,7 @@ const mtu = (name) => Number(L.ps(`(Get-NetIPInterface -InterfaceAlias '${name}'
   await r.step('time to connect', async () => {
     const cold = await connect('full'); await m.disconnect();
     const warm = await connect('full');
+    if (warm.connected > 2000) { const l = await helper.request('log', { lines: 60 }); console.log([...l.helper.slice(-14), ...l.engine.slice(-45)].join('\n')); }
     return `first ${JSON.stringify(cold)}, again ${JSON.stringify(warm)}`;
   });
 
@@ -64,10 +66,11 @@ const mtu = (name) => Number(L.ps(`(Get-NetIPInterface -InterfaceAlias '${name}'
     out.push(`IPv6 refused after ${direct} ms`);
     for (const [name, cmd, args] of [
       ['curl', 'curl.exe', ['-s', '-m', '30', '-o', 'NUL', '-w', '%{time_total} %{remote_ip}', `http://dual${Date.now()}a.example.com/`]],
-      ['curl, IPv6 first', 'curl.exe', ['-s', '-m', '30', '-o', 'NUL', '-w', '%{time_total} %{remote_ip}', '--resolve', 'dual.test:80:[2606:4700:4700::1111],203.0.113.10', 'http://dual.test/']],
+      ['curl with IPv6 first', 'curl.exe', ['-s', '-m', '30', '-o', 'NUL', '-w', '%{time_total} %{remote_ip}', '--resolve', 'dual.test:80:[2606:4700:4700::1111],203.0.113.10', 'http://dual.test/']],
     ]) out.push(`${name} ${spawnSync(cmd, args, { encoding: 'utf8' }).stdout}`);
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'));
-    out.push(`.NET ${execFileSync('powershell', ['-NoProfile', '-Command', `$t = [Diagnostics.Stopwatch]::StartNew(); $c = New-Object Net.Sockets.TcpClient; try { $c.Connect([Net.IPAddress[]]@('2606:4700:4700::1111','203.0.113.10'), 80) } catch { $_.Exception.Message }; "$($t.ElapsedMilliseconds) ms, connected $($c.Connected)"`], { encoding: 'utf8', env }).trim()}`);
+    // Many programs try all addresses in order and wait for each to time out.
+    const [slow, ok] = await timed(async () => (await L.tcp('2606:4700:4700::1111', 80, { timeout: 25000 })) || L.tcp('203.0.113.10', 80));
+    out.push(`a program trying one after the other ${slow} ms, connected ${ok}`);
     return out.join('; ');
   }, 90000);
 

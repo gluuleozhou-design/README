@@ -3,6 +3,7 @@
 //
 //	duo-probe ping <ip> [<ip>...]      first address to answer, with latency
 //	duo-probe handshake < request      real WireGuard handshake with a server
+//	duo-probe mtu <host> [<ip>]        largest tunnel MTU the way to host allows
 //	duo-probe adapters                 network adapters, for diagnostics
 //
 // The handshake test uses the official wireguard-go implementation with a
@@ -23,6 +24,7 @@ type result struct {
 	Code     string  `json:"code,omitempty"`
 	RTT      float64 `json:"rttMs,omitempty"`
 	Target   string  `json:"target,omitempty"`
+	MTU      int     `json:"mtu,omitempty"`
 	Adapters any     `json:"adapters,omitempty"`
 }
 
@@ -40,6 +42,8 @@ func main() {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 		r = handshake(ctx, req)
+	case (len(os.Args) == 3 || len(os.Args) == 4) && os.Args[1] == "mtu":
+		r = pathMTU(os.Args[2:])
 	case len(os.Args) == 2 && os.Args[1] == "adapters":
 		r = adapters()
 	default:

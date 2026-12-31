@@ -36,6 +36,12 @@ let ipRun = 0;
 const imports = new Map(); // parsed profiles waiting for a name; the page only gets a token
 const latencies = new Map(); // id → last handshake test
 
+/** How large packets to this profile's server may be. See vpn/engine/cmd/duo-probe/mtu.go. */
+function pathMtu(config) {
+  // Cloudflare stands in for servers that ignore pings, if the user lets DUO contact it at all.
+  return probe.mtu(handshakeRequest(parseConfig(config)).host, settings.get('publicIpLookup') ? '1.1.1.1' : null);
+}
+
 // --- Pushing state to the interface ----------------------------------------
 
 const vpnView = () => ({ ...vpn.snapshot(), publicIp: ip });
@@ -330,7 +336,7 @@ app.whenReady().then(async () => {
   profiles = new ProfileStore(path.join(dir, 'servers.dat'), safeStorage);
   probe = createProbe(path.join(bin, 'duo-probe.exe'));
   helper = new HelperClient(dev && process.env.DUO_DEV_PIPE ? { pipe: process.env.DUO_DEV_PIPE } : {});
-  vpn = new ConnectionManager({ helper, profiles, settings, ping: probe.ping, log: (s) => log.write(s) });
+  vpn = new ConnectionManager({ helper, profiles, settings, ping: probe.ping, pathMtu, log: (s) => log.write(s) });
 
   settings.on('change', (keys) => {
     if (keys.includes('launchAtStartup')) applyLoginItem();

@@ -1,37 +1,85 @@
 package tunnel
 
 import (
+	"log"
+	"net"
 	"net/netip"
 
 	"github.com/tailscale/wf"
 	"golang.org/x/sys/windows"
+	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
+
+	"duo/engine/internal/policy"
 )
 
-// dnsGuard blocks plain DNS (port 53) to every server except the tunnel's own.
-// Windows otherwise asks the DNS servers of all adapters at once, which reveals
-// lookups to the local network even when all other traffic uses the VPN.
+// guard holds DUO's temporary firewall rules:
+//
+//   - Plain DNS (port 53) is blocked to every server except the tunnel's own.
+//     Windows otherwise asks the DNS servers of all adapters at once, which
+//     reveals lookups to the local network even when all other traffic uses
+//     the VPN.
+//   - IPv6 connections into a tunnel that only carries IPv4 are refused at
+//     once. They are already kept off the local network, but without this rule
+//     programs would wait for a time-out before trying IPv4.
 //
 // The rules live in a *dynamic* filtering session: Windows deletes them when
 // the session closes or this process ends for any reason, so they can never
 // outlive DUO.
-type dnsGuard struct{ s *wf.Session }
+type guard struct{ s *wf.Session }
 
-func newDNSGuard(allow []netip.Addr) (*dnsGuard, error) {
-	s, err := wf.New(&wf.Options{Name: "DUO DNS leak protection", Dynamic: true})
+func needsGuard(p policy.Plan) bool { return p.DNSGuard || p.IPv6Reject }
+
+func newGuard(p policy.Plan) (*guard, error) {
+	s, err := wf.New(&wf.Options{Name: "DUO", Dynamic: true})
 	if err != nil {
 		return nil, err
 	}
-	if err := addDNSRules(s, allow); err != nil {
-		s.Close()
-		return nil, err
+	if p.DNSGuard {
+		if err := addDNSRules(s, p.DNS); err != nil {
+			s.Close()
+			return nil, err
+		}
 	}
-	return &dnsGuard{s}, nil
+	if p.IPv6Reject {
+		// Only affects speed, so failing to add it is no reason not to connect.
+		if err := addIPv6Reject(s); err != nil {
+			log.Printf("ipv6 rule: %v", err)
+		}
+	}
+	return &guard{s}, nil
 }
 
-func (g *dnsGuard) Close() {
+func (g *guard) Close() {
 	if g != nil && g.s != nil {
 		g.s.Close()
 	}
+}
+
+func addIPv6Reject(s *wf.Session) error {
+	ifc, err := net.InterfaceByName(Name)
+	if err != nil {
+		return err
+	}
+	luid, err := winipcfg.LUIDFromIndex(uint32(ifc.Index))
+	if err != nil {
+		return err
+	}
+	sub, err := windows.GenerateGUID()
+	if err != nil {
+		return err
+	}
+	id, err := windows.GenerateGUID()
+	if err != nil {
+		return err
+	}
+	if err := s.AddSublayer(&wf.Sublayer{ID: wf.SublayerID(sub), Name: "DUO IPv6", Weight: 0xffe0}); err != nil {
+		return err
+	}
+	return s.AddRule(&wf.Rule{
+		ID: wf.RuleID(id), Name: "DUO: this VPN has no IPv6", Layer: wf.LayerALEAuthConnectV6, Sublayer: wf.SublayerID(sub), Weight: 1,
+		Conditions: []*wf.Match{{Field: wf.FieldIPLocalInterface, Op: wf.MatchTypeEqual, Value: uint64(luid)}},
+		Action:     wf.ActionBlock,
+	})
 }
 
 func addDNSRules(s *wf.Session, allow []netip.Addr) error {

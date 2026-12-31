@@ -40,11 +40,15 @@ func TestParseUp(t *testing.T) {
 		"config": strings.Repeat("x", MaxConfig+1),
 		"dns":    []string{"1.1.1.1; calc"},
 		"script": "calc.exe",
+		"mtu":    1500,
 	}
 	for k, v := range bad {
 		if _, err := ParseUp(enc(k, v)); err == nil {
 			t.Errorf("accepted bad %s", k)
 		}
+	}
+	if p, err := ParseUp(enc("mtu", 1360)); err != nil || p.MTU != 1360 {
+		t.Error("mtu", p.MTU, err)
 	}
 	for _, d := range []string{"127.0.0.1", "0.0.0.0", "224.0.0.1", "fe80::1%eth0", "localhost"} {
 		if _, err := ParseUp(enc("dns", []string{d})); err == nil {

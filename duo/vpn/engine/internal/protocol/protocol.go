@@ -31,6 +31,13 @@ func Errorf(code, format string, args ...any) *Error {
 	return &Error{Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
+// Limits for the tunnel MTU: IPv6 needs 1280, and 1420 is WireGuard's own
+// default, which servers and their networks are set up for.
+const (
+	MinMTU = 1280
+	MaxMTU = 1420
+)
+
 type Request struct {
 	ID     uint32          `json:"id"`
 	Method string          `json:"method"`
@@ -51,6 +58,9 @@ type UpParams struct {
 	KillSwitch  bool     `json:"killSwitch"`
 	ProtectIPv6 bool     `json:"protectIpv6"`
 	DNS         []string `json:"dns,omitempty"`
+	// MTU is the largest packet the network to the server can carry inside
+	// the tunnel, as measured by the app. 0 means unknown.
+	MTU int `json:"mtu,omitempty"`
 
 	ParsedDNS []netip.Addr `json:"-"`
 }
@@ -89,6 +99,9 @@ func ParseUp(raw json.RawMessage) (UpParams, *Error) {
 	}
 	if len(p.Config) == 0 || len(p.Config) > MaxConfig {
 		return p, Errorf("invalid_config", "the configuration is empty or too large")
+	}
+	if p.MTU != 0 && (p.MTU < MinMTU || p.MTU > MaxMTU) {
+		return p, Errorf("bad_request", "invalid MTU")
 	}
 	if len(p.DNS) > 4 {
 		return p, Errorf("bad_request", "too many DNS servers")

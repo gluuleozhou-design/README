@@ -137,3 +137,22 @@ func TestProbeTargets(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestIPv6IsRefusedAtOnceOnlyWhenNoneCanWork(t *testing.T) {
+	for _, kill := range []bool{false, true} {
+		p, err := Build(fullV4(), Options{ProtectIPv6: true, KillSwitch: kill})
+		if err != nil || !p.IPv6Sinkhole || !p.IPv6Reject {
+			t.Fatalf("kill=%v: %+v %v", kill, p, err)
+		}
+	}
+	private := fullV4()
+	private.Peers[0] = px("0.0.0.0/0", "fd12::/64")
+	if p, _ := Build(private, Options{ProtectIPv6: true}); !p.IPv6Sinkhole || p.IPv6Reject {
+		t.Fatalf("the profile's own IPv6 network must keep working: %+v", p)
+	}
+	dual := fullV4()
+	dual.Peers[0] = px("0.0.0.0/0", "::/0")
+	if p, _ := Build(dual, Options{ProtectIPv6: true}); p.IPv6Reject {
+		t.Fatalf("this server carries IPv6: %+v", p)
+	}
+}

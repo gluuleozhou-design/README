@@ -31,6 +31,11 @@ function createProbe(exe) {
       const r = await run(['ping', ...targets], null, 4000);
       return r.ok ? { target: r.target, rttMs: r.rttMs } : null;
     },
+    /** Largest tunnel MTU that reaches `host` in one piece, or null if nothing answers. */
+    async mtu(host, fallback) {
+      const r = await run(['mtu', host, ...(fallback ? [fallback] : [])], null, 2000);
+      return r.ok ? r.mtu : null;
+    },
     /** A real WireGuard handshake. Keys travel over stdin, never on the command line. */
     handshake: (request) => run(['handshake'], JSON.stringify(request), 12000),
     async adapters() {

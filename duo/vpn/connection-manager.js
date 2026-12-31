@@ -3,7 +3,7 @@ const { EventEmitter } = require('node:events');
 const { VpnError, describe } = require('./errors');
 
 const TIMING = {
-  poll: 300,          // while waiting for the first handshake
+  poll: 100,          // while waiting for the first handshake
   tick: 1000,         // statistics while the window is visible
   tickHidden: 5000,   // health check while it is not
   latency: 15000,
@@ -27,12 +27,14 @@ const TIMING = {
  * Emits 'state' (snapshot), 'connected' (id), 'ended' (session).
  */
 class ConnectionManager extends EventEmitter {
-  constructor({ helper, profiles, settings, ping, log = () => {}, timing = {} }) {
+  constructor({ helper, profiles, settings, ping, pathMtu, log = () => {}, timing = {} }) {
     super();
     this.helper = helper;
     this.profiles = profiles;
     this.settings = settings;
     this.ping = ping;
+    this.pathMtu = pathMtu;
+    this.mtu = 0; // largest packet size measured on this network, 0 = unknown
     this.log = log;
     this.t = { ...TIMING, ...timing };
     this.visible = true;
@@ -95,13 +97,14 @@ class ConnectionManager extends EventEmitter {
 
   async connect(id) {
     const gen = ++this.gen;
+    const inTunnel = this.status?.state === 'running';
     this.#interrupt();
     this.#endSession('switched');
     this.#reset('connecting');
     this.#set({ profileId: id, phase: 'service' });
     try {
       const { config } = this.#load(id);
-      await this.#bringUp(gen, id, config);
+      await this.#bringUp(gen, id, config, inTunnel);
     } catch (e) {
       if (gen !== this.gen) return;
       this.log(`connect failed: ${e.code ?? 'error'} ${e.message}`);
@@ -186,8 +189,12 @@ class ConnectionManager extends EventEmitter {
     return { config: this.profiles.secret(id) };
   }
 
-  async #bringUp(gen, id, config) {
+  async #bringUp(gen, id, config, inTunnel = false) {
+    // Measured while the service starts. Not when switching servers: the
+    // packets would go through the old tunnel and give the wrong answer.
+    const measure = inTunnel ? null : this.#measureMtu(config);
     await this.helper.ensure();
+    await measure;
     if (gen !== this.gen) throw new VpnError('cancelled');
     this.#set({ phase: 'tunnel' });
     const s = this.settings;
@@ -197,10 +204,19 @@ class ConnectionManager extends EventEmitter {
       killSwitch: s.get('killSwitch'),
       protectIpv6: s.get('ipv6Mode') === 'protect',
       dns: s.get('dnsMode') === 'custom' ? s.get('customDns') : [],
+      mtu: this.mtu,
     }, 60000);
     if (gen !== this.gen) throw new VpnError('cancelled');
     this.#set({ phase: 'handshake' });
     await this.#awaitHandshake(gen, 0);
+  }
+
+  async #measureMtu(config) {
+    try {
+      this.mtu = (await this.pathMtu?.(config)) ?? 0;
+    } catch {
+      this.mtu = 0;
+    }
   }
 
   async #awaitHandshake(gen, newerThan) {

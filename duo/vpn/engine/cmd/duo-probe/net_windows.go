@@ -20,7 +20,6 @@ var (
 	icmpSendEcho     = iphlpapi.NewProc("IcmpSendEcho")
 	icmp6SendEcho2   = iphlpapi.NewProc("Icmp6SendEcho2")
 	errNoReply       = errors.New("no reply")
-	payload          = []byte("DUO latency test")
 	invalidHandle    = ^uintptr(0)
 	icmpReplyStatus4 = uintptr(4)  // ICMP_ECHO_REPLY.Status
 	icmpReplyStatus6 = uintptr(28) // ICMPV6_ECHO_REPLY.Status, after the packed 26-byte address and padding
@@ -34,6 +33,19 @@ type ipOption struct {
 // ping sends one ICMP echo through the Windows ICMP API, which needs no
 // administrator rights and no parsing of localised ping.exe output.
 func ping(ip netip.Addr, timeout time.Duration) (time.Duration, error) {
+	return echo(ip, []byte("DUO latency test"), 0, timeout)
+}
+
+const dontFragment = 2 // IP_FLAG_DF
+
+// fits reports whether an IPv4 packet of size bytes reaches ip in one piece.
+func fits(ip netip.Addr, size int, timeout time.Duration) bool {
+	const headers = 20 + 8 // IPv4 and ICMP
+	_, err := echo(ip, make([]byte, size-headers), dontFragment, timeout)
+	return err == nil
+}
+
+func echo(ip netip.Addr, payload []byte, flags uint8, timeout time.Duration) (time.Duration, error) {
 	create := icmpCreateFile
 	if ip.Is6() {
 		create = icmp6CreateFile
@@ -44,8 +56,8 @@ func ping(ip netip.Addr, timeout time.Duration) (time.Duration, error) {
 	}
 	defer icmpCloseHandle.Call(h)
 
-	opt := &ipOption{TTL: 128}
-	reply := make([]byte, 512)
+	opt := &ipOption{TTL: 128, Flags: flags}
+	reply := make([]byte, 512+len(payload))
 	var pin runtime.Pinner
 	defer pin.Unpin()
 	pin.Pin(&reply[0])

@@ -63,6 +63,9 @@ type Plan struct {
 	DNSGuard     bool `json:"dnsGuard"`
 	IPv6Sinkhole bool `json:"ipv6Sinkhole"`
 	CarriesIPv6  bool `json:"carriesIpv6"`
+	// IPv6Reject: nothing on IPv6 can work through this tunnel, so programs
+	// should be told at once instead of waiting for a time-out.
+	IPv6Reject bool `json:"ipv6Reject"`
 }
 
 // Build computes the plan.
@@ -101,6 +104,9 @@ func Build(t Tunnel, o Options) (Plan, error) {
 	if p.FullTunnel && full6 < 0 && o.ProtectIPv6 {
 		full6 = full4
 		p.IPv6Sinkhole = true
+		p.IPv6Reject = !slices.ContainsFunc(p.Peers, func(peer []netip.Prefix) bool {
+			return slices.ContainsFunc(peer, func(a netip.Prefix) bool { return a.Addr().Is6() })
+		})
 		if !slices.ContainsFunc(p.Addresses, func(a netip.Prefix) bool { return a.Addr().Is6() }) {
 			p.Addresses = append(p.Addresses, sinkholeV6)
 		}

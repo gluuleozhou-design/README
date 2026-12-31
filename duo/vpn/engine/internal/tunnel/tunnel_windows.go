@@ -99,7 +99,7 @@ type Engine struct {
 	state  State
 	sess   *session
 	err    *protocol.Error
-	guard  *dnsGuard
+	guard  *guard
 	cancel context.CancelFunc // aborts an Up in progress
 
 	wgMu sync.Mutex
@@ -181,8 +181,8 @@ func (e *Engine) Up(ctx context.Context, p protocol.UpParams) *protocol.Error {
 		return fail(protocol.Errorf("engine_failed", "could not store the tunnel configuration"))
 	}
 	e.saveSession()
-	log.Printf("starting tunnel (full=%v killSwitch=%v dnsGuard=%v ipv6Sinkhole=%v)",
-		plan.FullTunnel, plan.KillSwitch, plan.DNSGuard, plan.IPv6Sinkhole)
+	log.Printf("starting tunnel (full=%v killSwitch=%v dnsGuard=%v ipv6Sinkhole=%v mtu=%d)",
+		plan.FullTunnel, plan.KillSwitch, plan.DNSGuard, plan.IPv6Sinkhole, cfg.Interface.MTU)
 
 	if _, err := e.run(ctx, "/installtunnelservice", e.configPath()); err != nil {
 		return fail(protocol.Errorf("engine_failed", "WireGuard could not install the tunnel service: %v", err))
@@ -195,10 +195,10 @@ func (e *Engine) Up(ctx context.Context, p protocol.UpParams) *protocol.Error {
 	if perr := waitRunning(ctx); perr != nil {
 		return fail(perr)
 	}
-	if plan.DNSGuard {
-		g, err := newDNSGuard(plan.DNS)
+	if needsGuard(plan) {
+		g, err := newGuard(plan)
 		if err != nil {
-			log.Printf("dns guard: %v", err)
+			log.Printf("guard: %v", err)
 			return fail(protocol.Errorf("firewall_failed", "could not enable DNS leak protection"))
 		}
 		e.mu.Lock()
@@ -282,10 +282,10 @@ func (e *Engine) Adopt() bool {
 			e.mu.Lock()
 			e.sess, e.state = &s, Running
 			e.mu.Unlock()
-			if s.Plan.DNSGuard {
-				g, err := newDNSGuard(s.Plan.DNS)
+			if needsGuard(s.Plan) {
+				g, err := newGuard(s.Plan)
 				if err != nil {
-					log.Printf("dns guard: %v", err)
+					log.Printf("guard: %v", err)
 				}
 				e.mu.Lock()
 				e.guard = g
@@ -453,6 +453,12 @@ func buildConfig(p protocol.UpParams) (*conf.Config, policy.Plan, *protocol.Erro
 	cfg.Interface.DNS = plan.DNS
 	for i := range cfg.Peers {
 		cfg.Peers[i].AllowedIPs = plan.Peers[i]
+	}
+	// Packets that are too big for the network to the server get split up or
+	// lost, which is slow. At the default size WireGuard's own choice is fine,
+	// and it keeps following the network adapter.
+	if m := uint16(p.MTU); m != 0 && (m < cfg.Interface.MTU || cfg.Interface.MTU == 0 && m < protocol.MaxMTU) {
+		cfg.Interface.MTU = m
 	}
 	return cfg, plan, nil
 }
