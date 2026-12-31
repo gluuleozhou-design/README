@@ -76,6 +76,18 @@ def flat(c):
     return im
 
 
+def lawn(c):
+    """The top of grass. In a theme with a trim, the grid lines carry it."""
+    im, d = canvas(c)
+    if theme().trim:
+        line = mix(c, *theme().trim)
+        d.line([(0, 0), (S - 1, 0)], fill=line)
+        d.line([(0, 0), (0, S - 1)], fill=line)
+    else:
+        edge(d, c)
+    return im
+
+
 def brick(c):
     im, d = canvas(c)
     m = groove(c, 0.055)
@@ -248,9 +260,10 @@ def blades(c, height=8, seed=3):
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     rng = np.random.default_rng(seed)
+    tip = mix(c, *(theme().trim or (ICE, 0.35)))
     for x in range(3, S - 3, 4):
         h = int(rng.integers(height // 2, height))
-        d.rectangle([x, S - h, x + 1, S - 1], fill=mix(c, ICE, 0.35))
+        d.rectangle([x, S - h, x + 1, S - 1], fill=tip)
         d.rectangle([x, S - max(1, h // 2), x + 1, S - 1], fill=c)
     return im
 
@@ -302,42 +315,14 @@ def tinted(name):
 
 
 def fresh(colormap, turn):
-    """Biome greens turned a little toward blue-green and made richer. A theme with its own ground gets pale ones."""
+    """Biome greens turned a little toward blue-green and made richer, then softened if the theme wants that."""
     a = np.asarray(colormap.convert("RGBA"))
     x = lab(a[..., :3])
-    if theme().grass:
-        x[..., 0] = 0.95 + 0.15 * (x[..., 0] - x[..., 0].max())
-        x[..., 1:] = x[..., 1:] * 0.08 + lab(np.array(theme().leaves, float))[1:]
-    else:
-        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-        x[..., 1:] = x[..., 1:] @ np.array(((c, s), (-s, c))) * 1.06
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    x[..., 1:] = x[..., 1:] @ np.array(((c, s), (-s, c))) * 1.06
+    if theme().plants:
+        x += theme().plants * (lab(np.array(theme().cream, float)) - x)
     return Image.fromarray(np.dstack([from_lab(x).round().astype("uint8"), a[..., 3]]), "RGBA")
-
-
-def own_ground(v, dirt):
-    """Grass and leaves in the theme's color. The game would multiply a biome green into them, and in swamps, badlands
-    and on spruce and birch that green is in its code. These models leave that step out, so the color is the same everywhere."""
-    grass, leaves = theme().grass, theme().leaves
-    if not grass:
-        return {}
-    at = "textures/block/{}.png".format
-    out = {at("grass_block_top"): flat(grass), at("grass_block_side"): side(grass, dirt),
-           "models/block/grass_block.json": {"parent": "block/cube_bottom_top", "textures": {
-               "particle": "block/dirt", "bottom": "block/dirt", "top": "block/grass_block_top",
-               "side": "block/grass_block_side"}}}
-    for n in v.names("models/block/"):
-        model = v.json(n)
-        if model.get("parent", "").removeprefix("minecraft:") == "block/leaves":
-            name = model["textures"]["all"].split("/")[-1]
-            if tinted(name):
-                out[n] = {**model, "parent": "block/cube_all"}
-                darker = {"spruce_leaves": 0.07, "dark_oak_leaves": 0.05, "birch_leaves": -0.04}.get(name, 0)
-                out[at(name)] = leaf(shade(leaves, -darker))
-    vine = v.json("items/vine.json")
-    r, g, b = leaves
-    vine["model"]["tints"] = [{"type": "minecraft:constant", "value": (r << 16 | g << 8 | b) - (1 << 24)}]
-    out["items/vine.json"] = vine
-    return out
 
 
 # Drawn in pvp.py
@@ -405,7 +390,7 @@ def build(v):
 
     # Ground sides. The grass cap is a gray overlay that the game colors by biome, like the top.
     dirt, grass = own("dirt"), shade(own("grass_block_top"), 0.06)
-    put("grass_block_top", flat(grass))
+    put("grass_block_top", lawn(grass))
     put("grass_block_side", flat(dirt))
     overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     overlay.paste((*grass, 255), (0, 0, S, 8))
@@ -427,7 +412,6 @@ def build(v):
         put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
     for n in v.names("textures/colormap/"):
         out[n] = fresh(v.image(n), 11 if n.endswith("/grass.png") else 6)
-    out |= own_ground(v, own("dirt"))
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):

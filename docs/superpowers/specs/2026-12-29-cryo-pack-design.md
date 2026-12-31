@@ -13,7 +13,13 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the purple world (newest, these win over everything below)
+## Changes after the purplish white world (newest, these win over everything below)
+- Lavender only: still too much tint, so the real colors come first again. Blocks get 20% purplish white (was 34%), biome greens 28%.
+- Grass is green again. More lavender in it only makes gray, so its grid lines and grass tips carry the color instead.
+  Those lines are about as bright as the grass: brighter ones turn into a visible grid.
+- The models that made grass and leaves independent of the biome are gone again, they are not needed for green.
+
+## Changes after the purple world
 - Crystal: the core of the model is a third wire cube, 2 px lines instead of 3, gradient running the other way. Still nothing solid.
 - Lavender only: full purple was far too much. Blocks are mixed about a third with purplish white instead (232, 225, 245).
   Dark blocks get less, strong colors almost none, and browns keep their warmth.
