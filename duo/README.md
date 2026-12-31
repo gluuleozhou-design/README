@@ -36,9 +36,10 @@ npm start         # runs the interface from source; connecting needs the install
 | `npm test` | Profile parsing, storage, connection state machine, network checks, IPC rules |
 | `go test ./...` in `vpn/engine` | Routing, DNS and kill switch policy, helper protocol |
 | `tests/e2e/engine.e2e.js` | The real service, WireGuard driver and firewall on Windows, against a live WireGuard server |
+| `tests/e2e/speed.e2e.js` | Time to connect, website lookups, throughput, IPv6 and small-packet networks, on Windows |
 | `tests/e2e/app.e2e.js` | `DUO-Setup.exe` itself: install, drive the app's window, measure traffic, update, uninstall |
 
-The end-to-end tests change network settings and must run as administrator on a machine you can spare. GitHub Actions runs all four on every push (`.github/workflows/duo.yml`) and keeps the installer and screenshots as artifacts.
+The end-to-end tests change network settings and must run as administrator on a machine you can spare. GitHub Actions runs all five on every push (`.github/workflows/duo.yml`) and keeps the installer and screenshots as artifacts.
 
 ## Layout
 
