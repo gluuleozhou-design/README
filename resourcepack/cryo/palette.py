@@ -103,7 +103,7 @@ def from_lab(x):
 
 
 def grade(rgb, cool=COOL):
-    """The pack's color rule, for one color or a whole array.
+    """The pack's color rule, for one color or a whole array. Themes set how strong it is.
 
     Dull colors get richer, strong ones stay as they are. Blue goes into the grays, which have no color of their own;
     a brown or a red would only turn muddy from it."""
@@ -111,7 +111,8 @@ def grade(rgb, cool=COOL):
     ab = x[..., 1:]
     chroma = np.hypot(ab[..., 0], ab[..., 1])[..., None]
     gray = np.exp(-(chroma / 0.045) ** 2)
-    blue = cool * (gray + 0.12 * (1 - gray))
+    rest = _now.wash * np.exp(-(chroma / _now.fade) ** 4)
+    blue = cool * _now.gray * (gray + rest * (1 - gray))
     ab = ab * (1 + 0.2 * np.exp(-(chroma / 0.16) ** 2)) + accent() * blue
     light = np.minimum(x[..., :1], 1 - 1.5 * blue)  # pure white has no room for any color
     out = from_lab(np.concatenate([light, ab], -1))

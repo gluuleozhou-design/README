@@ -98,14 +98,15 @@ def test_obsidian_is_dark_and_crying_obsidian_is_obvious(out):
     assert 0.06 < purple.mean() < 0.5
 
 
-def test_anchor_is_simple_flat_pixel_art(out):
-    """The user found the shaded, checkered one too bulky and detailed next to the flat blocks."""
+def test_anchor_has_a_little_detail_but_stays_calm(out):
+    """Shaded and checkered was too bulky, fully flat was too barren. So: a faint engraving, no strong contrast."""
     for n in ("side0", "side1", "top", "top_off", "bottom"):
         a = tex(out, f"block/respawn_anchor_{n}")
         assert a.shape[1] == 16, n
     side = tex(out, "block/respawn_anchor_side0")[..., :3]
-    assert len(np.unique(side.reshape(-1, 3), axis=0)) <= 5
-    assert (side[9:13, 1:15] == side[9, 1]).all()  # one calm surface under the V
+    face = side[7:13, 1:15].reshape(-1, 3)  # under the V
+    assert 3 <= len(np.unique(face, axis=0)) <= 5
+    assert np.ptp(lab(face)[:, 0]) < 0.14
     assert (side == side[:, ::-1]).all()
 
 
@@ -124,7 +125,8 @@ def test_anchor_ring_is_black_or_lit_and_one_charge_is_enough(out):
     for s in on[1:]:
         assert (s == on[0]).all()
     ring = (off != on[0]).any(-1)
-    assert 0.15 < ring.mean() < 0.33  # a V, not a slab
+    assert 0.1 < ring.mean() < 0.2  # a small V under a thin band
+    assert not ring[6:13].any()  # it ends in the upper third
     assert ring[2].all() and not ring[:2].any()  # goes all the way around the block, under a slim rim
     assert off[ring].max() < 25
     lit = on[0][ring]

@@ -13,7 +13,15 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the lavender version (newest, these win over everything below)
+## Changes after the new sounds (newest, these win over everything below)
+- Anchor: the V is 6 px wide and 4 rows deep including its band (was 12 and 6). Two faint engraved chevrons and a few specks return
+  on the face. Five close shades there, so it stays calm.
+- Lavender only: the block tint is 3.8 times stronger and reaches browns and sand too, but fades out on strong colors.
+- Lavender only: grass and leaves are purple. A light purple tint over green only makes gray, so 80% of the green goes.
+  Spruce and birch have a green fixed in the game's code, so their textures make up for it. Leaf icons get matching colors.
+- Known limit: swamp, badlands, cherry grove and dark forest greens are in the game's code and stay greener.
+
+## Changes after the lavender version
 - Anchor: flat faces, 2 px rim, smaller feet, five shades in all. Same V ring and swirl.
 - Sounds start from the game's own recordings instead of synthesized bells and choir, and must stay recognizable: a test checks that
   each is closest to its own original. The twist is tuned amethyst, about 10 dB under the hit and in front only in the tail.

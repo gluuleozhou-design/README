@@ -40,28 +40,29 @@ def crying_obsidian():
 # 16x16 pixel art, as flat as the other blocks. '*' is the charge ring with its feet: black when empty, lit from the first charge on, since one
 # charge is all it takes to detonate. The other letters are shades, light to dark.
 
-SHADES = {"b": (53, 68, 102), "d": (28, 37, 58), "e": (20, 27, 43), "f": (14, 19, 31), "u": (71, 87, 116)}
+SHADES = {"a": (68, 88, 128), "b": (53, 68, 102), "c": (38, 50, 77), "d": (28, 37, 58), "m": (31, 41, 65), "e": (20, 27, 43),
+          "f": (14, 19, 31), "u": (71, 87, 116)}
 EMPTY = (6, 9, 17)
 ANCHOR_SIDE = """
-bbbbbbbbbbbbbbbb
-dddddddddddddddd
+abbbbabbbbabbbba
+dddcddddddddcddd
 ****************
-uu************uu
-euu**********uue
-eeuu********uuee
-eeeuu******uueee
-eeeeuu****uueeee
-eeeeeuuuuuueeeee
-eeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeee
-ueeeeeeeeeeeeeeu
-*ueeeeeeeeeeeeu*
-**ueeeeeeeeeeu**
+uuuuu******uuuuu
+feeeuu****uueeef
+emeeeuu**uueeeme
+eemeeeuuuueeemee
+eeemeeeeeeeemeee
+feeemeeeeeemeeef
+eeeeemeeeemeeeee
+eefeeemccmeeefee
+eeeeeeeffeeeeeee
+eeeefeeeeeefeeee
+ueeeeeeffeeeeeeu
+*ueemeeeeeemeeu*
+**ueefeeeefeeu**
 """
 ANCHOR_FRAME = """
-bbbbbbbbbbbbbbbb
+abbbbabbbbabbbba
 bddddddddddddddb
 bd............db
 bd............db
@@ -100,7 +101,7 @@ dddddddddddddddd
 
 def ring_light(y):
     """Brightest along the band, easing toward the bottom of the V and of the feet."""
-    k = (y - 2) / 5 if y < 10 else (y - 11) / 4
+    k = (y - 2) / 4 if y < 10 else (y - 11) / 4
     return tuple(round(a + (b - a) * k) for a, b in zip((212, 240, 255), (94, 168, 255)))
 
 
