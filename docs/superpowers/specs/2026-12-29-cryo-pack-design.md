@@ -13,7 +13,14 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the purplish white world (newest, these win over everything below)
+## Changes after the light haze (newest, these win over everything below)
+- Lavender only: grass is white lavender (195, 186, 215), lighter and whiter than two rounds ago. Its models have no tint index, so it is
+  the same in every biome. All other blocks and the trees stay as in the round before.
+- Menu picture, both colors: a rendered 3D crystal bursting with light over obsidian (`cryo/icon.py`). 128 px, because the menu
+  scales it without smoothing. The old lavender picture had a blue crystal by mistake.
+- Tall grass and large fern had empty inventory icons in both colors. They show the lower half now.
+
+## Changes after the purplish white world
 - Lavender only: still too much tint, so the real colors come first again. Blocks get 20% purplish white (was 34%), biome greens 28%.
 - Grass is green again. More lavender in it only makes gray, so its grid lines and grass tips carry the color instead.
   Those lines are about as bright as the grass: brighter ones turn into a visible grid.

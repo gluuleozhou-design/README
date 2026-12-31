@@ -14,7 +14,7 @@ It comes in two colors with the same designs and sounds: **Cryo** (ice blue, abo
 3. Move Cryo to the right-hand side, at the top, then click Done.
 
 ## What it changes
-The colors below are for the blue version. In Cryo Lavender, everything described as blue is lavender, and the world has a light lavender haze: stone leans lavender, wood, dirt and sand are a little softer, and grass stays green with thin lavender lines and tips.
+The colors below are for the blue version. In Cryo Lavender, everything described as blue is lavender, and the world has a light lavender haze: grass is white lavender in every biome, stone leans lavender, wood, dirt and sand are a little softer, and trees stay green.
 
 - **Blocks:** every block in the game is covered, including chests, beds, shulker boxes, doors and signs. Each keeps its own color, a little richer, drawn flat and simple. Blue is only a hint on gray blocks, and strong in the thin lines between bricks and tiles. Glowstone glows icy blue. Low grass.
 - **Crystals:** three glowing wire cubes inside each other, with no solid center, in a gradient from white ice to blue. The hotbar icon is the vanilla one in the same colors. Obsidian is near-black with a soft edge, crying obsidian has purple streaks.

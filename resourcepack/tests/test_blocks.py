@@ -119,3 +119,10 @@ def test_glowstone_is_bright_blue_and_not_mistaken_for_sea_lantern(out):
     mean = g.reshape(-1, 3).mean(0)
     assert mean[2] > mean[0] + 50 and mean[2] > 220
     assert np.abs(g[0] - s[0]).mean(0).max() > 50
+
+
+def test_icons_of_tall_plants_are_not_empty(out):
+    """The upper half of tall grass is blank, and vanilla uses that half as the icon."""
+    for n in ("tall_grass", "large_fern"):
+        texture = out[f"models/item/{n}.json"]["textures"]["layer0"].removeprefix("minecraft:")
+        assert np.asarray(out[f"textures/{texture}.png"])[..., 3].any(), n

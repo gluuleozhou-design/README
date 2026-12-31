@@ -29,7 +29,9 @@ def colors(a):
 
 def test_same_files_and_only_images_and_the_screen_tint_differ(both):
     ice, lav = both
-    assert set(ice) == set(lav)
+    extra = {n.split("minecraft/")[1] for n in set(lav) - set(ice)}  # grass that skips the biome color
+    assert not set(ice) - set(lav) and "models/block/grass_block.json" in extra
+    assert all(n.startswith(("models/block/", "items/")) and ("grass" in n or "fern" in n) for n in extra)
     other = {n for n in ice if not isinstance(ice[n], Image.Image) and ice[n] != lav[n]}
     assert other == {"assets/minecraft/shaders/core/lightmap.fsh", "pack.mcmeta"}
 
@@ -83,19 +85,38 @@ def test_dark_blocks_stay_dark(both):
         assert colors(tex(both[1], f"block/{n}"))[:, 0].mean() < 0.35, n
 
 
-def test_grass_is_still_green_with_lavender_lines(both):
-    """A purple tint over green only makes gray, so the green stays and the grid lines carry the color."""
-    def look(files, pixel, at):
-        t = tex(files, "block/grass_block_top")[pixel][:3] * tex(files, "colormap/grass")[at[1], at[0], :3] / 255
-        return lab(t[None])[0]
+def test_grass_is_white_lavender_in_every_biome(v, both):
+    """The game multiplies the biome's green into any face with a tint index, so grass must not have one."""
+    L, chroma, hue = polar(colors(tex(both[1], "block/grass_block_top")).mean(0))
+    assert 0.76 < L < 0.84  # nearly white, but it neither glares nor hides the white lines of a crystal
+    assert 0.025 < chroma < 0.05 and 285 < hue < 325
+    at = "assets/minecraft/{}.json".format
+    for n in ("grass_block", "short_grass", "fern", "tall_grass_bottom", "large_fern_bottom"):
+        parent = both[1][at(f"models/block/{n}")]["parent"].removeprefix("minecraft:")
+        assert "tintindex" not in v.read(f"models/{parent}.json").decode(), n
+        t = colors(tex(both[1], "block/" + ("grass_block_top" if n == "grass_block" else n))).mean(0)
+        assert polar(t)[0] > 0.7 and polar(t)[1] > 0.02, n
+    for n in ("short_grass", "fern", "tall_grass", "large_fern"):
+        assert "tints" not in both[1][at(f"items/{n}")]["model"], n
 
-    for at in ((50, 173), (76, 112), (191, 203)):  # plains, forest, taiga
-        ice, face, line = look(both[0], (9, 9), at), look(both[1], (9, 9), at), look(both[1], (0, 9), at)
-        assert face[1] < -0.02 and np.hypot(*face[1:]) < 0.85 * np.hypot(*ice[1:])
-        assert 0 < face[0] - ice[0] < 0.12
-        toward = np.array(LAVENDER.accent)
-        assert (line[1:] - face[1:]) @ toward > 0.015  # clearly less green
-        assert abs(line[0] - face[0]) < 0.07  # but not a bright grid
+
+def test_trees_stay_green(both):
+    for files in both:
+        r, g, b = tex(files, "colormap/foliage")[173, 50, :3]
+        assert g > r + 20 and g > b + 20
+
+
+def test_pack_icon(both):
+    """A glowing crystal on a dark background, in the color of the pack. The lavender one used to show a blue crystal."""
+    for files, low, high in zip(both, (240, 285), (275, 320)):
+        im = files["pack.png"].convert("RGB")
+        a = np.asarray(im).astype(float)
+        assert im.size == (128, 128) and a.max() > 250
+        assert a[45:60, 58:72].mean() > 200 and a[-8:, :8].mean() < 40  # bright heart, dark corners
+        x = lab(a.reshape(-1, 3))
+        x = x[np.hypot(x[:, 1], x[:, 2]) > 0.05]
+        hue = np.degrees(np.arctan2(x[:, 2], x[:, 1])) % 360
+        assert len(x) > 4000 and np.mean((hue > low) & (hue < high)) > 0.9
 
 
 def test_stone_leans_lavender_with_clear_lines(both):

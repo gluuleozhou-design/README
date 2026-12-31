@@ -76,18 +76,6 @@ def flat(c):
     return im
 
 
-def lawn(c):
-    """The top of grass. In a theme with a trim, the grid lines carry it."""
-    im, d = canvas(c)
-    if theme().trim:
-        line = mix(c, *theme().trim)
-        d.line([(0, 0), (S - 1, 0)], fill=line)
-        d.line([(0, 0), (0, S - 1)], fill=line)
-    else:
-        edge(d, c)
-    return im
-
-
 def brick(c):
     im, d = canvas(c)
     m = groove(c, 0.055)
@@ -255,15 +243,14 @@ def side(top, body, depth=7):
     return im
 
 
-def blades(c, height=8, seed=3):
+def blades(c, height=8, seed=3, tip=None):
     """A low tuft along the bottom edge."""
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     rng = np.random.default_rng(seed)
-    tip = mix(c, *(theme().trim or (ICE, 0.35)))
     for x in range(3, S - 3, 4):
         h = int(rng.integers(height // 2, height))
-        d.rectangle([x, S - h, x + 1, S - 1], fill=tip)
+        d.rectangle([x, S - h, x + 1, S - 1], fill=tip or mix(c, ICE, 0.35))
         d.rectangle([x, S - max(1, h // 2), x + 1, S - 1], fill=c)
     return im
 
@@ -325,6 +312,28 @@ def fresh(colormap, turn):
     return Image.fromarray(np.dstack([from_lab(x).round().astype("uint8"), a[..., 3]]), "RGBA")
 
 
+def pale_grass(v, dirt):
+    """Grass in the theme's own color. The game multiplies the green of the biome into it, and purple times green is gray.
+    These models and icons leave that step out, so it is also the same in biomes with a green of their own in the game's code."""
+    grass = theme().grass
+    if not grass:
+        return {}
+    at = "textures/block/{}.png".format
+    out = {at("grass_block_top"): flat(grass), at("grass_block_side"): side(grass, dirt),
+           "models/block/grass_block.json": {"parent": "block/cube_bottom_top", "textures": {
+               "particle": "block/dirt", "bottom": "block/dirt", "top": "block/grass_block_top",
+               "side": "block/grass_block_side"}}}
+    for i, n in enumerate(TUFTS):
+        out[at(n)] = blades(shade(grass, -0.07), seed=3 + i, tip=shade(grass, 0.05))
+    for n in (*TUFTS, "tall_grass_top", "large_fern_top"):
+        out[f"models/block/{n}.json"] = {**v.json(f"models/block/{n}.json"), "parent": "block/cross"}
+    for n in ("short_grass", "tall_grass", "fern", "large_fern"):
+        out[f"items/{n}.json"] = item = v.json(f"items/{n}.json")
+        del item["model"]["tints"]
+    return out
+
+
+TUFTS = ("short_grass", "fern", "tall_grass_bottom", "large_fern_bottom")
 # Drawn in pvp.py
 ELSEWHERE = {"obsidian", "crying_obsidian", "fire_0", "fire_1", "soul_fire_0", "soul_fire_1", "respawn_anchor_bottom",
              "respawn_anchor_top", "respawn_anchor_top_off", *(f"respawn_anchor_side{i}" for i in range(5))}
@@ -390,7 +399,7 @@ def build(v):
 
     # Ground sides. The grass cap is a gray overlay that the game colors by biome, like the top.
     dirt, grass = own("dirt"), shade(own("grass_block_top"), 0.06)
-    put("grass_block_top", lawn(grass))
+    put("grass_block_top", flat(grass))
     put("grass_block_side", flat(dirt))
     overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     overlay.paste((*grass, 255), (0, 0, S, 8))
@@ -406,12 +415,17 @@ def build(v):
         if path.endswith("_leaves.png"):
             n = path[len("textures/block/"):-4]
             put(n, leaf(own(n)))
-    for i, n in enumerate(("short_grass", "fern", "tall_grass_bottom", "large_fern_bottom")):
+    for i, n in enumerate(TUFTS):
         put(n, blades(own(n), seed=3 + i))
     for n in ("tall_grass_top", "large_fern_top"):
         put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
+    for n in ("tall_grass", "large_fern"):  # their icons show the upper half, which is empty now
+        item = v.json(f"models/item/{n}.json")
+        item["textures"]["layer0"] = f"minecraft:block/{n}_bottom"
+        out[f"models/item/{n}.json"] = item
     for n in v.names("textures/colormap/"):
         out[n] = fresh(v.image(n), 11 if n.endswith("/grass.png") else 6)
+    out |= pale_grass(v, own("dirt"))
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):

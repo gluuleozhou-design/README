@@ -6,10 +6,10 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from . import blocks, models, pvp, sounds
-from .palette import ICE, mix, theme as current, themed
+from . import blocks, icon, models, pvp, sounds
+from .palette import theme as current, themed
 from .themes import ICE as ICE_THEME
 from .vanilla import Vanilla
 
@@ -43,23 +43,6 @@ def patched(v, shader, before, extra):
     if src.count(before) != 1:
         raise ValueError(f"{v.version}: {shader} layout changed")
     return src.replace(before, extra + before)
-
-
-def icon(v):
-    im = Image.new("RGBA", (128, 128))
-    d = ImageDraw.Draw(im)
-    for y in range(128):
-        d.line([(0, y), (127, y)], fill=(*mix(*current().icon, y / 127), 255))
-    top, left, right = (30, 29, 62), (13, 12, 27), (20, 19, 42)
-    cx, cy, w, h = 64, 84, 42, 21
-    d.polygon([(cx, cy - h), (cx + w, cy), (cx, cy + h), (cx - w, cy)], fill=top)
-    d.polygon([(cx - w, cy), (cx, cy + h), (cx, 128), (cx - w, 128)], fill=left)
-    d.polygon([(cx + w, cy), (cx, cy + h), (cx, 128), (cx + w, 128)], fill=right)
-    d.line([(cx - w, cy), (cx, cy + h), (cx + w, cy), (cx, cy - h), (cx - w, cy)], fill=ICE, width=2)
-    d.line([(cx, cy + h), (cx, 128)], fill=ICE, width=2)
-    c = pvp.crystal_icon(v).resize((96, 96), Image.NEAREST)
-    im.alpha_composite(c, (16, 1))
-    return im
 
 
 def shimmer(im):
@@ -115,7 +98,7 @@ def _contents(version, theme):
         out[f"assets/cryo/textures/particle/spark_{i}.png"] = spark(v.image(f"textures/particle/generic_{i}.png"))
     out["pack.mcmeta"] = {"pack": {"description": "\u00a7{}\u00a7l{} \u00a7{}{}\n\u00a77{}".format(
         theme.codes[0], theme.name, theme.codes[1], version, theme.line), **META[version]}}
-    out["pack.png"] = icon(v)
+    out["pack.png"] = icon.icon()
     return out
 
 
