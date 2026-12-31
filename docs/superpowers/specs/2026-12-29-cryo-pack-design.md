@@ -13,7 +13,14 @@ and the Hybrid PvP pack was given as a style reference (anchors), with a brand-n
 - Fire on blocks is a flat strip that reads as a thin square outline, as in the reference photo.
 - Explosions are the same sound about 12% lower. Pop is the vanilla sound about four semitones lower with a punch on the front.
 
-## Changes after the new sounds (newest, these win over everything below)
+## Changes after the purple world (newest, these win over everything below)
+- Crystal: the core of the model is a third wire cube, 2 px lines instead of 3, gradient running the other way. Still nothing solid.
+- Lavender only: full purple was far too much. Blocks are mixed about a third with purplish white instead (232, 225, 245).
+  Dark blocks get less, strong colors almost none, and browns keep their warmth.
+- Ground is (180, 171, 200): any lighter and it glares and hides the white crystal lines. Leaves are (160, 145, 196).
+- Grass and tinted leaves use models without a tint index, so they no longer depend on biome colors or on greens in the game's code.
+
+## Changes after the new sounds
 - Anchor: the V is 6 px wide and 4 rows deep including its band (was 12 and 6). Two faint engraved chevrons and a few specks return
   on the face. Five close shades there, so it stays calm.
 - Lavender only: the block tint is 3.8 times stronger and reaches browns and sand too, but fades out on strong colors.

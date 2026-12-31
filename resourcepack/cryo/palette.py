@@ -115,6 +115,10 @@ def grade(rgb, cool=COOL):
     blue = cool * _now.gray * (gray + rest * (1 - gray))
     ab = ab * (1 + 0.2 * np.exp(-(chroma / 0.16) ** 2)) + accent() * blue
     light = np.minimum(x[..., :1], 1 - 1.5 * blue)  # pure white has no room for any color
+    if _now.milk:  # softened with purplish white: dark blocks less, so black stays black, and strong colors hardly
+        part = _now.milk * np.minimum(1, light / 0.6) * np.exp(-(chroma / _now.fade) ** 4)
+        L, a, b = to_oklab(_now.cream) if cool else (1, 0, 0)  # biome colors are multiplied in later, so those stay gray
+        light, ab = light + part * (L - light), ab + part / 2 * (np.array((a, b)) - ab)  # half, so browns stay warm
     out = from_lab(np.concatenate([light, ab], -1))
     return tuple(int(round(float(c))) for c in out) if out.ndim == 1 else out
 

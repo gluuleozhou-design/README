@@ -301,52 +301,42 @@ def tinted(name):
     ) or "redstone_dust" in name or name.endswith("_leaves") and not name.startswith(("cherry", "azalea", "flowering", "pale"))
 
 
-def planted(x):
-    """A plant green, in Oklab, as the theme wants it. Ice leaves it alone; lavender turns it purple.
-
-    Purple mixed into green only makes gray, so most of the green has to go."""
-    hue, amount, stays, lift = theme().grass
-    side = np.array((math.cos(math.radians(hue)), math.sin(math.radians(hue))))
-    return np.concatenate([x[..., :1] + lift, x[..., 1:] * stays + amount * side], -1)
-
-
 def fresh(colormap, turn):
-    """Biome greens turned a little toward blue-green and made richer."""
+    """Biome greens turned a little toward blue-green and made richer. A theme with its own ground gets pale ones."""
     a = np.asarray(colormap.convert("RGBA"))
     x = lab(a[..., :3])
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    x[..., 1:] = x[..., 1:] @ np.array(((c, s), (-s, c))) * 1.06
-    return Image.fromarray(np.dstack([from_lab(planted(x)).round().astype("uint8"), a[..., 3]]), "RGBA")
+    if theme().grass:
+        x[..., 0] = 0.95 + 0.15 * (x[..., 0] - x[..., 0].max())
+        x[..., 1:] = x[..., 1:] * 0.08 + lab(np.array(theme().leaves, float))[1:]
+    else:
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        x[..., 1:] = x[..., 1:] @ np.array(((c, s), (-s, c))) * 1.06
+    return Image.fromarray(np.dstack([from_lab(x).round().astype("uint8"), a[..., 3]]), "RGBA")
 
 
-# Leaves that are one green in every biome. That green is in the game's code, so only the texture can change it.
-FIXED = {"spruce_leaves": (97, 153, 97), "birch_leaves": (128, 167, 85)}
-
-
-def refit(name, gray):
-    """The texture color that comes out as the theme's leaf color after the game multiplies its fixed green in."""
-    if theme().grass[1] == 0 or name not in FIXED:
-        return gray
-    green = np.array(FIXED[name], float)
-    want = np.array(gray) * from_lab(planted(lab(green))) / green
-    return tuple(int(c) for c in (want * min(1, 235 / want.max())).round())  # darker, where there is not enough blue in it
-
-
-def leaf_icons(v):
-    """Leaves in the inventory do not use the biome colors, they have a green of their own."""
-    if theme().grass[1] == 0:
+def own_ground(v, dirt):
+    """Grass and leaves in the theme's color. The game would multiply a biome green into them, and in swamps, badlands
+    and on spruce and birch that green is in its code. These models leave that step out, so the color is the same everywhere."""
+    grass, leaves = theme().grass, theme().leaves
+    if not grass:
         return {}
-    out = {}
-    for n in v.names("items/"):
-        name = n[len("items/"):-5]
-        if (name.endswith("_leaves") or name == "vine") and name not in FIXED:
-            item = v.json(n)
-            for t in item["model"].get("tints", ()):
-                if t["type"] == "minecraft:constant":
-                    rgb = [t["value"] >> s & 255 for s in (16, 8, 0)]
-                    r, g, b = (int(c) for c in from_lab(planted(lab(np.array(rgb, float)))).round())
-                    t["value"] = (r << 16 | g << 8 | b) - (1 << 24)
-                    out[n] = item
+    at = "textures/block/{}.png".format
+    out = {at("grass_block_top"): flat(grass), at("grass_block_side"): side(grass, dirt),
+           "models/block/grass_block.json": {"parent": "block/cube_bottom_top", "textures": {
+               "particle": "block/dirt", "bottom": "block/dirt", "top": "block/grass_block_top",
+               "side": "block/grass_block_side"}}}
+    for n in v.names("models/block/"):
+        model = v.json(n)
+        if model.get("parent", "").removeprefix("minecraft:") == "block/leaves":
+            name = model["textures"]["all"].split("/")[-1]
+            if tinted(name):
+                out[n] = {**model, "parent": "block/cube_all"}
+                darker = {"spruce_leaves": 0.07, "dark_oak_leaves": 0.05, "birch_leaves": -0.04}.get(name, 0)
+                out[at(name)] = leaf(shade(leaves, -darker))
+    vine = v.json("items/vine.json")
+    r, g, b = leaves
+    vine["model"]["tints"] = [{"type": "minecraft:constant", "value": (r << 16 | g << 8 | b) - (1 << 24)}]
+    out["items/vine.json"] = vine
     return out
 
 
@@ -430,14 +420,14 @@ def build(v):
     for path in v.names("textures/block/"):
         if path.endswith("_leaves.png"):
             n = path[len("textures/block/"):-4]
-            put(n, leaf(refit(n, own(n))))
+            put(n, leaf(own(n)))
     for i, n in enumerate(("short_grass", "fern", "tall_grass_bottom", "large_fern_bottom")):
         put(n, blades(own(n), seed=3 + i))
     for n in ("tall_grass_top", "large_fern_top"):
         put(n, Image.new("RGBA", (S, S), (0, 0, 0, 0)))
     for n in v.names("textures/colormap/"):
         out[n] = fresh(v.image(n), 11 if n.endswith("/grass.png") else 6)
-    out |= leaf_icons(v)
+    out |= own_ground(v, own("dirt"))
 
     # The game rotates these at random, which would break the grid lines into a maze.
     for n in v.names("blockstates/"):

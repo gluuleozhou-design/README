@@ -57,22 +57,26 @@ def test_blue_is_an_accent_and_not_a_wash(out):
     assert ring[2] > ring[0] + 60  # the charge itself is still clearly blue
 
 
-def test_crystal_is_blue_lines_with_nothing_inside(out):
+def test_crystal_is_blue_wire_cubes_with_nothing_solid(out):
+    """Outer glass, inner glass (the same texture, drawn smaller by the game) and a thinner small cube at the core."""
     t = tex(out, "entity/end_crystal/end_crystal")
     h, w = t.shape[:2]
     assert w == 2 * h
     u = w // 64
     assert set(np.unique(t[..., 3])) <= {0, 255}
-    glass, core = t[8 * u:16 * u, 0:8 * u], t[0:16 * u, 32 * u:]
+    glass, core = t[8 * u:16 * u, 0:8 * u], t[8 * u:16 * u, 32 * u:40 * u]
     assert 0.12 < (glass[..., 3] > 0).mean() < 0.2
-    assert core[..., 3].max() == 0
-    assert is_blue(glass[glass[..., 3] > 0])
+    assert 0.08 < (core[..., 3] > 0).mean() < (glass[..., 3] > 0).mean() * 0.8
+    for face in (glass, core):
+        assert face[u:-u, u:-u, 3].max() == 0  # no box
+        assert is_blue(face[face[..., 3] > 0])
 
 
-def test_crystal_gradient_is_strong_and_has_no_seams(out):
+@pytest.mark.parametrize("cube", (0, 4))  # glass, core
+def test_crystal_gradient_is_strong_and_has_no_seams(out, cube):
     t = tex(out, "entity/end_crystal/end_crystal")[..., :3]
     n = t.shape[1] // 8
-    down, up, west, north, east, south = (t[y * n:(y + 1) * n, x * n:(x + 1) * n]
+    down, up, west, north, east, south = (t[y * n:(y + 1) * n, (cube + x) * n:(cube + x + 1) * n]
                                           for x, y in ((1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (3, 1)))
     # Faces that meet along an edge of the cube, as the game folds them
     for a, b in ((west[:, -1], north[:, 0]), (north[:, -1], east[:, 0]), (east[:, -1], south[:, 0]),

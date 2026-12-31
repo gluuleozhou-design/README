@@ -149,16 +149,21 @@ def ramp(t, colors):
 
 
 def crystal():
-    """A wire cube. The gradient runs through the cube from one corner to the opposite one, so it has no seams."""
-    n, width = 8 * U, 3
+    """Wire cubes inside each other. The game draws the glass twice and the core once, each smaller than the last.
+    The gradient runs through a cube from one corner to the opposite one, so it has no seams."""
+    n = 8 * U
     t, s = np.mgrid[0:n, 0:n] / (n - 1)
-    line = np.minimum(np.minimum(s, 1 - s), np.minimum(t, 1 - t)) * (n - 1) < width
+    edge = (np.minimum(np.minimum(s, 1 - s), np.minimum(t, 1 - t)) * (n - 1)).round()
     im = np.zeros((32 * U, 64 * U, 4), "uint8")
     # Where each pixel (s across, t down) of a face sits in the cube, summed over its three directions
     for ux, uy, where in ((8, 0, s + 1 - t), (16, 0, s + 1 + 1 - t), (0, 8, 1 - s + t), (8, 8, s + t),
                           (16, 8, 1 + s + t), (24, 8, 1 - s + t + 1)):
-        im[uy * U:uy * U + n, ux * U:ux * U + n] = np.dstack([ramp(where / 3, GRADIENT), line * 255]) * line[..., None]
-    im = Image.fromarray(im, "RGBA")  # the core at (32, 0) stays empty
+        # The core is thinner, and its gradient runs the other way so that it stands out from the glass around it
+        for core, width, along in ((0, 3, where / 3), (32, 2, 1 - where / 3)):
+            line = edge < width
+            x = (core + ux) * U
+            im[uy * U:uy * U + n, x:x + n] = np.dstack([ramp(along, GRADIENT), line * 255]) * line[..., None]
+    im = Image.fromarray(im, "RGBA")
     # Stand under naturally generated crystals
     d = ImageDraw.Draw(im)
     for x0, y0, w, h in ((12, 16, 12, 12), (24, 16, 12, 12), *((i * 12, 28, 12, 4) for i in range(4))):

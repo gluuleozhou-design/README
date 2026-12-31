@@ -1,11 +1,11 @@
-"""The lavender version is the ice version with its blue turned lavender and a purple tint over the world."""
+"""The lavender version is the ice version with its blue turned lavender and its world softened to purplish white."""
 import io
 
 import numpy as np
 import pytest
 from PIL import Image
 
-from cryo import blocks, pack
+from cryo import pack
 from cryo.palette import lab
 from cryo.themes import ICE, LAVENDER
 
@@ -30,7 +30,7 @@ def colors(a):
 def test_same_files_and_only_images_and_the_screen_tint_differ(both):
     ice, lav = both
     assert not set(ice) - set(lav)
-    assert all(n.startswith("assets/minecraft/items/") for n in set(lav) - set(ice))  # leaf icons
+    assert all("/models/block/" in n or n.endswith("/items/vine.json") for n in set(lav) - set(ice))  # ground colors
     other = {n for n in ice if not isinstance(ice[n], Image.Image) and ice[n] != lav[n]}
     assert other == {"assets/minecraft/shaders/core/lightmap.fsh", "pack.mcmeta"}
 
@@ -65,47 +65,45 @@ def test_real_block_colors_stay(both):
         assert np.abs(a - b).max() < 0.02, n
 
 
-def test_the_world_is_clearly_purple(both):
-    """Asked for: a stronger purple tint on blocks. Grays carry it most, and dirt, wood and sand lean to it as well."""
-    toward = np.array(LAVENDER.accent)
-    for n, least in (("stone", 0.045), ("cobblestone", 0.045), ("deepslate", 0.04), ("andesite", 0.03), ("gravel", 0.025),
-                     ("dirt", 0.018), ("oak_planks", 0.018), ("sand", 0.018), ("bricks", 0.018)):
+def test_the_world_is_purplish_white_not_purple(both):
+    """The user found a strong purple tint far too purple. Blocks lean to a pale, soft lavender white instead."""
+    for n in ("stone", "cobblestone", "andesite", "gravel", "stone_bricks", "white_wool", "snow", "grass_block_top"):
+        L, a, b = colors(tex(both[1], f"block/{n}")).mean(0)
+        assert L > 0.62 and 0.008 < np.hypot(a, b) < 0.05, n
+        assert 275 < np.degrees(np.arctan2(b, a)) % 360 < 335, n
+    for n in ("dirt", "oak_planks", "spruce_planks", "sand", "bricks"):  # paler, but still warm
         a, b = (colors(tex(x, f"block/{n}")).mean(0) for x in both)
-        assert (b[1:] - a[1:]) @ toward > least, n
+        assert b[0] > a[0] + 0.02 and np.hypot(*b[1:]) > 0.03 and b[2] > 0, n
 
 
-def on_screen(files, texture, fixed=None, at=(50, 173), colormap="grass"):
-    """A gray plant texture times its biome color, or times the green in the game's code."""
-    t = tex(files, f"block/{texture}").reshape(-1, 4).astype(float)
-    tint = np.array(fixed) if fixed else tex(files, f"colormap/{colormap}")[at[1], at[0], :3]
-    return lab((t[t[:, 3] > 0][:, :3] * tint / 255).mean(0)[None])[0]
+def test_easy_to_look_at(both):
+    """Bright ground glares and hides the white lines of a crystal. Dark blocks stay dark, so they stand out on it."""
+    L = lambda n: colors(tex(both[1], f"block/{n}"))[:, 0].mean()
+    assert 0.7 < L("grass_block_top") < 0.79
+    assert L("stone") < L("grass_block_top") - 0.04 and L("oak_leaves") < L("grass_block_top") - 0.04
+    for n in ("obsidian", "coal_block", "black_concrete", "respawn_anchor_side0"):
+        assert L(n) < 0.35, n
 
 
-def test_grass_and_leaves_are_purple_in_every_biome(both):
-    looks = [on_screen(both[1], "grass_block_top", at=p) for p in ((50, 173), (76, 112), (191, 203), (0, 255))]
-    looks += [on_screen(both[1], "oak_leaves", at=(50, 173), colormap="foliage")]
-    looks += [on_screen(both[1], n, fixed=c) for n, c in blocks.FIXED.items()]
-    for x in looks:
-        assert np.hypot(*x[1:]) > 0.05 and 285 < np.degrees(np.arctan2(x[2], x[1])) % 360 < 335, x
-    stone = colors(tex(both[1], "block/stone")).mean(0)
-    assert np.hypot(*(looks[0] - stone)[1:]) > 0.02  # the ground is not one purple mush
-    ice = on_screen(both[0], "grass_block_top")
-    assert ice[1] < -0.04  # still green there
-
-
-def test_leaf_icons_match_the_trees(both):
-    names = {n.split("/")[-1][:-5] for n in set(both[1]) - set(both[0])}
-    assert {"oak_leaves", "jungle_leaves", "acacia_leaves", "dark_oak_leaves", "mangrove_leaves", "vine"} == names
-    for n in names:
-        value = both[1][f"assets/minecraft/items/{n}.json"]["model"]["tints"][0]["value"]
-        r, g, b = (value >> s & 255 for s in (16, 8, 0))
-        assert -(1 << 24) <= value < 0 and g < r < b, n
+def test_grass_and_leaves_have_one_color_in_every_biome(v, both):
+    """The game multiplies a biome green into any face with a tint index. Some of those greens are in its code."""
+    models = {n: m for n, m in both[1].items() if n not in both[0] and "/models/block/" in n}
+    leaves = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove"}
+    assert {n.split("/")[-1][:-5] for n in models} == {"grass_block", *(f"{x}_leaves" for x in leaves)}
+    for m in models.values():
+        parent = v.read(f"models/{m['parent'].removeprefix('minecraft:')}.json").decode()
+        assert "tintindex" not in parent and "elements" not in m
+    ice = tex(both[0], "colormap/grass")[173, 50]
+    assert ice[1] > ice[0] and ice[1] > ice[2] + 40  # still green in the blue version
+    for n in ("grass", "foliage"):  # short grass, ferns and vines
+        r, g, b = tex(both[1], f"colormap/{n}")[173, 50, :3]
+        assert g < r <= b and g > 200, n
 
 
 def test_stone_leans_lavender_with_clear_lines(both):
     for n in ("stone", "deepslate", "andesite"):
         r, g, b = tex(both[1], f"block/{n}")[..., :3].reshape(-1, 3).mean(0)
-        assert g < r < b and g + 12 < b < g + 50, n
+        assert g < r < b and g + 6 < b < g + 40, n
     lines = colors(tex(both[1], "block/stone_bricks"))
     top = lines[np.hypot(lines[:, 1], lines[:, 2]).argmax()]
     assert np.hypot(*top[1:]) > 0.045 and top[1] > 0
