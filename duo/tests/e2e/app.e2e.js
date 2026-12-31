@@ -26,12 +26,15 @@ let browser; let page; let proc;
 async function launch(args = []) {
   const t0 = Date.now();
   proc = spawn(exe, ['--remote-debugging-port=9333', ...args], { detached: true, stdio: 'ignore' });
+  await attach();
+  await page.waitForSelector('.overview');
+  return Date.now() - t0;
+}
+async function attach() {
   browser = await L.eventually(() => chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 2000 }).catch(() => null), 20000);
   assert.ok(browser, 'DUO did not start');
   page = browser.contexts()[0].pages()[0] ?? await browser.contexts()[0].waitForEvent('page');
   page.setDefaultTimeout(8000);
-  await page.waitForSelector('.overview');
-  return Date.now() - t0;
 }
 async function kill() {
   await browser?.close().catch(() => {});
@@ -212,6 +215,8 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     assert.ok(running());
     assert.equal(L.ps('@(Get-Process DUO | Where-Object MainWindowHandle -ne 0).Count'), '0', 'the window should be hidden');
     assert.match((await L.httpGet(HIDDEN)).body, /^full/);
+    // While this test is attached, Chromium treats the page as visible and keeps drawing it.
+    await browser.close();
     const m = JSON.parse(L.ps(`$names = 'DUO','duo-service','wireguard'
       function T { $h = @{}; Get-Process $names -ErrorAction SilentlyContinue | ForEach-Object { $h[$_.Id] = $_.TotalProcessorTime.TotalMilliseconds }; $h }
       $kind = @{}; Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(DUO|duo-service|wireguard)\\.exe$' } | ForEach-Object {
@@ -227,6 +232,9 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     const detail = m.periods.map((p) => `${p.cpu.toFixed(2)}% (${p.busy || 'nothing'})`).join('; ');
     spawn(exe, [], { stdio: 'ignore' }); // starting it again shows the window
     assert.ok(await L.eventually(() => L.ps('@(Get-Process DUO | Where-Object MainWindowHandle -ne 0).Count') !== '0', 8000));
+    await attach();
+    await go('Overview');
+    assert.equal(await status(), 'Connected');
     assert.ok(m.cpu < 2, `idle CPU ${detail}`);
     return `${detail} of one core, ${m.mb.toFixed(0)} MB private memory in ${m.n} processes`;
   }, 60000);
