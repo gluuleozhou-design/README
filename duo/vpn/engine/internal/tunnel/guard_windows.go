@@ -75,12 +75,20 @@ func addIPv6Reject(s *wf.Session) error {
 	if err := s.AddSublayer(&wf.Sublayer{ID: wf.SublayerID(sub), Name: "DUO IPv6", Weight: 0xffe0}); err != nil {
 		return err
 	}
+	c := []*wf.Match{{Field: wf.FieldIPLocalInterface, Op: wf.MatchTypeEqual, Value: uint64(luid)}}
+	if v6rule == "none" {
+		return nil
+	}
+	if v6rule == "tcp" {
+		c = append(c, &wf.Match{Field: wf.FieldIPProtocol, Op: wf.MatchTypeEqual, Value: wf.IPProtoTCP})
+	}
 	return s.AddRule(&wf.Rule{
 		ID: wf.RuleID(id), Name: "DUO: this VPN has no IPv6", Layer: wf.LayerALEAuthConnectV6, Sublayer: wf.SublayerID(sub), Weight: 1,
-		Conditions: []*wf.Match{{Field: wf.FieldIPLocalInterface, Op: wf.MatchTypeEqual, Value: uint64(luid)}},
-		Action:     wf.ActionBlock,
+		Conditions: c, Action: wf.ActionBlock,
 	})
 }
+
+var v6rule = "tcp"
 
 func addDNSRules(s *wf.Session, allow []netip.Addr) error {
 	sub, err := windows.GenerateGUID()

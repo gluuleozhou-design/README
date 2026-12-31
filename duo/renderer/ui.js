@@ -53,6 +53,9 @@ export function icon(name, size = 20) {
   return s('svg', { viewBox: '0 0 24 24', width: size, height: size, class: 'icon', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] }));
 }
 
+/** Changes which icon an existing icon element shows. */
+export const setIcon = (el, name) => el.firstChild.setAttribute('d', ICONS[name]);
+
 export function button(label, onclick, { kind = 'secondary', icon: ic, ...rest } = {}) {
   return h('button', { type: 'button', class: `btn ${kind}`, onclick, ...rest }, ic && icon(ic, 17), label);
 }

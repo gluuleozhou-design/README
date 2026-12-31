@@ -56,13 +56,16 @@ const status = document.getElementById('status-line');
 let current = null;
 let view = null;
 
-nav.append(...NAV.map(([id, ic, label]) => h('button', { type: 'button', data: { page: id }, onclick: () => go(id) }, icon(ic, 22), label)));
+nav.append(h('i', { class: 'pill' }), ...NAV.map(([id, ic, label]) => h('button', { type: 'button', data: { page: id }, onclick: () => go(id) }, icon(ic, 22), label)));
 status.addEventListener('click', () => go('diagnostics'));
 
 function go(id) {
   if (current === id) return;
   current = id;
-  for (const b of nav.children) {
+  const at = NAV.findIndex(([page]) => page === id);
+  nav.classList.toggle('none', at < 0);
+  if (at >= 0) nav.style.setProperty('--at', at);
+  for (const b of nav.querySelectorAll('button')) {
     const on = b.dataset.page === id;
     b.classList.toggle('active', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -75,6 +78,7 @@ function go(id) {
 function refresh() {
   const { vpn, app, settings: st } = ctx.data;
   document.documentElement.dataset.animations = st.animations ? 'on' : 'off';
+  document.documentElement.dataset.vpn = vpn.state;
   status.querySelector('.dot').className = `dot ${{ connected: 'on', connecting: 'busy', disconnecting: 'busy', error: 'bad' }[vpn.state] ?? 'idle'}`;
   status.querySelector('span').textContent = `v${app.version}`;
   view?.update();

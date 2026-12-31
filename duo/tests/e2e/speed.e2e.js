@@ -55,6 +55,20 @@ const mtu = (name) => Number(L.ps(`(Get-NetIPInterface -InterfaceAlias '${name}'
     return `first ${JSON.stringify(cold)}, again ${JSON.stringify(warm)}`;
   });
 
+  await r.step('websites open right after connecting', async () => {
+    const times = [];
+    for (let i = 0; i < 4; i++) {
+      await m.disconnect(); await L.dns.lookup('www.microsoft.com').catch(() => {});
+      const { connected } = await connect('full');
+      const [first, a] = await timed(() => L.dns.lookup(`a${Date.now()}.example.com`));
+      const [second] = await timed(() => L.dns.lookup(`b${Date.now()}.example.com`));
+      assert.equal(a.address, '203.0.113.10');
+      times.push(`connect ${connected}, lookups ${first} and ${second} ms`);
+      if (first > 3000 && i === 0) console.log(L.ps(`Get-NetIPAddress -InterfaceAlias DUO | Format-Table IPAddress,AddressState,PrefixOrigin | Out-String; Get-DnsClientServerAddress -InterfaceAlias DUO | Out-String; Get-NetIPInterface -InterfaceAlias DUO | Format-List * | Out-String`));
+    }
+    return times.join('; ');
+  }, 90000);
+
   await r.step('throughput through the tunnel', async () => {
     const cpu = os.cpus();
     return `${await L.throughput(`${WEB}stream`)} Mbps, tunnel MTU ${mtu('DUO')}, ${cpu.length} x ${cpu[0].model.trim()}`;

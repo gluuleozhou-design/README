@@ -1,7 +1,7 @@
 {
   "name": "duo-vpn",
   "productName": "DUO",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Personal hybrid VPN for Windows, built on WireGuard.",
   "author": "DUO",
   "license": "UNLICENSED",

@@ -42,9 +42,33 @@ export function connections(ctx) {
 export function servers(ctx) {
   const list = h('div', { class: 'server-list' });
   const el = page('Servers', null, list);
-  el.querySelector('header').append(button('Add a server', () => ctx.wizard(), { kind: 'primary', icon: 'plus' }));
+  const fastest = button('Find fastest', findFastest, { icon: 'bolt' });
+  el.querySelector('header').append(h('div', { class: 'header-actions' }, fastest, button('Add a server', () => ctx.wizard(), { kind: 'primary', icon: 'plus' })));
   let key = null;
+  let best = null;
   const testing = new Set();
+
+  /** Tests every server that can carry all traffic and selects the quickest. */
+  async function findFastest() {
+    const queue = ctx.data.profiles.filter((p) => p.summary.fullTunnel);
+    const answers = [];
+    best = null;
+    for (const p of queue) testing.add(p.id);
+    render();
+    const worker = async () => {
+      for (let p = queue.shift(); p; p = queue.shift()) {
+        const r = await window.duo.testProfile(p.id).catch(() => null);
+        if (r?.ok && r.rttMs !== null) answers.push([r.rttMs, p]);
+        testing.delete(p.id); render();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (!answers.length) { toast('None of your servers answered.', 'bad'); return; }
+    const [ms, p] = answers.sort((a, b) => a[0] - b[0])[0];
+    if (!(await attempt(window.duo.selectProfile(p.id)))) return;
+    best = p.id; render();
+    toast(`${p.name} answered first, in ${latencyText(ms)}. It is now selected.`);
+  }
 
   async function test(p) {
     testing.add(p.id); render();
@@ -85,9 +109,9 @@ export function servers(ctx) {
     const active = vpn.profileId === p.id && !['disconnected', 'error'].includes(vpn.state);
     const [cls, text] = status(p);
     const ms = active ? vpn.latency : p.test?.ok ? p.test.rttMs : null;
-    return h('article', { class: `card server${active ? ' active' : ''}` },
-      h('div', { class: 'server-main' }, icon(p.type === 'remote' ? 'link' : 'home', 24),
-        h('div', { class: 'server-title' }, h('h3', {}, p.name, p.isDefault && h('span', { class: 'tag' }, 'Default')),
+    return h('article', { class: `card server${active ? ' active lit' : ''}` },
+      h('div', { class: 'server-main' }, h('span', { class: 'server-icon' }, icon(p.type === 'remote' ? 'link' : 'home', 21)),
+        h('div', { class: 'server-title' }, h('h3', {}, p.name, p.isDefault && h('span', { class: 'tag' }, 'Default'), best === p.id && h('span', { class: 'tag accent' }, 'Fastest')),
           h('p', { class: 'muted small' }, [TYPE_LABEL[p.type], p.provider, { free: 'Free (your note)', paid: 'Paid' }[p.access], p.location].filter(Boolean).join('  ·  '))),
         h('div', { class: 'server-state' }, h('span', { class: 'state' }, h('i', { class: `dot ${cls}` }), text), h('span', { class: 'muted small', title: p.test?.viaVpn ? 'Measured through the current VPN connection' : '' }, latencyText(ms))),
         active ? button('Disconnect', () => attempt(window.duo.disconnect()), { disabled: vpn.state === 'disconnecting' })
@@ -102,7 +126,11 @@ export function servers(ctx) {
 
   function render() {
     const { profiles, vpn } = ctx.data;
-    const k = JSON.stringify([profiles, [...testing], vpn.state, vpn.profileId, vpn.latency]);
+    const idle = ['disconnected', 'error'].includes(vpn.state);
+    fastest.hidden = profiles.filter((p) => p.summary.fullTunnel).length < 2;
+    fastest.disabled = !idle || testing.size > 0;
+    fastest.title = idle ? 'Measures how quickly each server answers' : 'Disconnect first. Through the VPN the results would be wrong.';
+    const k = JSON.stringify([profiles, [...testing], best, vpn.state, vpn.profileId, vpn.latency]);
     if (k === key) return;
     key = k;
     const open = new Set([...list.querySelectorAll('details[open]')].map((d) => d.dataset.id));
@@ -181,7 +209,7 @@ export function settings(ctx) {
     group('Privacy',
       row('Local connection history', 'Server names, times and amounts of data, stored encrypted on this PC. Turning this off deletes it. DUO never records what you visit.', toggle('history')),
       h('div', { class: 'setting' }, h('span', { class: 'setting-text' }, h('strong', {}, 'Clear local history'), h('span', { class: 'muted small' }, 'Also resets “last connected” for every server.')), button('Clear', async () => { if (await attempt(window.duo.clearHistory())) toast('History cleared'); }, { kind: 'small' })),
-      row('Show public IP address', 'Asks Cloudflare (1.1.1.1) for the address websites see: at start, and after you connect or disconnect.', toggle('publicIpLookup')),
+      row('Show public IP address', 'Asks Cloudflare (1.1.1.1) for the address websites see: at start, and after you connect or disconnect. Also used to find the best packet size when your server ignores pings.', toggle('publicIpLookup')),
       h('p', { class: 'muted small foot' }, 'DUO has no analytics, no account and no telemetry.')));
   function sync() { for (const c of controls) c(); }
   return { el, update: sync };
