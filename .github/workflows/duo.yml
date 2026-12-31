@@ -71,8 +71,7 @@ jobs:
       - run: node tests/e2e/speed.e2e.js build/test/duo-testserver.exe
 
   app:
-    name: Installer and app on Windows${{ matrix.n }}
-    strategy: { fail-fast: false, matrix: { n: ['', '-2', '-3'] } }
+    name: Installer and app on Windows
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -92,7 +91,7 @@ jobs:
         working-directory: duo/vpn/engine
       - uses: actions/upload-artifact@v4
         with:
-          name: DUO-Setup${{ matrix.n }}
+          name: DUO-Setup
           path: duo/dist/DUO-Setup.exe
           compression-level: 0
           if-no-files-found: error
@@ -100,5 +99,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots${{ matrix.n }}
+          name: screenshots
           path: duo/screenshots
