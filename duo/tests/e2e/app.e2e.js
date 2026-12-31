@@ -212,14 +212,23 @@ const windowOpen = (title) => L.ps(`@(Get-Process | Where-Object { $_.MainWindow
     assert.ok(running());
     assert.equal(L.ps('@(Get-Process DUO | Where-Object MainWindowHandle -ne 0).Count'), '0', 'the window should be hidden');
     assert.match((await L.httpGet(HIDDEN)).body, /^full/);
-    const m = JSON.parse(L.ps(`function T { (Get-Process DUO,duo-service,wireguard -ErrorAction SilentlyContinue | ForEach-Object { $_.TotalProcessorTime.TotalMilliseconds } | Measure-Object -Sum).Sum }
-      $a = T; Start-Sleep 15; $b = T
+    const m = JSON.parse(L.ps(`$names = 'DUO','duo-service','wireguard'
+      function T { $h = @{}; Get-Process $names -ErrorAction SilentlyContinue | ForEach-Object { $h[$_.Id] = $_.TotalProcessorTime.TotalMilliseconds }; $h }
+      $kind = @{}; Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(DUO|duo-service|wireguard)\\.exe$' } | ForEach-Object {
+        $kind[[int]$_.ProcessId] = if ($_.CommandLine -match '--type=(\\S+)') { $Matches[1] } elseif ($_.Name -eq 'DUO.exe') { 'main' } else { $_.Name -replace '\\.exe$' } }
+      $periods = foreach ($i in 1..3) {
+        $a = T; Start-Sleep 6; $b = T; $sum = 0; $busy = @()
+        foreach ($id in $b.Keys) { $ms = $b[$id] - [double]$a[$id]; $sum += $ms; if ($ms -gt 0) { $busy += "$($kind[$id]) $([math]::Round($ms)) ms" } }
+        @{ cpu = $sum / 60; busy = $busy -join ', ' }
+      }
       $mb = (Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.Name -match '^(DUO|duo-service|wireguard)(#|$)' } | Measure-Object WorkingSetPrivate -Sum).Sum / 1MB
-      @{ cpu = ($b - $a) / 150; mb = $mb; n = @(Get-Process DUO,duo-service,wireguard -ErrorAction SilentlyContinue).Count } | ConvertTo-Json`));
+      @{ periods = @($periods); mb = $mb; n = @(Get-Process $names -ErrorAction SilentlyContinue).Count } | ConvertTo-Json -Depth 4`));
+    m.cpu = m.periods.reduce((n, p) => n + p.cpu, 0) / m.periods.length;
+    const detail = m.periods.map((p) => `${p.cpu.toFixed(2)}% (${p.busy || 'nothing'})`).join('; ');
     spawn(exe, [], { stdio: 'ignore' }); // starting it again shows the window
     assert.ok(await L.eventually(() => L.ps('@(Get-Process DUO | Where-Object MainWindowHandle -ne 0).Count') !== '0', 8000));
-    assert.ok(m.cpu < 2, `idle CPU ${m.cpu}%`);
-    return `${m.cpu.toFixed(2)}% of one core, ${m.mb.toFixed(0)} MB private memory in ${m.n} processes`;
+    assert.ok(m.cpu < 2, `idle CPU ${detail}`);
+    return `${detail} of one core, ${m.mb.toFixed(0)} MB private memory in ${m.n} processes`;
   }, 60000);
 
   await r.step('Disconnect restores the normal connection', async () => {
