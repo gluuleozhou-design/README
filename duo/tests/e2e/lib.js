@@ -44,10 +44,10 @@ class Runner {
 
 /** A restartable WireGuard server on this machine. */
 class Server {
-  constructor(exe, { port = 51820, allowed = '0.0.0.0/0', token = 'duo', dns: withDns = true, host = '127.0.0.1' } = {}) {
+  constructor(exe, { port = 51820, allowed = '0.0.0.0/0', token = 'duo', dns: withDns = true, host = '127.0.0.1', extra = [] } = {}) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'duo-e2e-'));
     Object.assign(this, { exe, token, confPath: path.join(d, 'client.conf') });
-    this.args = ['-port', port, '-host', host, '-allowed', allowed, `-dns=${withDns}`, '-token', token, '-state', path.join(d, 'state'), '-client-config', this.confPath].map(String);
+    this.args = ['-port', port, '-host', host, '-allowed', allowed, `-dns=${withDns}`, '-token', token, '-state', path.join(d, 'state'), '-client-config', this.confPath, ...extra].map(String);
   }
 
   start() {
@@ -114,6 +114,22 @@ function physical() {
   return { ip, dns: server };
 }
 
+/** Mbps over several connections at once, ignoring the first second. */
+function throughput(url, { streams = 4, seconds = 5 } = {}) {
+  return new Promise((resolve) => {
+    let n = 0; const reqs = [];
+    for (let i = 0; i < streams; i++) {
+      const q = http.get(url, { agent: false }, (res) => res.on('data', (b) => { n += b.length; }).on('error', () => {}));
+      q.on('error', () => {});
+      reqs.push(q);
+    }
+    setTimeout(() => {
+      n = 0; const t0 = Date.now();
+      setTimeout(() => { const mbps = (n * 8) / 1e3 / (Date.now() - t0); for (const q of reqs) q.destroy(); resolve(Math.round(mbps)); }, seconds * 1000);
+    }, 1000);
+  });
+}
+
 async function eventually(fn, ms, every = 250) {
   const end = Date.now() + ms;
   for (;;) {
@@ -124,4 +140,4 @@ async function eventually(fn, ms, every = 250) {
   }
 }
 
-module.exports = { Runner, Server, httpGet, tcp, dnsQuery, ps, serviceState, physical, eventually, wait, dns };
+module.exports = { Runner, Server, httpGet, tcp, dnsQuery, ps, serviceState, physical, throughput, eventually, wait, dns };
