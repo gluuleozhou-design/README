@@ -1,0 +1,13 @@
+# AEGIS AntiCheat
+# Everything works out of the box. Changes apply after /aegis reload.
+#
+# This version only detects. It never kicks, bans, cancels or sets anyone back, and every
+# detection is shown in chat to everyone with the permission aegis.alerts.
+
+alerts:
+  # Also print every flag to the server console.
+  console: true
+
+logging:
+  # Also write every flag to plugins/AEGIS/logs/flags-<date>.log
+  file: true

@@ -1,0 +1,26 @@
+name: AEGIS
+version: '${project.version}'
+main: dev.aegis.anticheat.AegisPlugin
+api-version: '1.21.4'
+description: Detection-only anticheat for Paper 1.21.4
+author: AEGIS
+
+commands:
+  aegis:
+    description: AEGIS AntiCheat status and tools
+    usage: /aegis [alerts|info <player>|checks|reload]
+    permission: aegis.command
+
+permissions:
+  aegis.alerts:
+    description: Receive all anticheat flags
+    default: op
+  aegis.command:
+    description: Access to AEGIS commands
+    default: op
+  aegis.admin:
+    description: Administrative access, including /aegis reload
+    default: op
+    children:
+      aegis.alerts: true
+      aegis.command: true

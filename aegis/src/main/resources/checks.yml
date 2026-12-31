@@ -1,0 +1,293 @@
+# AEGIS detection checks. Changes apply after /aegis reload.
+#
+# Every check collects evidence and raises a flag once it has enough. Evidence fades over time, and a flag
+# uses it up, so each flag in chat stands for a complete new set of observations. Nothing is hidden: lower
+# 'evidence' to see a check react sooner, raise it if a check is too sensitive on your server.
+#
+# Settings every check has:
+#   enabled            false switches the check off
+#   evidence           amount needed for one flag, see the comment of each check for the unit
+#   evidence-decay     amount forgotten per client tick (20 ticks are one second)
+#   vl-decay-seconds   time without a flag after which the violation level drops by one
+
+# ----------------------------------------------------------------------------
+# MOVEMENT
+# ----------------------------------------------------------------------------
+
+# Evidence is unexplained distance in blocks.
+speed:
+  enabled: true
+  evidence: 0.15
+  evidence-decay: 0.002
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.003
+
+# Evidence is unexplained height in blocks.
+fly:
+  enabled: true
+  evidence: 0.25
+  evidence-decay: 0.005
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.005
+
+# Evidence is unexplained change of velocity, in blocks per tick.
+air-control:
+  enabled: true
+  evidence: 0.15
+  evidence-decay: 0.003
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.006
+
+# Evidence is unexplained change of velocity, in blocks per tick.
+acceleration:
+  enabled: true
+  evidence: 0.3
+  evidence-decay: 0.003
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.01
+
+# Evidence is unexplained drop in blocks.
+fast-fall:
+  enabled: true
+  evidence: 0.5
+  evidence-decay: 0.005
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.01
+
+# Evidence is the number of invalid take-offs.
+jump:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 30
+  # Blocks per tick ignored as rounding.
+  tolerance: 0.01
+
+# Evidence is the number of invalid steps.
+step:
+  enabled: true
+  evidence: 1.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 30
+  # Blocks ignored as rounding.
+  tolerance: 0.01
+
+# Evidence is the number of ticks with a false ground claim.
+nofall:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 30
+
+# Evidence is ticks, counted from the third in a row.
+sprint:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.05
+  vl-decay-seconds: 30
+
+# ----------------------------------------------------------------------------
+# COMBAT
+# ----------------------------------------------------------------------------
+
+# Evidence is the number of attacks from too far away.
+reach:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.002
+  vl-decay-seconds: 60
+  # Blocks added to the attacker's range.
+  tolerance: 0.05
+
+# Evidence is the number of attacks beside the target.
+killaura-off-target:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# Evidence is the number of extra targets.
+killaura-multi-target:
+  enabled: true
+  evidence: 1.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# Evidence is the number of attacks through blocks.
+killaura-through-wall:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# Evidence is the number of attacks without a swing.
+killaura-no-swing:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# Evidence is the number of attacks while using an item.
+killaura-item-use:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# Evidence is the number of snap-backs.
+aim-snap:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.002
+  vl-decay-seconds: 60
+  # Smallest turn that counts, in degrees.
+  min-turn: 30.0
+  # How close the view must return, in degrees.
+  return-tolerance: 3.0
+
+# Evidence is the number of bad windows. Each window is 40 view changes.
+aim-step:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.0005
+  vl-decay-seconds: 60
+  # Share of view changes that must fit one mouse step, from 0 to 1.
+  min-matching-share: 0.5
+
+# Evidence is the number of too regular windows.
+autoclicker-rhythm:
+  enabled: true
+  evidence: 1.0
+  evidence-decay: 0.0
+  vl-decay-seconds: 60
+  # Attacks per window.
+  window: 40
+  # Standard deviation in ticks at or below which a window is too regular.
+  max-deviation: 0.15
+
+# Evidence is the number of attacks made above the limit.
+autoclicker-rate:
+  enabled: true
+  evidence: 10.0
+  evidence-decay: 0.05
+  vl-decay-seconds: 60
+  # Highest average over three seconds.
+  max-per-second: 22.0
+
+# Evidence is the number of too regular windows.
+attack-timing:
+  enabled: true
+  evidence: 1.0
+  evidence-decay: 0.0
+  vl-decay-seconds: 60
+  # Attacks per window.
+  window: 12
+  # Standard deviation in ticks at or below which a window is too regular.
+  max-deviation: 0.35
+
+# ----------------------------------------------------------------------------
+# PLAYER INTERACTION
+# ----------------------------------------------------------------------------
+
+# Evidence is the number of blocks touched from too far away.
+block-reach:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+  # Blocks added to the player's range.
+  tolerance: 0.05
+
+# Evidence is the number of clicks beside the crosshair.
+block-aim:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 60
+  # Blocks the clicked point may lie away from the crosshair.
+  tolerance: 0.1
+
+# Evidence is the number of clicks on hidden faces.
+block-face:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 60
+  # Blocks the eyes may be behind the face.
+  tolerance: 0.03
+
+# Evidence is the number of blocks broken too fast.
+fast-break:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.002
+  vl-decay-seconds: 60
+  # Ticks a dig may be too short.
+  tolerance-ticks: 1
+
+# Evidence is the number of ticks with such clicks.
+inventory-move:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 30
+
+# Evidence is the number of ticks with such actions.
+container-action:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 30
+
+# Evidence is the number of such ticks.
+action-sequence:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.005
+  vl-decay-seconds: 60
+
+# ----------------------------------------------------------------------------
+# PACKETS
+# ----------------------------------------------------------------------------
+
+# Evidence is the number of surplus ticks.
+timer:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 30
+  # How far the client's clock may run ahead, in milliseconds.
+  drift-ms: 100
+
+# Evidence is the number of extra movement packets.
+multi-move:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.02
+  vl-decay-seconds: 30
+
+# Evidence is the number of ticks in the wrong order.
+packet-order:
+  enabled: true
+  evidence: 3.0
+  evidence-decay: 0.02
+  vl-decay-seconds: 30
+
+# Evidence is the number of invalid angles.
+invalid-pitch:
+  enabled: true
+  evidence: 1.0
+  evidence-decay: 0.0
+  vl-decay-seconds: 60
+
+# Evidence is the number of repeated reports.
+duplicate-state:
+  enabled: true
+  evidence: 2.0
+  evidence-decay: 0.01
+  vl-decay-seconds: 30
